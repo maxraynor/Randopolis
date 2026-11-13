@@ -37,6 +37,10 @@ window.addEventListener('load', () => {
         paging: false,
         info: false,
         dom: "t",
+        language: {
+            emptyTable: "Aucune donnée disponible dans le tableau",
+            zeroRecords: "Aucun résultat trouvé",
+        },
         stateSave: true,
         stateSaveCallback: function (settings, data) {
             delete data.search;
@@ -49,7 +53,7 @@ window.addEventListener('load', () => {
             if (tfoot) {
                 const activityData = this.api().column('lastActivity:name').data().toArray().filter(x => !isNaN(x));
                 Array.from(tfoot?.children).find(td => td.classList.contains('last-activity')).innerText =
-                    (activityData.length) ? secondsToHours(Math.min(...activityData)) : 'None';
+                    (activityData.length) ? secondsToHours(Math.min(...activityData)) : 'Aucune';
             }
         },
         columnDefs: [
@@ -67,7 +71,7 @@ window.addEventListener('load', () => {
                         return parseInt(data);
                     }
                     if (data === "None")
-                        return data;
+                        return "Aucune";
 
                     return secondsToHours(data);
                 }

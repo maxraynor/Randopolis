@@ -1,178 +1,231 @@
-html{
+html {
     padding-top: 110px;
     scroll-padding-top: 100px;
     scroll-behavior: smooth;
 }
 
-#base-header{
+header#base-header {
+    align-items: center;
+    background: linear-gradient(110deg, var(--randopolis-ink), var(--randopolis-surface));
+    border-bottom: 1px solid var(--randopolis-border, #514060);
+    box-shadow: 0 8px 24px rgba(8, 7, 18, 0.28);
+    box-sizing: border-box;
+    color: var(--randopolis-text, #f3edf9);
     display: flex;
     flex-direction: row;
+    height: 80px;
     justify-content: space-between;
-    background-size: auto 90px;
-    width: calc(100% - 20px);
-    height: 90px;
-    position: fixed;
-    top: 0;
     left: 0;
-    padding: 10px;
-    line-height: 2rem;
+    line-height: 1.25;
+    padding: 12px clamp(16px, 3vw, 36px);
+    position: fixed;
+    right: 0;
+    top: 0;
+    width: 100%;
     z-index: 9999;
 }
 
-#base-header #base-header-left{
+#base-header #base-header-left {
+    align-items: center;
     display: flex;
-    flex-direction: row;
+    flex: 0 0 auto;
 }
 
-#base-header #base-header-left a{
-    margin-right: 0;
-    padding-right: 7px;
-}
-
-#base-header-right{
-    display: flex;
-    flex-direction: row;
-    margin-top: 4px;
-}
-
-#base-header #site-title{
-    margin-right: 7px;
-}
-
-#base-header #site-title img{
-    height: 38px;
-    margin-top: 4px;
-}
-
-#base-header a, #base-header-mobile-menu a, #base-header-popover-text{
-    color: #2f6b83;
+#base-header #site-title {
+    align-items: center;
+    color: var(--randopolis-gold, #f3d09a);
+    display: inline-flex;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
     text-decoration: none;
-    cursor: pointer;
-    margin-right: 1.2rem;
-    font-size: 22px;
-    font-family: LondrinaSolid-Light, sans-serif;
+}
+
+#base-header #site-title img {
+    display: block;
+    height: 48px;
+    margin: 0;
+    object-fit: contain;
+    width: 48px;
+}
+
+#base-header .site-wordmark {
+    color: var(--randopolis-gold, #f3d09a);
+    font-family: Cinzel, Georgia, serif;
+    font-size: clamp(1rem, 1.7vw, 1.35rem);
+    font-weight: 600;
+    letter-spacing: 0.11em;
+    line-height: 1;
     text-transform: uppercase;
+    white-space: nowrap;
 }
 
-#base-header-right-mobile{
+#base-header-right {
+    align-items: center;
+    display: flex;
+    flex: 0 1 auto;
+    gap: clamp(4px, 0.75vw, 12px);
+    justify-content: flex-end;
+    margin: 0;
+}
+
+#base-header a,
+#base-header-mobile-menu a,
+#base-header-mobile-menu-button {
+    border-radius: 999px;
+    color: var(--randopolis-muted, #c3bad6);
+    cursor: pointer;
+    font-family: Lexend, LexendDeca-Regular, Arial, sans-serif;
+    font-size: 0.87rem;
+    font-weight: 500;
+    letter-spacing: 0.015em;
+    line-height: 1.2;
+    text-decoration: none;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+#base-header-right a {
+    padding: 0.6rem 0.72rem;
+    white-space: nowrap;
+}
+
+#base-header a:hover,
+#base-header-mobile-menu a:hover,
+#base-header-mobile-menu-button:hover {
+    background-color: rgba(243, 208, 154, 0.12);
+    color: var(--randopolis-gold, #f3d09a);
+}
+
+#base-header a:focus-visible,
+#base-header summary:focus-visible {
+    outline: 2px solid var(--randopolis-gold, #f3d09a);
+    outline-offset: 3px;
+}
+
+#base-header-right-mobile {
     display: none;
-    margin-top: 2rem;
-    margin-right: 1rem;
+    position: relative;
 }
 
-#base-header-mobile-menu{
+#base-header-mobile-menu-button {
+    align-items: center;
+    border: 1px solid var(--randopolis-border, #514060);
+    display: inline-flex;
+    gap: 9px;
+    list-style: none;
+    padding: 0.6rem 0.9rem;
+    user-select: none;
+}
+
+#base-header-mobile-menu-button::-webkit-details-marker {
+    display: none;
+}
+
+#base-header-mobile-menu-button::marker {
+    content: "";
+}
+
+#base-header .menu-icon {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 3px;
+    width: 15px;
+}
+
+#base-header .menu-icon span {
+    background: currentColor;
+    border-radius: 2px;
+    display: block;
+    height: 2px;
+    width: 100%;
+}
+
+#base-header-mobile-menu {
+    background: var(--randopolis-surface, #1a1730);
+    border: 1px solid var(--randopolis-border, #514060);
+    border-radius: 14px;
+    box-shadow: 0 16px 36px rgba(8, 7, 18, 0.45);
     display: none;
     flex-direction: column;
-    background-color: #ffffff;
-    text-align: center;
-    overflow-y: auto;
-    z-index: 10000;
-    width: 100vw;
-    border-bottom-left-radius: 20px;
-    border-bottom-right-radius: 20px;
-
+    box-sizing: border-box;
+    width: min(19rem, calc(100vw - 32px));
+    max-height: calc(100dvh - 90px);
+    overflow: auto;
+    padding: 8px;
     position: absolute;
-    top: 7rem;
     right: 0;
+    top: calc(100% + 12px);
+    z-index: 10000;
 }
 
-#base-header-mobile-menu a{
-    padding: 3rem 1.5rem;
-    font-size: 4rem;
-    line-height: 5rem;
-    color: #699ca8;
-    border-top: 1px solid #d3d3d3;
+#base-header-right-mobile[open] #base-header-mobile-menu {
+    display: flex;
 }
 
-#base-header-mobile-menu :first-child, #base-header-popover-menu :first-child{
-    border-top: none;
-}
-
-#base-header-right-mobile img{
-    height: 3rem;
-}
-
-#base-header-popover-menu{
-    display: none;
-    flex-direction: column;
-    position: absolute;
-    background-color: #fff;
-    margin-left: -108px;
-    margin-top: 2.25rem;
-    border-radius: 10px;
-    border-left: 2px solid #d0ebe6;
-    border-bottom: 2px solid #d0ebe6;
-    border-right: 1px solid #d0ebe6;
-    filter: drop-shadow(-6px 6px 2px #2e3e83);
-}
-
-#base-header-popover-menu a{
-    color: #699ca8;
-    border-top: 1px solid #d3d3d3;
-    text-align: center;
-    font-size: 1.5rem;
-    line-height: 3rem;
-    margin-right: 2px;
-    padding: 0.25rem 1rem;
-}
-
-#base-header-popover-icon {
-    width: 14px;
-    margin-bottom: 3px;
-    margin-left: 2px;
+#base-header-mobile-menu a {
+    border-radius: 8px;
+    display: block;
+    padding: 0.8rem 1rem;
 }
 
 @media all and (max-width: 960px), only screen and (max-device-width: 768px) {
-    #base-header-right{
+    #base-header-right {
         display: none;
     }
 
-    #base-header-right-mobile{
-        display: unset;
+    #base-header-right-mobile {
+        display: block;
     }
 }
 
-@media all and (max-width: 960px){
-    #base-header-right-mobile{
-        margin-top: 0.5rem;
-        margin-right: 0;
-    }
-
-    #base-header-right-mobile img{
-        height: 1.5rem;
-    }
-
-    #base-header-mobile-menu{
-        top: 3.3rem;
-        width: unset;
-        border-left: 2px solid #d0ebe6;
-        border-bottom: 2px solid #d0ebe6;
-        filter: drop-shadow(-6px 6px 2px #2e3e83);
-        border-top-left-radius: 10px;
-    }
-
-    #base-header-mobile-menu a{
-        font-size: 1.5rem;
-        line-height: 3rem;
-        margin: 0;
-        padding: 0.25rem 1rem;
-    }
-}
-
-@media only screen and (max-device-width: 768px){
-    html{
+/* Retain the tall header and matching document offset for legacy mobile pages
+   that have no viewport meta tag and therefore use a desktop-width layout. */
+@media only screen and (max-device-width: 768px) {
+    html {
         padding-top: 260px;
         scroll-padding-top: 230px;
     }
 
-    #base-header{
+    header#base-header {
         height: 200px;
-        background-size: auto 200px;
+        padding: 18px 20px;
     }
 
-    #base-header #site-title img{
-        height: calc(38px * 2);
-        margin-top: 30px;
-        margin-left: 20px;
+    #base-header #site-title img {
+        height: 64px;
+        width: 64px;
+    }
+
+    #base-header .site-wordmark {
+        font-size: clamp(1.25rem, 4vw, 1.7rem);
+    }
+}
+
+/* Viewport-aware mobile pages use the compact header and its normal scroll offset. */
+@media only screen and (max-device-width: 768px) and (max-width: 960px) {
+    html {
+        padding-top: 110px;
+        scroll-padding-top: 100px;
+    }
+
+    header#base-header {
+        height: 80px;
+        padding: 10px 16px;
+    }
+
+    #base-header #site-title img {
+        height: 48px;
+        width: 48px;
+    }
+
+    #base-header .site-wordmark {
+        font-size: clamp(0.95rem, 4.5vw, 1.25rem);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #base-header a,
+    #base-header-mobile-menu-button {
+        transition: none;
     }
 }

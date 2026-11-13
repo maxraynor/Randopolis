@@ -1,8 +1,8 @@
 {# Most of this file is generated using code from the ap-sc2-tracker-proto repo. #}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
-  <title>{{ player_name }}&apos;s Tracker</title>
+  <title>Suivi de {{ player_name }} — StarCraft II</title>
   <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='styles/sc2Tracker.css') }}">
   <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='styles/sc2TrackerAtlas.css') }}">
   <script type="application/ecmascript" src="{{ url_for('static', filename='assets/sc2Tracker.js') }}"></script>
@@ -10,16 +10,16 @@
 </head>
 <body style="background-color: #111">
   <div style="margin-bottom: 0.5rem; padding: 0.5rem">
-    <a href="{{ url_for("get_generic_game_tracker", tracker=room.tracker, tracked_team=team, tracked_player=player) }}">Switch To Generic Tracker</a>
+    <a href="{{ url_for("get_generic_game_tracker", tracker=room.tracker, tracked_team=team, tracked_player=player) }}">Passer au suivi générique</a>
   </div>
   <div id="player-tracker" data-tracker="{{ room.tracker|suuid }}" data-second="{{ saving_second }}">
     <div id="player-info">
-      <h1>{{ player_name }}&apos;s Starcraft 2 Tracker{{' - Finished' if game_finished}}</h1>
+      <h1>Suivi StarCraft II de {{ player_name }}{{' — Terminé' if game_finished}}</h1>
     </div>
     <div id="filler-items" class="tracker-section">
       <div class="section-title">
         <input type="checkbox" class="collapse-section">
-        <h2>Filler Items</h2>
+        <h2>Objets de remplissage</h2>
       </div>
       <div id="section-filler" class="section-body">
         <div class="item-counter">
@@ -81,33 +81,33 @@
     <div id="terran-items" class="tracker-section">
       <div class="section-title">
         <input type="checkbox" class="collapse-section">
-        <h2>Terran Items</h2>
+        <h2>Objets terrans</h2>
       </div>
       <div class="section-body-2">
         <div class="section-toc">
           <div class="toc-box">
             <input type="checkbox" class="ss-1-toggle">
-            Barracks
+            Caserne
           </div>
           <div class="toc-box">
             <input type="checkbox" class="ss-2-toggle">
-            Factory
+            Usine
           </div>
           <div class="toc-box">
             <input type="checkbox" class="ss-3-toggle">
-            Starport
+            Spatioport
           </div>
           <div class="toc-box">
             <input type="checkbox" class="ss-4-toggle">
-            Buildings
+            Bâtiments
           </div>
           <div class="toc-box">
             <input type="checkbox" class="ss-5-toggle">
-            Mercenaries
+            Mercenaires
           </div>
           <div class="toc-box">
             <input type="checkbox" class="ss-6-toggle">
-            Miscellaneous
+            Divers
           </div>
         </div>
       <div id="section-terran" class="section-body">
@@ -832,37 +832,37 @@
     <div id="zerg-items" class="tracker-section">
       <div class="section-title">
         <input type="checkbox" class="collapse-section">
-        <h2>Zerg Items</h2>
+        <h2>Objets zergs</h2>
       </div>
       <div class="section-body-2">
         <div class="section-toc">
           <div class="toc-box">
             <input type="checkbox" class="ss-1-toggle">
-            Ground
+            Unités terrestres
           </div>
           <div class="toc-box">
             <input type="checkbox" class="ss-2-toggle">
-            Flyers
+            Unités aériennes
           </div>
           <div class="toc-box">
             <input type="checkbox" class="ss-3-toggle">
-            Morphs
+            Évolutions
           </div>
           <div class="toc-box">
             <input type="checkbox" class="ss-4-toggle">
-            Infested
+            Infestés
           </div>
           <div class="toc-box">
             <input type="checkbox" class="ss-5-toggle">
-            Buildings
+            Bâtiments
           </div>
           <div class="toc-box">
             <input type="checkbox" class="ss-6-toggle">
-            Mercenaries
+            Mercenaires
           </div>
           <div class="toc-box">
             <input type="checkbox" class="ss-7-toggle">
-            Miscellaneous
+            Divers
           </div>
         </div>
       <div id="section-zerg" class="section-body">
@@ -1407,29 +1407,29 @@
     <div id="protoss-items" class="tracker-section">
       <div class="section-title">
         <input type="checkbox" class="collapse-section">
-        <h2>Protoss Items</h2>
+        <h2>Objets protoss</h2>
       </div>
       <div class="section-body-2">
         <div class="section-toc">
           <div class="toc-box">
             <input type="checkbox" class="ss-1-toggle">
-            Gateway
+            Portail
           </div>
           <div class="toc-box">
             <input type="checkbox" class="ss-2-toggle">
-            Robotics Facility
+            Complexe robotique
           </div>
           <div class="toc-box">
             <input type="checkbox" class="ss-3-toggle">
-            Stargate
+            Porte spatiale
           </div>
           <div class="toc-box">
             <input type="checkbox" class="ss-4-toggle">
-            Buildings
+            Bâtiments
           </div>
           <div class="toc-box">
             <input type="checkbox" class="ss-5-toggle">
-            Miscellaneous
+            Divers
           </div>
         </div>
       <div id="section-protoss" class="section-body">
@@ -2124,7 +2124,7 @@
     <div id="nova-items" class="tracker-section">
       <div class="section-title">
         <input type="checkbox" class="collapse-section"{{ 'checked="t"' if not nova_present}}>
-        <h2>Nova Items</h2>
+        <h2>Objets de Nova</h2>
       </div>
       <div id="section-nova" class="section-body">
         <div id="class-nova-weapons" class="item-class">
@@ -2174,7 +2174,7 @@
     <div id="kerrigan-items" class="tracker-section">
       <div class="section-title">
         <input type="checkbox" class="collapse-section"{{ 'checked="t"' if not kerrigan_present}}>
-        <h2>Kerrigan Items</h2>
+        <h2>Objets de Kerrigan</h2>
       </div>
       <div id="section-kerrigan" class="section-body">
         <div class="item-counter">
@@ -2220,7 +2220,7 @@
     <div id="keys" class="tracker-section">
       <div class="section-title">
         <input type="checkbox" class="collapse-section" checked="t">
-        <h2>Keys</h2>
+        <h2>Clés</h2>
       </div>
       <div id="section-keys" class="section-body">
         <ul id="keylist">
@@ -2233,7 +2233,7 @@
     <div id="locations" class="tracker-section">
       <div class="section-title">
         <input type="checkbox" class="collapse-section" checked="t">
-        <h2>Locations</h2>
+        <h2>Emplacements</h2>
       </div>
       {{checked_locations | length}} / {{locations | length}} = {{((checked_locations | length) / (locations | length) * 100) | round(3)}}%
       <div id="section-locations" class="section-body">

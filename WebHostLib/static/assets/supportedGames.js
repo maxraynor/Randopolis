@@ -1,6 +1,5 @@
 window.addEventListener('load', () => {
-  // Add toggle listener to all elements with .collapse-toggle
-  const toggleButtons = document.querySelectorAll('details');
+  const toggleButtons = document.querySelectorAll('#games details[data-game]');
 
   // Handle game filter input
   const gameSearch = document.getElementById('game-search');
@@ -27,18 +26,10 @@ window.addEventListener('load', () => {
     });
   });
 
-  document.getElementById('expand-all').addEventListener('click', expandAll);
-  document.getElementById('collapse-all').addEventListener('click', collapseAll);
+  document.getElementById('expand-all').addEventListener('click', () => {
+    toggleButtons.forEach((detail) => detail.open = true);
+  });
+  document.getElementById('collapse-all').addEventListener('click', () => {
+    toggleButtons.forEach((detail) => detail.open = false);
+  });
 });
-
-const expandAll = () => {
-  document.querySelectorAll('details').forEach((detail) => {
-    detail.setAttribute('open', '1');
-  });
-};
-
-const collapseAll = () => {
-  document.querySelectorAll('details').forEach((detail) => {
-    detail.removeAttribute('open');
-  });
-};

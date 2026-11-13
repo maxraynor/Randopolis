@@ -37,9 +37,7 @@ We have a [Getting Started](/tutorial/Archipelago/setup/en) guide that will help
 software set up. You can use that guide to learn how to generate multiworlds. There are also basic instructions for
 including multiple games, and hosting multiworlds on the website for ease and convenience.
 
-If you are ready to start randomizing games, or want to start playing your favorite randomizer with others, please join
-our discord server at the [Archipelago Discord](https://discord.gg/8Z65BR2). There are always people ready to answer
-any questions you might have.
+Join the [Randopolis Discord](/discord) to ask questions or find other players.
 
 ## What are some common terms I should know?
 

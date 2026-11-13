@@ -1,43 +1,36 @@
-{% block head %}
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/themes/base.css") }}" />
-    <script type="application/ecmascript" src="{{ url_for('static', filename="assets/baseHeader.js") }}"></script>
-{% endblock %}
-
 {% block header %}
     <header id="base-header">
         <div id="base-header-left">
-            <a href="/" id="site-title">
-                <img id="header-logo" src="/static/static/branding/header-logo.svg" alt="Archipelago" />
+            <a href="{{ url_for('landing') }}" id="site-title" aria-label="Accueil de Randopolis">
+                <img id="header-logo" src="{{ url_for('static', filename='static/branding/randopolis-mark.png') }}" alt="" />
+                <span class="site-wordmark">Randopolis</span>
             </a>
         </div>
-        <div id="base-header-right">
-            <div id="base-header-popover-text">
-                <img id="base-header-popover-icon" src="/static/static/button-images/popover.png" alt="Popover Menu" />
-                get started
-            </div>
-            <div id="base-header-popover-menu">
-                <a href="/games">supported games</a>
-                <a href="/tutorial">setup guides</a>
-                <a href="/generate">generate game</a>
-                <a href="/uploads">host game</a>
-                <a href="/user-content">user content</a>
-            </div>
-            <a href="/faq/en">f.a.q</a>
-            <a href="https://discord.gg/8Z65BR2" target="_blank">discord</a>
-        </div>
-        <div id="base-header-right-mobile">
-            <a id="base-header-mobile-menu-button" href="#">
-                <img src="/static/static/button-images/hamburger-menu-icon.png" alt="Menu" />
-            </a>
-        </div>
-        <div id="base-header-mobile-menu">
-            <a href="/games">supported games</a>
-            <a href="/tutorial">setup guides</a>
-            <a href="/faq/en">f.a.q.</a>
-            <a href="/generate">generate game</a>
-            <a href="/uploads">host game</a>
-            <a href="/user-content">user content</a>
-            <a href="https://discord.gg/8Z65BR2" target="_blank">discord</a>
-        </div>
+
+        <nav id="base-header-right" aria-label="Navigation principale">
+            <a href="{{ url_for('games') }}">Jeux</a>
+            <a href="{{ url_for('tutorial_landing') }}">Guides</a>
+            <a href="{{ url_for('generate') }}">Générer</a>
+            <a href="{{ url_for('uploads') }}">Héberger</a>
+            <a href="{{ url_for('user_content') }}">Mon contenu</a>
+            <a href="{{ url_for('faq', lang='fr') }}">FAQ</a>
+            <a href="{{ url_for('discord') }}" target="_blank" rel="noopener noreferrer">Discord</a>
+        </nav>
+
+        <details id="base-header-right-mobile">
+            <summary id="base-header-mobile-menu-button">
+                <span class="menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+                <span>Menu</span>
+            </summary>
+            <nav id="base-header-mobile-menu" aria-label="Navigation principale">
+                <a href="{{ url_for('games') }}">Jeux</a>
+                <a href="{{ url_for('tutorial_landing') }}">Guides d’installation</a>
+                <a href="{{ url_for('faq', lang='fr') }}">FAQ</a>
+                <a href="{{ url_for('generate') }}">Générer une partie</a>
+                <a href="{{ url_for('uploads') }}">Héberger une partie</a>
+                <a href="{{ url_for('user_content') }}">Mon contenu</a>
+                <a href="{{ url_for('discord') }}" target="_blank" rel="noopener noreferrer">Discord</a>
+            </nav>
+        </details>
     </header>
 {% endblock %}

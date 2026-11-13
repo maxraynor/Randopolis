@@ -28,6 +28,22 @@
     src: url("../../static/static/fonts/LondrinaSolid-Light.ttf");
 }
 
+@font-face {
+    font-family: Cinzel;
+    src: url("../static/fonts/Cinzel.woff2") format("woff2");
+    font-weight: 400 700;
+    font-display: swap;
+}
+
+:root {
+    --randopolis-ink: #0e0d20;
+    --randopolis-surface: #1a1730;
+    --randopolis-text: #f3edf9;
+    --randopolis-muted: #c3bad6;
+    --randopolis-gold: #f3d09a;
+    --randopolis-border: #514060;
+}
+
 html{
     font-family: LexendDeca-ExtraLight, sans-serif;
     font-size: 1.1rem;
@@ -100,20 +116,20 @@ h5, h6{
 }
 
 .user-message{
-    width: 50%;
-    min-width: 500px;
-    padding-top: 5px;
-    padding-bottom: 5px;
+    box-sizing: border-box;
+    width: min(42rem, calc(100% - 2rem));
+    margin: 0 auto 1rem;
+    padding: 0.65rem 1rem;
+    border: 1px solid #a47c49;
+    border-radius: 8px;
+    background: var(--randopolis-surface);
+    color: var(--randopolis-text);
     text-align: center;
-    margin-left: auto;
-    margin-right: auto;
-    color: #000000;
-    border-radius: 4px;
-    margin-bottom: 20px;
-    background-color: #ffff00;
+    overflow-wrap: anywhere;
 }
 .user-message a{
-    color: #ff7700;
+    color: var(--randopolis-gold);
+    text-decoration: underline;
 }
 
 .interactive{

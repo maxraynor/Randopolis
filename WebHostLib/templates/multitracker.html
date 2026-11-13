@@ -1,7 +1,7 @@
 {% extends "tablepage.html" %}
 {% block head %}
     {{ super() }}
-    <title>Multiworld Tracker</title>
+    <title>Suivi du multimonde</title>
     <link rel="stylesheet" type="text/css" href="{{ url_for("static", filename="styles/tracker.css") }}" />
     <script type="application/ecmascript" src="{{ url_for("static", filename="assets/trackerCommon.js") }}"></script>
 {% endblock %}
@@ -12,7 +12,7 @@
 
     <div id="tracker-wrapper" data-tracker="{{ room.tracker | suuid }}" data-second="{{ saving_second }}">
         <div id="tracker-header-bar">
-            <input placeholder="Search" id="search" />
+            <input placeholder="Rechercher" id="search" />
 
             <div
                 id="multi-stream-link"
@@ -33,8 +33,8 @@
             </div>
 
             <div class="info">
-                Clicking on a slot&apos;s number will bring up the slot-specific tracker.
-                This tracker will automatically update itself periodically.
+                Cliquez sur le numéro d’un joueur pour ouvrir son suivi individuel.
+                Cette page s’actualise automatiquement à intervalles réguliers.
             </div>
         </div>
 
@@ -45,15 +45,15 @@
                     <thead>
                         <tr>
                             <th>#</th>
-                            <th>Name</th>
-                            {% if current_tracker == "Generic" %}<th>Game</th>{% endif %}
-                            <th>Status</th>
+                            <th>Nom</th>
+                            {% if current_tracker == "Generic" %}<th>Jeu</th>{% endif %}
+                            <th>État</th>
                             {% block custom_table_headers %}
                             {# Implement this block in game-specific multi-trackers. #}
                             {% endblock %}
-                            <th class="center-column">Checks</th>
+                            <th class="center-column">Emplacements</th>
                             <th class="center-column">&percnt;</th>
-                            <th class="center-column hours last-activity">Last<br>Activity</th>
+                            <th class="center-column hours last-activity">Dernière<br>activité</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -72,12 +72,12 @@
                                 <td>
                                     {{
                                         {
-                                            0: "Disconnected",
-                                            5: "Connected",
-                                            10: "Ready",
-                                            20: "Playing",
-                                            30: "Goal Completed"
-                                        }.get(states[(team, player)], "Unknown State")
+                                            0: "Déconnecté",
+                                            5: "Connecté",
+                                            10: "Prêt",
+                                            20: "En jeu",
+                                            30: "Objectif atteint"
+                                        }.get(states[(team, player)], "État inconnu")
                                     }}
                                 </td>
 
@@ -113,8 +113,8 @@
                         <tfoot>
                             <tr>
                                 <td colspan="2" style="text-align: right">Total</td>
-                                <td>All Games</td>
-                                <td>{{ completed_worlds[team] }}/{{ players | length }} Complete</td>
+                                <td>Tous les jeux</td>
+                                <td>{{ completed_worlds[team] }}/{{ players | length }} terminés</td>
                                 <td class="center-column">
                                     {{ total_team_locations_complete[team] }}/{{ total_team_locations[team] }}
                                 </td>

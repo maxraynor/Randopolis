@@ -1,9 +1,10 @@
 {% extends 'pageWrapper.html' %}
+{% set responsive = True %}
 {% import "macros.html" as macros %}
 {% set show_footer = True %}
 
 {% block head %}
-    <title>Generation failed, please retry.</title>
+    <title>Échec de la génération, veuillez réessayer</title>
     <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='styles/waitSeed.css') }}"/>
 {% endblock %}
 
@@ -11,10 +12,10 @@
     {% include 'header/oceanIslandHeader.html' %}
     <div id="wait-seed-wrapper" class="grass-island">
         <div id="wait-seed">
-            <h1>Generation Failed</h1>
-            <h2>Please try again!</h2>
+            <h1>Échec de la génération</h1>
+            <h2>Veuillez réessayer !</h2>
             <p>{{ seed_error }}</p>
-            <h4>More details:</h4>
+            <h4>Plus de détails :</h4>
             <p>
                 <code class="grassy">{{ details }}</code>
             </p>

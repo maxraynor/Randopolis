@@ -129,13 +129,13 @@ const addRangeRow = (optionName) => {
   switch (inputTarget.type) {
     case 'number':
       if (!/^-?\d+$/.test(newValue)) {
-        alert('Range values must be a positive or negative integer!');
+        alert('Les valeurs de plage doivent être des entiers positifs ou négatifs !');
         return;
       }
       break;
     case 'text':
       if (newValue === "") {
-        alert('Range values for text must be a non-empty string!');
+        alert('Les valeurs textuelles ne peuvent pas être vides !');
         return;
       }
       break;

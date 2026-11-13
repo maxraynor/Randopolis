@@ -99,8 +99,8 @@ def upload_zip_to_db(zfile: zipfile.ZipFile, owner=None, meta={"race": False}, s
         owner = session["_id"]
     infolist = zfile.infolist()
     if all(allowed_options(file.filename) or file.is_dir() for file in infolist):
-        flash(Markup("Error: Your .zip file only contains options files. "
-                     'Did you mean to <a href="/generate">generate a game</a>?'))
+        flash(Markup("Votre archive ZIP contient uniquement des fichiers d’options. "
+                     'Voulez-vous <a href="/generate">générer une partie</a> ?'))
         return
 
     spoiler = ""
@@ -111,8 +111,8 @@ def upload_zip_to_db(zfile: zipfile.ZipFile, owner=None, meta={"race": False}, s
     for file in infolist:
         handler = AutoPatchRegister.get_handler(file.filename)
         if banned_file(file.filename):
-            return "Uploaded data contained a rom file, which is likely to contain copyrighted material. " \
-                   "Your file was deleted."
+            return ("Votre envoi contenait un fichier ROM susceptible d’être protégé par le droit d’auteur. "
+                    "Il a été supprimé.")
 
         # AP Container
         elif handler:
@@ -130,7 +130,7 @@ def upload_zip_to_db(zfile: zipfile.ZipFile, owner=None, meta={"race": False}, s
             try:
                 multidata = zfile.open(file).read()
             except:
-                flash("Could not load multidata. File may be corrupted or incompatible.")
+                flash("Impossible de charger les données de la partie. Le fichier est peut-être corrompu ou incompatible.")
                 multidata = None
 
 
@@ -139,7 +139,7 @@ def upload_zip_to_db(zfile: zipfile.ZipFile, owner=None, meta={"race": False}, s
             try:
                 _, _, slot_id, *_ = file.filename.split('_')[0].split('-', 3)
             except ValueError:
-                flash("Error: Unexpected file found in .zip: " + file.filename)
+                flash(f"Fichier inattendu dans l’archive ZIP : {file.filename}")
                 return
             data = zfile.open(file, "r").read()
             files[int(slot_id[1:])] = data
@@ -149,7 +149,7 @@ def upload_zip_to_db(zfile: zipfile.ZipFile, owner=None, meta={"race": False}, s
             try:
                 _, _, slot_id, *_ = file.filename.split('.')[0].split('_', 3)
             except ValueError:
-                flash("Error: Unexpected file found in .zip: " + file.filename)
+                flash(f"Fichier inattendu dans l’archive ZIP : {file.filename}")
                 return
             data = zfile.open(file, "r").read()
             files[int(slot_id[1:])] = data
@@ -165,7 +165,7 @@ def upload_zip_to_db(zfile: zipfile.ZipFile, owner=None, meta={"race": False}, s
             slot.seed = seed
         return seed
     else:
-        flash("No multidata was found in the zip file, which is required.")
+        flash("L’archive ZIP doit contenir les données de la partie (.archipelago).")
 
 
 @app.route("/uploads", methods=["GET", "POST"])
@@ -173,21 +173,22 @@ def uploads():
     if request.method == "POST":
         # check if the POST request has a file part.
         if "file" not in request.files:
-            flash("No file part in POST request.")
+            flash("Aucun fichier envoyé.")
         else:
             uploaded_file = request.files["file"]
             # If the user does not select file, the browser will still submit an empty string without a file name.
             if uploaded_file.filename == "":
-                flash("No selected file.")
+                flash("Aucun fichier sélectionné.")
             elif uploaded_file and allowed_generation(uploaded_file.filename):
                 if zipfile.is_zipfile(uploaded_file):
                     with zipfile.ZipFile(uploaded_file, "r") as zfile:
                         try:
                             res = upload_zip_to_db(zfile)
                         except VersionException:
-                            flash(f"Could not load multidata. Wrong Version detected.")
+                            flash("Impossible de charger les données de la partie : version incompatible.")
                         except Exception as e:
-                            flash(f"Could not load multidata. File may be corrupted or incompatible. ({e})")
+                            flash(f"Impossible de charger les données de la partie. "
+                                  f"Le fichier est peut-être corrompu ou incompatible. ({e})")
                         else:
                             if res is str:
                                 return res
@@ -200,13 +201,14 @@ def uploads():
                         multidata = uploaded_file.read()
                         slots, multidata = process_multidata(multidata)
                     except Exception as e:
-                        flash(f"Could not load multidata. File may be corrupted or incompatible. ({e})")
+                        flash(f"Impossible de charger les données de la partie. "
+                              f"Le fichier est peut-être corrompu ou incompatible. ({e})")
                     else:
                         seed = Seed(multidata=multidata, slots=slots, owner=session["_id"])
                         flush()  # place into DB and generate ids
                         return redirect(url_for("view_seed", seed=seed.id))
             else:
-                flash("Not recognized file format. Awaiting a .archipelago file or .zip containing one.")
+                flash("Format non reconnu. Choisissez un fichier .archipelago ou une archive ZIP qui en contient un.")
     return render_template("hostGame.html", version=__version__)
 
 

@@ -1,47 +1,78 @@
-#island-footer{
-    background: url('../static/backgrounds/footer/footer-0001.png') repeat-x bottom;
-    background-size: auto 90px;
+#island-footer {
+    align-items: center;
+    background: linear-gradient(110deg, var(--randopolis-ink, #0e0d20), var(--randopolis-surface, #1a1730));
+    border-top: 1px solid var(--randopolis-border, #514060);
+    box-sizing: border-box;
+    color: var(--randopolis-muted, #c3bad6);
     display: flex;
-    flex-direction: row;
+    flex-wrap: wrap;
+    font-family: Lexend, LexendDeca-Regular, Arial, sans-serif;
+    font-size: 0.8rem;
+    gap: 14px 28px;
     justify-content: space-between;
-    width: calc(100% - 0.5rem);
-    padding-left: 0.5rem;
-    padding-top: 80px;
-    color: #dfedc6
+    line-height: 1.55;
+    padding: 20px clamp(16px, 4vw, 48px);
+    width: 100%;
 }
 
-#island-footer #links a{
-    padding-right: 0.5rem;
-    padding-left: 0.5rem;
-    color: #dfedc6;
+#island-footer .footer-attribution {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
 }
-@media all and (max-width: 900px) {
-    #island-footer{
-        font-size: 17px;
-        font-size: 2vw;
+
+#island-footer #copyright-notice {
+    color: var(--randopolis-text, #f3edf9);
+    font-weight: 500;
+}
+
+#island-footer .footer-project-note {
+    color: var(--randopolis-muted, #c3bad6);
+}
+
+#island-footer #links {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    justify-content: flex-end;
+}
+
+#island-footer #links a,
+#island-footer .footer-project-note a {
+    color: var(--randopolis-gold, #f3d09a);
+    text-decoration: none;
+}
+
+#island-footer #links a:hover,
+#island-footer .footer-project-note a:hover {
+    color: var(--randopolis-text, #f3edf9);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+#island-footer a:focus-visible {
+    border-radius: 2px;
+    outline: 2px solid var(--randopolis-gold, #f3d09a);
+    outline-offset: 3px;
+}
+
+@media (max-width: 720px) {
+    #island-footer {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    #island-footer #links {
+        justify-content: flex-start;
     }
 }
-@media all and (max-width: 768px) {
-    #island-footer{
-        font-size: 15px;
-        font-size: 2vw;
-    }
-}
-@media all and (max-width: 650px) {
-    #island-footer{
-        font-size: 13px;
-        font-size: 2vw;
-    }
-}
-@media all and (max-width: 580px) {
-    #island-footer{
-        font-size: 11px;
-        font-size: 2vw;
-    }
-}
-@media all and (max-width: 512px) {
-    #island-footer{
-        font-size: 9px;
-        font-size: 2vw;
+
+@media (max-width: 420px) {
+    #island-footer #links {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 6px;
     }
 }

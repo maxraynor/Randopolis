@@ -3,11 +3,11 @@
     <div class="select-container">
         <select id="{{ option_name }}" name="{{ option_name }}" {{ "disabled" if option.default == "random" }}>
             {% if option.default == 1 %}
-                <option value="false">No</option>
-                <option value="true" selected>Yes</option>
+                <option value="false">Non</option>
+                <option value="true" selected>Oui</option>
             {% else %}
-                <option value="false" selected>No</option>
-                <option value="true">Yes</option>
+                <option value="false" selected>Non</option>
+                <option value="true">Oui</option>
             {% endif %}
         </select>
         {{ RandomizeButton(option_name, option) }}
@@ -21,9 +21,9 @@
             {% for id, name in option.name_lookup.items() %}
                 {% if name != "random" %}
                     {% if option.default == id %}
-                        <option value="{{ name }}" selected>{{ option.get_option_name(id) }}</option>
+                        <option value="{{ name }}" selected>{{ option.get_option_name(id)|fr_value }}</option>
                     {% else %}
-                        <option value="{{ name }}">{{ option.get_option_name(id) }}</option>
+                        <option value="{{ name }}">{{ option.get_option_name(id)|fr_value }}</option>
                     {% endif %}
                 {% endif %}
             {% endfor %}
@@ -56,16 +56,16 @@
     <div class="named-range-container">
         <select id="{{ option_name }}-select" name="{{ option_name }}" data-option-name="{{ option_name }}" {{ "disabled" if option.default == "random" }}>
             {% if option.default not in option.special_range_names.values() %}
-                <option value="{{ option.default }}" selected>Default ({{ option.default }})</option>
+                <option value="{{ option.default }}" selected>Par défaut ({{ option.default }})</option>
             {% endif %}
             {% for key, val in option.special_range_names.items() %}
                 {% if option.default == val %}
-                    <option value="{{ val }}" selected>{{ key|replace("_", " ")|title }} ({{ val }})</option>
+                    <option value="{{ val }}" selected>{{ key|replace("_", " ")|title|fr_value }} ({{ val }})</option>
                 {% else %}
-                    <option value="{{ val }}">{{ key|replace("_", " ")|title }} ({{ val }})</option>
+                    <option value="{{ val }}">{{ key|replace("_", " ")|title|fr_value }} ({{ val }})</option>
                 {% endif %}
             {% endfor %}
-            <option value="custom" hidden>Custom</option>
+            <option value="custom" hidden>Personnalisé</option>
         </select>
         <div class="named-range-wrapper js-required">
             <input
@@ -98,22 +98,22 @@
         <div class="text-choice-wrapper">
             <select id="{{ option_name }}" name="{{ option_name }}" {{ "disabled" if option.default == "random" }}>
             {% if option.default not in option.options.values()  %}
-                <option value="{{ option.default }}" selected>Default ({{ option.default }})</option>
+                <option value="{{ option.default }}" selected>Par défaut ({{ option.default }})</option>
             {% endif %}
             {% for id, name in option.name_lookup.items()|sort %}
                 {% if name != "random" %}
                     {% if option.default == id %}
-                        <option value="{{ name }}" selected>{{ option.get_option_name(id) }}</option>
+                        <option value="{{ name }}" selected>{{ option.get_option_name(id)|fr_value }}</option>
                     {% else %}
-                        <option value="{{ name }}">{{ option.get_option_name(id) }}</option>
+                        <option value="{{ name }}">{{ option.get_option_name(id)|fr_value }}</option>
                     {% endif %}
                 {% endif %}
             {% endfor %}
-                <option value="custom" hidden>Custom</option>
+                <option value="custom" hidden>Personnalisé</option>
         </select>
         {{ RandomizeButton(option_name, option) }}
         </div>
-        <input type="text" id="{{ option_name }}-custom" name="{{ option_name }}-custom" data-option-name="{{ option_name }}" placeholder="Custom value..." />
+        <input type="text" id="{{ option_name }}-custom" name="{{ option_name }}-custom" data-option-name="{{ option_name }}" placeholder="Valeur personnalisée…" />
     </div>
 {% endmacro %}
 
@@ -159,7 +159,7 @@
             {% if group_name != "Everywhere" %}
                 <div class="option-entry">
                     <input type="checkbox" id="{{ option_name }}-{{ group_name }}" name="{{ option_name }}" value="{{ group_name }}" {{ "checked" if group_name in option.default }} />
-                    <label for="{{ option_name }}-{{ group_name }}">{{ group_name }}</label>
+                    <label for="{{ option_name }}-{{ group_name }}">{{ group_name|fr_content_label }}</label>
                 </div>
             {% endif %}
         {% endfor %}
@@ -183,7 +183,7 @@
             {% if group_name != "Everything" %}
                 <div class="option-entry">
                     <input type="checkbox" id="{{ option_name }}-{{ group_name }}" name="{{ option_name }}" value="{{ group_name }}" {{ "checked" if group_name in option.default }} />
-                    <label for="{{ option_name }}-{{ group_name }}">{{ group_name }}</label>
+                    <label for="{{ option_name }}-{{ group_name }}">{{ group_name|fr_content_label }}</label>
                 </div>
             {% endif %}
         {% endfor %}
@@ -214,17 +214,17 @@
 
 {% macro OptionTitle(option_name, option) %}
     <label for="{{ option_name }}">
-        {{ option.display_name|default(option_name) }}:
+        {{ option.display_name|default(option_name)|fr_option }} :
         {% set rich_text = option.rich_text_doc or (option.rich_text_doc is none and world.web.rich_text_options_doc) %}
         <span
             class="interactive tooltip-container"
             {% if not rich_text %}
-              data-tooltip="{{(option.__doc__ | default("Please document me!"))|replace('\n    ', '\n')|escape|trim}}"
+              data-tooltip="{{(option.__doc__ | default("Veuillez documenter cette option !")|fr_help)|replace('\n    ', '\n')|escape|trim}}"
             {% endif %}>
           (?)
           {% if rich_text %}
             <div class="tooltip">
-              {{ option.__doc__ | default("**Please document me!**") | rst_to_html | safe }}
+              {{ option.__doc__ | default("**Veuillez documenter cette option !**") | fr_help | rst_to_html | safe }}
             </div>
           {% endif %}
         </span>
@@ -232,7 +232,7 @@
 {% endmacro %}
 
 {% macro RandomizeButton(option_name, option) %}
-    <div class="randomize-button" data-tooltip="Pick a random value for this option.">
+    <div class="randomize-button" data-tooltip="Choisir une valeur aléatoire pour cette option.">
         <label for="random-{{ option_name }}">
             <input type="checkbox" id="random-{{ option_name }}" name="random-{{ option_name }}" class="randomize-checkbox" data-option-name="{{ option_name }}" {{ "checked" if option.default == "random" }} />
             🎲

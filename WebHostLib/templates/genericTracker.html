@@ -1,7 +1,7 @@
 {% extends "tablepage.html" %}
 {% block head %}
     {{ super() }}
-    <title>{{ player_name }}&apos;s Tracker</title>
+    <title>Suivi de {{ player_name }}</title>
     <link rel="stylesheet" type="text/css" href="{{ url_for("static", filename="styles/tracker.css") }}"/>
     <script type="application/ecmascript" src="{{ url_for("static", filename="assets/jquery.scrollsync.js") }}"></script>
     <script type="application/ecmascript" src="{{ url_for("static", filename="assets/trackerCommon.js") }}"></script>
@@ -16,14 +16,14 @@
                 class="tracker-navigation-button"
                 href="{{ url_for("get_multiworld_tracker", tracker=room.tracker) }}"
             >
-                 🡸 Return to Multiworld Tracker
+                 🡸 Retour au suivi du multimonde
             </a>
             {% if game_specific_tracker %}
             <a
                 class="tracker-navigation-button"
                 href="{{ url_for("get_player_tracker", tracker=room.tracker, tracked_team=team, tracked_player=player) }}"
             >
-                Game-Specific Tracker
+                Suivi spécifique au jeu
             </a>
             {% endif %}
         </div>
@@ -31,17 +31,17 @@
 
     <div id="tracker-wrapper" data-tracker="{{ room.tracker | suuid }}/{{ team }}/{{ player }}" data-second="{{ saving_second }}">
         <div id="tracker-header-bar">
-            <input placeholder="Search" id="search" />
-            <div class="info">This tracker will automatically update itself periodically.</div>
+            <input placeholder="Rechercher" id="search" />
+            <div class="info">Ce suivi s’actualise automatiquement à intervalles réguliers.</div>
         </div>
         <div id="tables-container">
             <div class="table-wrapper">
                 <table id="received-table" class="table non-unique-item-table">
                     <thead>
                         <tr>
-                            <th>Item</th>
-                            <th>Amount</th>
-                            <th>Last Order Received</th>
+                            <th>Objet</th>
+                            <th>Quantité</th>
+                            <th>Ordre de réception</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -61,8 +61,8 @@
                 <table id="locations-table" class="table non-unique-item-table">
                     <thead>
                         <tr>
-                            <th>Location</th>
-                            <th class="center-column">Checked</th>
+                            <th>Emplacement</th>
+                            <th class="center-column">Validé</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -83,13 +83,13 @@
                 <table id="hints-table" class="table non-unique-item-table">
                     <thead>
                         <tr>
-                            <th>Finder</th>
-                            <th>Receiver</th>
-                            <th>Item</th>
-                            <th>Location</th>
-                            <th>Game</th>
-                            <th>Entrance</th>
-                            <th class="center-column">Found</th>
+                            <th>Découvreur</th>
+                            <th>Destinataire</th>
+                            <th>Objet</th>
+                            <th>Emplacement</th>
+                            <th>Jeu</th>
+                            <th>Entrée</th>
+                            <th class="center-column">Trouvé</th>
                         </tr>
                     </thead>
                     <tbody>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
-    <title>{{ player_name }}&apos;s Tracker</title>
+    <title>Suivi de {{ player_name }}</title>
     <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='styles/timespinnerTracker.css') }}"/>
     <script type="application/ecmascript" src="{{ url_for('static', filename='assets/timespinnerTracker.js') }}"></script>
 </head>
@@ -9,7 +9,7 @@
 <body>
     {# TODO: Replace this with a proper wrapper for each tracker when developing TrackerAPI. #}
     <div style="margin-bottom: 0.5rem">
-        <a href="{{ url_for("get_generic_game_tracker", tracker=room.tracker, tracked_team=team, tracked_player=player) }}">Switch To Generic Tracker</a>
+        <a href="{{ url_for("get_generic_game_tracker", tracker=room.tracker, tracked_team=team, tracked_player=player) }}">Passer au suivi générique</a>
     </div>
 
     <div id="player-tracker-wrapper" data-tracker="{{ room.tracker|suuid }}">

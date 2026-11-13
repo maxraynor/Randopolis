@@ -12,6 +12,7 @@ from werkzeug.routing import BaseConverter
 
 from Utils import title_sorted, get_file_safe_name
 from .cli import CLI
+from .french import fr_content_label, fr_group, fr_help, fr_option, fr_value
 
 UPLOAD_FOLDER = os.path.relpath('uploads')
 LOGS_FOLDER = os.path.relpath('logs')
@@ -23,6 +24,10 @@ Pony(app)
 app.jinja_env.filters['any'] = any
 app.jinja_env.filters['all'] = all
 app.jinja_env.filters['get_file_safe_name'] = get_file_safe_name
+app.jinja_env.filters.update(
+    fr_content_label=fr_content_label, fr_group=fr_group, fr_help=fr_help,
+    fr_option=fr_option, fr_value=fr_value,
+)
 
 # overwrites of flask default config
 app.config["DEBUG"] = False

@@ -1,14 +1,19 @@
 {% extends 'pageWrapper.html' %}
 
 {% block head %}
-    {% set theme_name = theme|default("grass", true) %}
-    {% include "header/"+theme_name+"Header.html" %}
     <title>{{ title }}</title>
     <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/markdown.css") }}" />
 {% endblock %}
 
 {% block body %}
+    {% set theme_name = theme|default("grass", true) %}
+    {% include "header/"+theme_name+"Header.html" %}
     <div class="markdown">
-        {{ html_from_markdown | safe}}
+        {% if document_language == 'en' %}
+            <p>Ce document est disponible en anglais.</p>
+        {% endif %}
+        <article{% if document_language %} lang="{{ document_language }}"{% endif %}>
+            {{ html_from_markdown | safe }}
+        </article>
     </div>
 {%  endblock %}

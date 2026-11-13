@@ -16,6 +16,19 @@ from .markdown import render_markdown
 from .models import Seed, Room, Command, UUID, uuid4
 from Utils import title_sorted, utcnow
 
+FRENCH_TUTORIALS = {
+    "Getting Started": ("Premiers pas", "Installer Archipelago, générer une partie, l’héberger et s’y connecter."),
+    "Advanced YAML Guide": ("Guide YAML avancé", "Lire et modifier les fichiers YAML pour personnaliser une partie."),
+    "Archipelago Server and Client Commands": (
+        "Commandes du serveur et du client", "Consulter les commandes disponibles pendant une partie."),
+    "Archipelago Setup Guide for Mac": ("Installation sur Mac", "Installer et lancer les clients Archipelago sur macOS."),
+    "Archipelago Plando Guide": ("Guide du plando", "Planifier le placement des objets et d’autres éléments de la partie."),
+    "Archipelago Triggers Guide": (
+        "Guide des déclencheurs", "Utiliser les déclencheurs dans la configuration d’une partie."),
+    "Other Games and Tools": ("Autres jeux et outils", "Découvrir d’autres jeux et outils compatibles avec Archipelago."),
+}
+TUTORIAL_LANGUAGES = {"English": "Anglais", "French": "Français"}
+
 class WebWorldTheme(StrEnum):
     DIRT = "dirt"
     GRASS = "grass"
@@ -68,11 +81,15 @@ def game_info(game, lang):
         lang = secure_filename(lang)
         file_dir = os.path.join(app.static_folder, "generated", "docs", secure_game_name)
         file_dir_url = url_for("static", filename=f"generated/docs/{secure_game_name}")
-        document = render_markdown(os.path.join(file_dir, f"{lang}_{secure_game_name}.md"), file_dir_url)
+        filename = os.path.join(file_dir, f"{lang}_{secure_game_name}.md")
+        if lang == "fr" and not os.path.isfile(filename):
+            return redirect(url_for("game_info", game=game, lang="en"))
+        document = render_markdown(filename, file_dir_url)
         return render_template(
             "markdown_document.html",
-            title=f"{game} Guide",
+            title=f"Présentation de {game}",
             html_from_markdown=document,
+            document_language=lang,
             theme=theme,
         )
     except FileNotFoundError:
@@ -98,8 +115,9 @@ def tutorial(game: str, file: str):
         document = render_markdown(os.path.join(file_dir, f"{file}.md"), file_dir_url)
         return render_template(
             "markdown_document.html",
-            title=f"{game} Guide",
+            title=f"Guide {game}",
             html_from_markdown=document,
+            document_language=file.rsplit("_", 1)[-1] if "_" in file else None,
             theme=theme,
         )
     except FileNotFoundError:
@@ -123,11 +141,15 @@ def tutorial_landing():
     for world_name, world_type in worlds.items():
         current_world = tutorials[world_name] = {}
         for tutorial in world_type.web.tutorials:
-            current_tutorial = current_world.setdefault(tutorial.tutorial_name, {
-                "description": tutorial.description, "files": {}})
+            title, description = FRENCH_TUTORIALS.get(tutorial.tutorial_name,
+                                                      (tutorial.tutorial_name, tutorial.description))
+            if title == "Multiworld Setup Guide":
+                title = "Guide d’installation pour le multimonde"
+                description = f"Configurer {world_name} pour jouer en multimonde."
+            current_tutorial = current_world.setdefault(title, {"description": description, "files": {}})
             current_tutorial["files"][secure_filename(tutorial.file_name).rsplit(".", 1)[0]] = {
                 "authors": tutorial.authors,
-                "language": tutorial.language
+                "language": TUTORIAL_LANGUAGES.get(tutorial.language, tutorial.language),
             }
 
     worlds = dict(
@@ -145,8 +167,9 @@ def faq(lang: str):
     document = render_markdown(os.path.join(app.static_folder, "assets", "faq", secure_filename(lang)+".md"))
     return render_template(
         "markdown_document.html",
-        title="Frequently Asked Questions",
+        title="Foire aux questions",
         html_from_markdown=document,
+        document_language=lang,
     )
 
 
@@ -156,8 +179,9 @@ def glossary(lang: str):
     document = render_markdown(os.path.join(app.static_folder, "assets", "glossary", secure_filename(lang)+".md"))
     return render_template(
         "markdown_document.html",
-        title="Glossary",
+        title="Glossaire",
         html_from_markdown=document,
+        document_language=lang,
     )
 
 
@@ -202,16 +226,16 @@ def display_log(room: UUID) -> Union[str, Response, Tuple[str, int]]:
                 range_type, range_values = range_header.split('=')
                 start, end = map(str.strip, range_values.split('-', 1))
                 if range_type != "bytes" or end != "":
-                    return "Unsupported range", 500
+                    return "Plage d’octets non prise en charge.", 500
                 # NOTE: we skip Content-Range in the response here, which isn't great but works for our JS
                 return Response(_read_log(log, int(start)), mimetype="text/plain", status=206)
             return Response(_read_log(log), mimetype="text/plain")
         except FileNotFoundError:
-            return Response(f"Logfile {file_path} does not exist. "
-                            f"Likely a crash during spinup of multiworld instance or it is still spinning up.",
+            return Response(f"Le journal {file_path} est introuvable. "
+                            "La salle est peut-être en cours de démarrage ou n’a pas pu démarrer.",
                             mimetype="text/plain")
 
-    return "Access Denied", 403
+    return "Accès refusé.", 403
 
 
 @app.post("/room/<suuid:room>")
@@ -278,7 +302,7 @@ def favicon():
 
 @app.route('/discord')
 def discord():
-    return redirect("https://discord.gg/8Z65BR2")
+    return redirect("https://discord.gg/Trh4FygVNR")
 
 
 @app.route('/datapackage')

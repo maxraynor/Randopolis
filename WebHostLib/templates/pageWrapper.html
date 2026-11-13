@@ -1,14 +1,18 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
+    {% if responsive %}<meta name="viewport" content="width=device-width, initial-scale=1">{% endif %}
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='static/branding/randopolis-mark.png') }}">
     <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/tooltip.css") }}" />
     <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/cookieNotice.css") }}" />
     <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/globalStyles.css") }}" />
     <script type="application/ecmascript" src="{{ url_for('static', filename="assets/cookieNotice.js") }}"></script>
+    <script defer src="{{ url_for('static', filename='assets/baseHeader.js') }}"></script>
     {% block head %}
-        <title>Archipelago</title>
+        <title>Randopolis</title>
     {% endblock %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/themes/base.css') }}">
 </head>
 <body>
     <main>

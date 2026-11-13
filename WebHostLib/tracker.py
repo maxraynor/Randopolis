@@ -64,16 +64,16 @@ class TrackerData:
 
         # Generate inverse lookup tables from data package, useful for trackers.
         self.item_id_to_name: Dict[str, Dict[int, str]] = KeyedDefaultDict(lambda game_name: {
-            game_name: KeyedDefaultDict(lambda code: f"Unknown Game {game_name} - Item (ID: {code})")
+            game_name: KeyedDefaultDict(lambda code: f"Objet du jeu inconnu {game_name} (ID : {code})")
         })
         self.location_id_to_name: Dict[str, Dict[int, str]] = KeyedDefaultDict(lambda game_name: {
-            game_name: KeyedDefaultDict(lambda code: f"Unknown Game {game_name} - Location (ID: {code})")
+            game_name: KeyedDefaultDict(lambda code: f"Emplacement du jeu inconnu {game_name} (ID : {code})")
         })
         for game, game_package in self._multidata["datapackage"].items():
             game_package = restricted_loads(GameDataPackage.get(checksum=game_package["checksum"]).data)
-            self.item_id_to_name[game] = KeyedDefaultDict(lambda code: f"Unknown Item (ID: {code})", {
+            self.item_id_to_name[game] = KeyedDefaultDict(lambda code: f"Objet inconnu (ID : {code})", {
                 id: name for name, id in game_package["item_name_to_id"].items()})
-            self.location_id_to_name[game] = KeyedDefaultDict(lambda code: f"Unknown Location (ID: {code})", {
+            self.location_id_to_name[game] = KeyedDefaultDict(lambda code: f"Emplacement inconnu (ID : {code})", {
                 id: name for name, id in game_package["location_name_to_id"].items()})
 
             # Normal lookup tables as well.

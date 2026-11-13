@@ -32,22 +32,22 @@
 
 {% macro Range(option_name, option) %}
     <div class="hint-text js-required">
-        This is a range option.
+        Cette option utilise une plage de valeurs.
         <br /><br />
-        Accepted values:<br />
-        Normal range: {{ option.range_start }} - {{ option.range_end }}
+        Valeurs acceptées :<br />
+        Plage normale : {{ option.range_start }} - {{ option.range_end }}
         {% if option.special_range_names %}
             <br /><br />
-            The following values have special meanings, and may fall outside the normal range.
+            Les valeurs suivantes ont une signification particulière et peuvent se situer hors de la plage normale.
             <ul>
                 {% for name, value in option.special_range_names.items() %}
-                    <li>{{ value }}: {{ name|replace("_", " ")|title }}</li>
+                    <li>{{ value }} : {{ name|replace("_", " ")|title|fr_value }}</li>
                 {% endfor %}
             </ul>
         {% endif %}
         <div class="add-option-div">
             <input type="number" class="range-option-value" data-option="{{ option_name }}" />
-            <button type="button" class="add-range-option-button" data-option="{{ option_name }}">Add</button>
+            <button type="button" class="add-range-option-button" data-option="{{ option_name }}">Ajouter</button>
         </div>
     </div>
     <table class="range-rows" data-option="{{ option_name }}">
@@ -69,10 +69,10 @@
 
 {% macro FreeText(option_name, option) %}
     <div class="hint-text">
-        This option allows custom values only. Please enter your desired values below.
+        Cette option n’accepte que des valeurs personnalisées. Saisissez les valeurs souhaitées ci-dessous.
         <div class="custom-value-wrapper">
-            <input type="text" class="custom-value" data-option="{{ option_name }}" placeholder="Custom Value" />
-            <button type="button" class="add-range-option-button" data-option="{{ option_name }}">Add</button>
+            <input type="text" class="custom-value" data-option="{{ option_name }}" placeholder="Valeur personnalisée" />
+            <button type="button" class="add-range-option-button" data-option="{{ option_name }}">Ajouter</button>
         </div>
         <table class="range-rows" data-option="{{ option_name }}">
             <tbody>
@@ -86,10 +86,10 @@
 
 {% macro TextChoice(option_name, option) %}
     <div class="hint-text">
-        Custom values are also allowed for this option. To create one, enter it into the input box below.
+        Vous pouvez aussi saisir une valeur personnalisée pour cette option. Entrez-la dans le champ ci-dessous.
         <div class="custom-value-wrapper">
-            <input type="text" class="custom-value" data-option="{{ option_name }}" placeholder="Custom Value" />
-            <button type="button" class="add-range-option-button" data-option="{{ option_name }}">Add</button>
+            <input type="text" class="custom-value" data-option="{{ option_name }}" placeholder="Valeur personnalisée" />
+            <button type="button" class="add-range-option-button" data-option="{{ option_name }}">Ajouter</button>
         </div>
     </div>
     <table class="range-rows" data-option="{{ option_name }}">
@@ -165,7 +165,7 @@
             {% if group_name != "Everywhere" %}
                 <div class="set-entry">
                     <input type="checkbox" id="{{ option_name }}-{{ group_name }}" name="{{ option_name }}||{{ group_name }}" value="1" {{ "checked" if group_name in option.default }} />
-                    <label for="{{ option_name }}-{{ group_name }}">{{ group_name }}</label>
+                    <label for="{{ option_name }}-{{ group_name }}">{{ group_name|fr_content_label }}</label>
                 </div>
             {% endif %}
         {% endfor %}
@@ -188,7 +188,7 @@
             {% if group_name != "Everything" %}
                 <div class="set-entry">
                     <input type="checkbox" id="{{ option_name }}-{{ group_name }}" name="{{ option_name }}||{{ group_name }}" value="1" {{ "checked" if group_name in option.default }} />
-                    <label for="{{ option_name }}-{{ group_name }}">{{ group_name }}</label>
+                    <label for="{{ option_name }}-{{ group_name }}">{{ group_name|fr_content_label }}</label>
                 </div>
             {% endif %}
         {% endfor %}
@@ -219,7 +219,7 @@
 {% macro OptionTitleTd(option_name, value) %}
     <td class="td-left">
         <label for="{{ option_name }}||{{ value }}">
-            {{ option.display_name|default(option_name) }}
+            {{ option.display_name|default(option_name)|fr_option }}
         </label>
     </td>
 {% endmacro %}
@@ -238,7 +238,7 @@
     <tr data-row="{{ option_name }}-{{ value }}-row" data-option-name="{{ option_name }}" data-value="{{ value }}">
         <td class="td-left">
             <label for="{{ option_name }}||{{ value }}">
-                {{ display_value }}
+                {{ display_value|fr_value }}
             </label>
         </td>
         <td class="td-middle">

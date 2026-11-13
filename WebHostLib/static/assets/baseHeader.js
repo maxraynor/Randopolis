@@ -1,40 +1,21 @@
-window.addEventListener('load', () => {
-  // Mobile menu handling
-  const menuButton = document.getElementById('base-header-mobile-menu-button');
-  const mobileMenu = document.getElementById('base-header-mobile-menu');
+const mobileMenu = document.getElementById('base-header-right-mobile');
+const mobileMenuButton = document.getElementById('base-header-mobile-menu-button');
 
-  menuButton.addEventListener('click', (evt) => {
-    evt.preventDefault();
-    evt.stopPropagation();
-
-    if (!mobileMenu.style.display || mobileMenu.style.display === 'none') {
-      return mobileMenu.style.display = 'flex';
+document.addEventListener('click', (event) => {
+    if (!mobileMenu.contains(event.target)) {
+        mobileMenu.open = false;
     }
+});
 
-    mobileMenu.style.display = 'none';
-  });
-
-  window.addEventListener('resize', () => {
-    mobileMenu.style.display = 'none';
-  });
-
-  // Popover handling
-  const popoverText = document.getElementById('base-header-popover-text');
-  const popoverMenu = document.getElementById('base-header-popover-menu');
-
-  popoverText.addEventListener('click', (evt) => {
-    evt.preventDefault();
-    evt.stopPropagation();
-
-    if (!popoverMenu.style.display || popoverMenu.style.display === 'none') {
-      return popoverMenu.style.display = 'flex';
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && mobileMenu.open) {
+        mobileMenu.open = false;
+        mobileMenuButton.focus();
     }
+});
 
-    popoverMenu.style.display = 'none';
-  });
-
-  document.body.addEventListener('click', () => {
-    mobileMenu.style.display = 'none';
-    popoverMenu.style.display = 'none';
-  });
+window.addEventListener('resize', () => {
+    if (mobileMenu.getClientRects().length === 0) {
+        mobileMenu.open = false;
+    }
 });

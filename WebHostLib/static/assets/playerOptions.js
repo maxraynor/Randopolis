@@ -106,7 +106,7 @@ window.addEventListener('load', async () => {
     if (!playerName.value.trim()) {
       evt.preventDefault();
       window.scrollTo(0, 0);
-      showUserMessage('You must enter a player name!');
+      showUserMessage('Vous devez saisir un nom de joueur !');
     }
 
     saveSettings();

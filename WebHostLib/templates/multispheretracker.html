@@ -1,7 +1,7 @@
 {% extends "tablepage.html" %}
 {% block head %}
     {{ super() }}
-    <title>Multiworld Sphere Tracker</title>
+    <title>Suivi des sphères du multimonde</title>
     <link rel="stylesheet" type="text/css" href="{{ url_for("static", filename="styles/tracker.css") }}" />
     <script type="application/ecmascript" src="{{ url_for("static", filename="assets/trackerCommon.js") }}"></script>
 {% endblock %}
@@ -11,16 +11,16 @@
 
     <div id="tracker-wrapper" data-tracker="{{ room.tracker | suuid }}">
         <div id="tracker-header-bar">
-            <input placeholder="Search" id="search" />
+            <input placeholder="Rechercher" id="search" />
 
             <div class="info">
                 {% if tracker_data.get_spheres() %}
-                This tracker lists already found locations by their logical access sphere.
-                It ignores items that cannot be sent
-                and will therefore differ from the sphere numbers in the spoiler playthrough.
-                This tracker will automatically update itself periodically.
+                Ce suivi classe les emplacements trouvés selon leur sphère d’accès logique.
+                Les objets qui ne peuvent pas être envoyés sont ignorés ; les numéros de sphère
+                peuvent donc différer de ceux du parcours détaillé.
+                Cette page s’actualise automatiquement à intervalles réguliers.
                 {% else %}
-                This Multiworld has no Sphere data, likely due to being too old, cannot display data.
+                Ce multimonde ne contient pas de données de sphères. Il est peut-être trop ancien pour les afficher.
                 {% endif %}
             </div>
         </div>
@@ -31,13 +31,13 @@
                 <table id="checks-table" class="table non-unique-item-table">
                     <thead>
                         <tr>
-                            <th>Sphere</th>
+                            <th>Sphère</th>
                             {#- Mimicking hint table header for familiarity. #}
-                            <th>Finder</th>
-                            <th>Receiver</th>
-                            <th>Item</th>
-                            <th>Location</th>
-                            <th>Game</th>
+                            <th>Découvreur</th>
+                            <th>Destinataire</th>
+                            <th>Objet</th>
+                            <th>Emplacement</th>
+                            <th>Jeu</th>
                         </tr>
                     </thead>
                     <tbody>

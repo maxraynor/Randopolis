@@ -3,11 +3,13 @@ window.addEventListener('load', () => {
     if (cookieNoticeShown) { return; }
 
     const cookieNotice = document.createElement('div');
-    cookieNotice.innerText = "This website uses cookies to store information about the games you play.";
+    cookieNotice.innerText = "Ce site utilise des cookies pour mémoriser les jeux auxquels vous jouez.";
     cookieNotice.setAttribute('id', 'cookie-notice');
-    const closeButton = document.createElement('span');
+    const closeButton = document.createElement('button');
     closeButton.setAttribute('id', 'close-button');
-    closeButton.innerText = 'X';
+    closeButton.type = 'button';
+    closeButton.setAttribute('aria-label', 'Fermer l’avis sur les cookies');
+    closeButton.textContent = '×';
     cookieNotice.appendChild(closeButton);
     document.body.appendChild(cookieNotice);
     cookieNotice.addEventListener('click', () => {

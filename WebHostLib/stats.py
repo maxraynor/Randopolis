@@ -27,7 +27,7 @@ def get_db_data(known_games: set[str]) -> tuple[Counter[str], defaultdict[date, 
             if slot.game in known_games:
                 current_game = slot.game
             else:
-                current_game = "Other"
+                current_game = "Autres"
             total_games[current_game] += 1
             games_played[room.creation_time.date()][current_game] += 1
     return total_games, games_played
@@ -59,14 +59,15 @@ def create_game_played_figure(all_games_data: dict[date, dict[str, int]], game: 
     }
 
     plot = figure(
-        title=f"{game} Played Per Day", x_axis_type='datetime', x_axis_label="Date",
-        y_axis_label="Games Played", sizing_mode="scale_both", width=PLOT_WIDTH, height=500,
+        title=f"{game} — parties par jour", x_axis_type='datetime', x_axis_label="Date",
+        y_axis_label="Parties jouées", sizing_mode="scale_both", width=PLOT_WIDTH, height=500,
         toolbar_location=None, tools="",
         # setting legend to False seems broken in bokeh currently?
         # legend=False
     )
 
-    hover = HoverTool(tooltips=[("Date:", "@days{%F}"), ("Played:", "@played")], formatters={"@days": "datetime"})
+    hover = HoverTool(tooltips=[("Date", "@days{%d/%m/%Y}"), ("Parties jouées", "@played")],
+                      formatters={"@days": "datetime"})
     plot.add_tools(hover)
     plot.vbar(x="days", top="played", legend_label=game, color=color, source=ColumnDataSource(data=data), width=1)
     return plot
@@ -77,8 +78,8 @@ def create_game_played_figure(all_games_data: dict[date, dict[str, int]], game: 
 def stats():
     from worlds import network_data_package
     known_games = set(network_data_package["games"])
-    plot = figure(title="Games Played Per Day", x_axis_type='datetime', x_axis_label="Date",
-                  y_axis_label="Games Played", sizing_mode="scale_both", width=PLOT_WIDTH, height=500)
+    plot = figure(title="Parties jouées par jour", x_axis_type='datetime', x_axis_label="Date",
+                  y_axis_label="Parties jouées", sizing_mode="scale_both", width=PLOT_WIDTH, height=500)
 
     total_games, games_played = get_db_data(known_games)
     days = sorted(games_played)
@@ -94,8 +95,8 @@ def stats():
                   occurences, legend_label=game, line_width=2, color=game_to_color[game])
 
     total = sum(total_games.values())
-    pie = figure(title=f"Games Played in the Last 30 Days (Total: {total})", toolbar_location=None,
-                 tools="hover", tooltips=[("Game:", "@games"), ("Played:", "@count")],
+    pie = figure(title=f"Parties jouées ces 30 derniers jours ({total} au total)", toolbar_location=None,
+                 tools="hover", tooltips=[("Jeu", "@games"), ("Parties jouées", "@count")],
                  sizing_mode="scale_both", width=PLOT_WIDTH, height=500, x_range=(-0.5, 1.2))
     pie.axis.visible = False
     pie.xgrid.visible = False

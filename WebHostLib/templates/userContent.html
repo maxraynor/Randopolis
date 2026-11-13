@@ -10,7 +10,7 @@
     {%- endfor -%}
 
     {%- if slots|length > maxGamesToShow -%}
-        {% set _ = gameList.append("... and " + (slots|length - maxGamesToShow)|string + " more") -%}
+        {% set _ = gameList.append("… et " + (slots|length - maxGamesToShow)|string + " autres") -%}
     {%- endif -%}
 
     {{ gameList|join('\n') }}
@@ -18,7 +18,7 @@
 
 {% block head %}
     {{ super() }}
-    <title>User Content</title>
+    <title>Mon contenu</title>
     <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/userContent.css") }}" />
     <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/markdown.css") }}" />
     <script type="application/ecmascript" src="{{ url_for('static', filename="assets/userContent.js") }}"></script>
@@ -28,21 +28,21 @@
     {% include 'header/oceanHeader.html' %}
     <div id="user-content-wrapper" class="markdown">
         <div id="user-content" class="grass-island">
-            <h1>User Content</h1>
-            Below is a list of all the content you have generated on this site. Rooms and seeds are listed separately.<br/>
-            Sessions can be saved or synced across devices using the <a href="{{url_for('show_session')}}">Sessions Page.</a>
+            <h1>Mon contenu</h1>
+            Voici la liste de tout le contenu que vous avez généré sur ce site. Les salles et les graines sont affichées séparément.<br/>
+            Vous pouvez enregistrer une session ou la synchroniser entre vos appareils depuis la <a href="{{url_for('show_session')}}">page des sessions.</a>
 
-            <h2>Your Rooms</h2>
+            <h2>Vos salles</h2>
             {% if rooms %}
                 <table id="rooms-table" class="table">
                     <thead>
                         <tr>
-                            <th>Seed</th>
-                            <th>Room</th>
-                            <th class="center">Players</th>
-                            <th>Created (UTC)</th>
-                            <th>Last Activity (UTC)</th>
-                            <th>Mark for deletion</th>
+                            <th>Graine</th>
+                            <th>Salle</th>
+                            <th class="center">Joueurs</th>
+                            <th>Créée (UTC)</th>
+                            <th>Dernière activité (UTC)</th>
+                            <th>Suppression</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -55,24 +55,24 @@
                                 </td>
                                 <td>{{ room.creation_time.strftime("%Y-%m-%d %H:%M") }}</td>
                                 <td>{{ room.last_activity.strftime("%Y-%m-%d %H:%M") }}</td>
-                                <td><a href="{{ url_for("disown_room", room=room.id) }}">Delete next maintenance.</a></td>
+                                <td><a href="{{ url_for("disown_room", room=room.id) }}">Supprimer à la prochaine maintenance</a></td>
                             </tr>
                         {% endfor %}
                     </tbody>
                 </table>
             {% else %}
-                You have not created any rooms yet!
+                Vous n’avez encore créé aucune salle !
             {% endif %}
 
-            <h2>Your Seeds</h2>
+            <h2>Vos graines</h2>
             {% if seeds %}
                 <table id="seeds-table" class="table">
                     <thead>
                         <tr>
-                            <th>Seed</th>
-                            <th class="center">Players</th>
-                            <th>Created (UTC)</th>
-                            <th>Mark for deletion</th>
+                            <th>Graine</th>
+                            <th class="center">Joueurs</th>
+                            <th>Créée (UTC)</th>
+                            <th>Suppression</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -87,13 +87,13 @@
                                     {% endif %}
                                 </td>
                                 <td>{{ seed.creation_time.strftime("%Y-%m-%d %H:%M") }}</td>
-                                <td><a href="{{ url_for("disown_seed", seed=seed.id) }}">Delete next maintenance.</a></td>
+                                <td><a href="{{ url_for("disown_seed", seed=seed.id) }}">Supprimer à la prochaine maintenance</a></td>
                             </tr>
                         {% endfor %}
                     </tbody>
                 </table>
             {% else %}
-                You have not generated any seeds yet!
+                Vous n’avez encore généré aucune graine !
             {% endif %}
         </div>
     </div>

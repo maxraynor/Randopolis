@@ -1,7 +1,7 @@
 {% extends 'pageWrapper.html' %}
 
 {% block head %}
-    <title>Archipelago Game Statistics</title>
+    <title>Statistiques des parties Archipelago</title>
     <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/markdown.css") }}" />
     <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/stats.css") }}" />
     {{ css_resources|indent(4)|safe }}
@@ -12,9 +12,9 @@
 {% block body %}
     {% include 'header/grassFlowersHeader.html' %}
     <div id="stats" class="markdown">
-        <h1>Archipelago Game Statistics</h1>
+        <h1>Statistiques des parties Archipelago</h1>
         <h5>
-            The data on this page is updated hourly.
+            Les données de cette page sont mises à jour toutes les heures.
         </h5>
 
         <div id="charts-wrapper">

@@ -23,17 +23,17 @@ class TestSitemap(TestBase):
             # Test the /sitemap route
             with self.client.open("/sitemap") as response:
                 self.assertEqual(response.status_code, 200)
-                self.assertIn(b"Site Map", response.data)
+                self.assertIn(b"<h1>Plan du site</h1>", response.data)
 
             # Test the /index route which should also serve the sitemap
             with self.client.open("/index") as response:
                 self.assertEqual(response.status_code, 200)
-                self.assertIn(b"Site Map", response.data)
+                self.assertIn(b"<h1>Plan du site</h1>", response.data)
 
             # Test using url_for with the function name
             with self.client.open(url_for('get_sitemap')) as response:
                 self.assertEqual(response.status_code, 200)
-                self.assertIn(b'Site Map', response.data)
+                self.assertIn(b"<h1>Plan du site</h1>", response.data)
 
     def test_sitemap_links(self) -> None:
         """

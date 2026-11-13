@@ -1,8 +1,9 @@
 {% extends 'pageWrapper.html' %}
+{% set responsive = True %}
 {% set show_footer = True %}
 
 {% block head %}
-    <title>Start Playing</title>
+    <title>Commencer à jouer</title>
     <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/startPlaying.css") }}" />
 {% endblock %}
 
@@ -11,19 +12,20 @@
 
     <div id="start-playing-wrapper">
         <div id="start-playing" class="grass-island {% if rooms %}wider{% endif %}">
-            <h1>Start Playing</h1>
+            <h1>Commencer à jouer</h1>
             <p>
-                If you're ready to start playing but don't know where to begin, check out the
-                <a href="/tutorial">tutorials</a> page. It has all the resources you need to create a config file
-                and get started. If you already have a config file, or a zip file containing them, read on.
+                Si vous souhaitez jouer sans savoir par où commencer, consultez la page des
+                <a href="{{ url_for('tutorial_landing') }}">guides d’installation</a>. Vous y trouverez tout le nécessaire
+                pour créer un fichier de configuration et vous lancer. Si vous en avez déjà un, ou une archive ZIP qui
+                en contient plusieurs, poursuivez la lecture.
                 <br /><br />
 
-                To start playing a game, you'll first need to <a href="/generate">generate a randomized game</a>.
-                You'll need to upload one or more config files (YAMLs) or a zip file containing one or more config files.
+                Pour commencer, vous devez d’abord <a href="{{ url_for('generate') }}">générer une partie aléatoire</a>.
+                Vous devrez téléverser un ou plusieurs fichiers de configuration (YAML), ou une archive ZIP qui en contient.
                 <br /><br />
 
-                If you have already generated a game and just need to host it, this site can<br />
-                <a href="uploads">host a pre-generated game</a> for you.
+                Si vous avez déjà généré une partie et souhaitez simplement l’héberger, ce site peut<br />
+                <a href="{{ url_for('uploads') }}">héberger une partie déjà générée</a> pour vous.
             </p>
         </div>
     </div>

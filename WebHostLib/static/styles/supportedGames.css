@@ -1,6 +1,12 @@
 #games{
-    width: 60%;
+    box-sizing: border-box;
+    width: min(64rem, calc(100% - 2rem));
     margin: auto auto 30px;
+    padding: clamp(1rem, 3vw, 2.5rem);
+    border: 1px solid var(--randopolis-border);
+    background: var(--randopolis-surface);
+    color: var(--randopolis-text);
+    overflow-wrap: anywhere;
 }
 
 #games h2, #games h3, #games h4, #games h5, #games h6 {
@@ -9,23 +15,30 @@
 }
 
 #games h1, #games details summary.h1{
-    font-size: 60px;
+    margin-bottom: 1rem;
+    color: var(--randopolis-gold);
+    font: 600 clamp(1.8rem, 4vw, 2.7rem)/1.15 Cinzel, Georgia, serif;
     cursor: unset;
 }
 
 #games h2, #games details summary.h2{
-    color: #93dcff;
+    box-sizing: border-box;
+    color: var(--randopolis-text);
+    font: 1.2rem/1.4 LexendDeca-Medium, sans-serif;
     margin-bottom: 2px;
     text-transform: none;
 }
 
 #games a{
+    color: var(--randopolis-gold);
     font-size: 16px;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
 }
 
 #games .link-spacer{
     margin: 0 6px;
-    color: #fffc95;
+    color: var(--randopolis-muted);
 }
 
 #games p{
@@ -35,12 +48,36 @@
 
 #games .page-controls{
     display: flex;
-    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.5rem;
     margin-top: 0.25rem;
 }
 
-#games .page-controls button{
-    margin-left: 0.5rem;
+#games .page-controls :is(input, button) {
+    box-sizing: border-box;
+    min-height: 44px;
+    max-width: 100%;
+    padding: 0.5rem 0.7rem;
+    border: 1px solid #7d6d94;
+    border-radius: 6px;
+    background: var(--randopolis-ink);
+    color: var(--randopolis-text);
+    font: 0.85rem LexendDeca-Regular, sans-serif;
+}
+
+#games details {
+    padding: 0 0 0.7rem;
+    border-bottom: 1px solid var(--randopolis-border);
+}
+
+#games details summary {
+    padding: 0.25rem 0;
+    cursor: pointer;
+}
+
+#games :focus-visible {
+    outline: 2px solid var(--randopolis-gold);
+    outline-offset: 3px;
 }
 
 #games .author-label{

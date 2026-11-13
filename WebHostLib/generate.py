@@ -60,10 +60,10 @@ def generate(race=False):
     if request.method == 'POST':
         # check if the post request has the file part
         if 'file' not in request.files:
-            flash('No file part')
+            flash('Aucun fichier envoyé.')
         else:
             files = request.files.getlist('file')
-            options = get_yaml_data(files)
+            options = get_yaml_data(files, french=True)
             if isinstance(options, str):
                 flash(options)
             else:
@@ -78,13 +78,13 @@ def format_exception(e: BaseException) -> str:
 
 
 def start_generation(options: dict[str, dict | str], meta: dict[str, Any]):
-    results, gen_options = roll_options(options, set(meta["plando_options"]))
+    results, gen_options = roll_options(options, set(meta["plando_options"]), french=True)
 
     if any(type(result) == str for result in results.values()):
         return render_template("checkResult.html", results=results)
     elif len(gen_options) > app.config["MAX_ROLL"]:
-        flash(f"Sorry, generating of multiworlds is limited to {app.config['MAX_ROLL']} players. "
-              f"If you have a larger group, please generate it yourself and upload it.")
+        flash(f"La génération sur le site est limitée à {app.config['MAX_ROLL']} joueurs. "
+              "Pour un groupe plus grand, générez la partie sur votre ordinateur, puis importez-la sur le site.")
         return redirect(url_for(request.endpoint, **(request.view_args or {})))
     elif len(gen_options) >= app.config["JOB_THRESHOLD"]:
         try:
@@ -185,8 +185,8 @@ def gen_game(gen_options: dict, meta: dict[str, Any] | None = None, owner=None, 
                 if gen is not None:
                     gen.state = STATE_ERROR
                     meta = json.loads(gen.meta)
-                    meta["error"] = ("Allowed time for Generation exceeded, " +
-                                     "please consider generating locally instead. " +
+                    meta["error"] = ("Le délai de génération est dépassé. "
+                                     "Essayez de générer la partie sur votre ordinateur. " +
                                      format_exception(e))
                     gen.meta = json.dumps(meta)
                     commit()
@@ -220,7 +220,7 @@ def wait_seed(seed: UUID):
     generation = Generation.get(id=seed_id)
 
     if not generation:
-        return "Generation not found."
+        return "Génération introuvable."
     elif generation.state == STATE_ERROR:
         meta = json.loads(generation.meta)
         details = json.dumps(meta, indent=4).strip()

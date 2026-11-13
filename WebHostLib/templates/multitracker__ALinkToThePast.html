@@ -160,7 +160,7 @@
             <thead>
                 <tr>
                     <th rowspan="2">#</th>
-                    <th rowspan="2">Name</th>
+                    <th rowspan="2">Nom</th>
                     {% for region in known_regions %}
                         {% set colspan = 1 %}
                         {% if region == "Agahnims Tower" %}
@@ -183,7 +183,7 @@
                 <tr>
                     {% for region in known_regions %}
                         <th class="center-column lower-row fraction">
-                            <img class="icon-sprite" src="{{ icons["Chest"] }}" alt="Checks" title="Checks Complete">
+                            <img class="icon-sprite" src="{{ icons["Chest"] }}" alt="Emplacements" title="Emplacements validés">
                         </th>
 
                         {% if region in dungeon_keys %}
@@ -202,7 +202,7 @@
 
                     {# For "total" checks #}
                     <th class="center-column lower-row fraction">
-                        <img class="icon-sprite" src="{{ icons["Chest"] }}" alt="Checks" title="Total Checks Complete">
+                        <img class="icon-sprite" src="{{ icons["Chest"] }}" alt="Emplacements" title="Total des emplacements validés">
                     </th>
                 </tr>
             </thead>

@@ -8,7 +8,7 @@
             class="tracker-navigation-button{% if current_tracker == game_tracker %} selected{% endif %}"
             href="{{ tracker_url }}"
         >
-            {{ game_tracker }}
+            {{ "Tous les jeux" if game_tracker == "Generic" else game_tracker }}
         </a>
     {%- endfor -%}
     </div>

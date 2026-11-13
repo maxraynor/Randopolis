@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
-    <title>{{ player_name }}&apos;s Tracker</title>
+    <title>Suivi de {{ player_name }}</title>
     <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='styles/checksfinderTracker.css') }}" />
     <script type="application/ecmascript" src="{{ url_for('static', filename='assets/checksfinderTracker.js') }}"></script>
 </head>
@@ -9,29 +9,29 @@
 <body>
     {# TODO: Replace this with a proper wrapper for each tracker when developing TrackerAPI. #}
     <div style="margin-bottom: 0.5rem">
-        <a href="{{ url_for("get_generic_game_tracker", tracker=room.tracker, tracked_team=team, tracked_player=player) }}">Switch To Generic Tracker</a>
+        <a href="{{ url_for("get_generic_game_tracker", tracker=room.tracker, tracked_team=team, tracked_player=player) }}">Passer au suivi générique</a>
     </div>
 
     <div id="player-tracker-wrapper" data-tracker="{{ room.tracker|suuid }}">
         <table id="inventory-table">
             <tr class="column-headers">
-                <td colspan="2">Checks Available:</td>
-                <td colspan="2">Map Bombs:</td>
+                <td colspan="2">Emplacements disponibles :</td>
+                <td colspan="2">Bombes de la carte :</td>
             </tr>
             <tr>
-                <td><img alt="Checks Available" src="{{ icons['Checks Available'] }}" /></td>
+                <td><img alt="Emplacements disponibles" src="{{ icons['Checks Available'] }}" /></td>
                 <td>{{ checks_available }}</td>
-                <td><img alt="Bombs Remaining" src="{{ icons['Map Bombs'] }}" /></td>
+                <td><img alt="Bombes restantes" src="{{ icons['Map Bombs'] }}" /></td>
                 <td>{{ bombs_display }}/20</td>
             </tr>
             <tr class="column-headers">
-                <td colspan="2">Map Width:</td>
-                <td colspan="2">Map Height:</td>
+                <td colspan="2">Largeur de la carte :</td>
+                <td colspan="2">Hauteur de la carte :</td>
             </tr>
             <tr>
-                <td><img alt="Map Width" src="{{ icons['Map Width'] }}" /></td>
+                <td><img alt="Largeur de la carte" src="{{ icons['Map Width'] }}" /></td>
                 <td>{{ width_display }}/10</td>
-                <td><img alt="Map Height" src="{{ icons['Map Height'] }}" /></td>
+                <td><img alt="Hauteur de la carte" src="{{ icons['Map Height'] }}" /></td>
                 <td>{{ height_display }}/10</td>
             </tr>
         </table>

@@ -1,9 +1,10 @@
 {% extends 'pageWrapper.html' %}
+{% set responsive = True %}
 {% import "macros.html" as macros %}
 {% set show_footer = True %}
 
 {% block head %}
-    <title>Generation in Progress</title>
+    <title>Génération en cours</title>
     <noscript>
         <meta http-equiv="refresh" content="1">
     </noscript>
@@ -14,8 +15,8 @@
     {% include 'header/oceanIslandHeader.html' %}
     <div id="wait-seed-wrapper" class="grass-island">
         <div id="wait-seed">
-            <h1>Generation in Progress</h1>
-            Waiting for game to generate, this page auto-refreshes to check.
+            <h1>Génération en cours</h1>
+            La partie est en cours de génération. Cette page s’actualise automatiquement pour vérifier l’avancement.
         </div>
     </div>
     <script>
@@ -24,22 +25,21 @@
             try {
                 const response = await fetch("{{ url_for('api.wait_seed_api', seed=seed_id) }}");
                 if (response.status !== 202) {
-                    // Seed is ready; reload page to load seed page.
+                    // La graine est prête ; recharger la page pour afficher ses informations.
                     location.reload();
                     return;
                 }
 
-                const data = await response.json();
                 waitSeedDiv.innerHTML = `
-                    <h1>Generation in Progress</h1>
-                    <p>${data.text}</p>
+                    <h1>Génération en cours</h1>
+                    <p>La partie est en cours de génération. Cette page s’actualise automatiquement pour vérifier l’avancement.</p>
                 `;
 
                 setTimeout(checkStatus, 1000); // Continue polling.
             } catch (error) {
                 waitSeedDiv.innerHTML = `
-                    <h1>Progress Unknown</h1>
-                    <p>${error.message}<br />(Last checked: ${new Date().toLocaleTimeString()})</p>
+                    <h1>Avancement indisponible</h1>
+                    <p>Impossible de vérifier l’avancement.<br />(Dernière vérification : ${new Date().toLocaleTimeString('fr-FR')})</p>
                 `;
 
                 setTimeout(checkStatus, 1000);

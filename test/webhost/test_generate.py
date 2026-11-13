@@ -40,7 +40,7 @@ class TestGenerate(TestBase):
                                         follow_redirects=True)
             self.assertIn("user-message", response.text,
                           "Request did not call flash()")
-            self.assertIn("not find any valid files", response.text,
+            self.assertIn("Aucun fichier valide trouvé.", response.text,
                           "Response shows unexpected error")
             self.assertIn("generate-game-form", response.text,
                           "Response did not get user back to the form")
@@ -67,7 +67,7 @@ class TestGenerate(TestBase):
                                         follow_redirects=True)
             self.assertIn("user-message", response.text,
                           "Request did not call flash()")
-            self.assertIn("limited to", response.text,
+            self.assertIn(f"La génération sur le site est limitée à {max_roll} joueurs.", response.text,
                           "Response shows unexpected error")
             self.assertIn("generate-game-form", response.text,
                           "Response did not get user back to the form")
