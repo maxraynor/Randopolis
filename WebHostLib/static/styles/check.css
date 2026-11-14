@@ -6,8 +6,7 @@
 }
 
 #check{
-    width: 620px;
-    height: 280px;
+    max-width: 620px;
     text-align: center;
 }
 

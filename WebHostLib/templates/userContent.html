@@ -20,20 +20,18 @@
     {{ super() }}
     <title>Mon contenu</title>
     <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/userContent.css") }}" />
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/markdown.css") }}" />
     <script type="application/ecmascript" src="{{ url_for('static', filename="assets/userContent.js") }}"></script>
 {% endblock %}
 
 {% block body %}
-    {% include 'header/oceanHeader.html' %}
-    <div id="user-content-wrapper" class="markdown">
-        <div id="user-content" class="grass-island">
+    <section id="user-content" class="randopolis-panel">
             <h1>Mon contenu</h1>
             Voici la liste de tout le contenu que vous avez généré sur ce site. Les salles et les graines sont affichées séparément.<br/>
             Vous pouvez enregistrer une session ou la synchroniser entre vos appareils depuis la <a href="{{url_for('show_session')}}">page des sessions.</a>
 
             <h2>Vos salles</h2>
             {% if rooms %}
+                <div class="user-content-table-scroll">
                 <table id="rooms-table" class="table">
                     <thead>
                         <tr>
@@ -60,12 +58,14 @@
                         {% endfor %}
                     </tbody>
                 </table>
+                </div>
             {% else %}
                 Vous n’avez encore créé aucune salle !
             {% endif %}
 
             <h2>Vos graines</h2>
             {% if seeds %}
+                <div class="user-content-table-scroll">
                 <table id="seeds-table" class="table">
                     <thead>
                         <tr>
@@ -92,9 +92,9 @@
                         {% endfor %}
                     </tbody>
                 </table>
+                </div>
             {% else %}
                 Vous n’avez encore généré aucune graine !
             {% endif %}
-        </div>
-    </div>
+    </section>
 {% endblock %}

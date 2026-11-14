@@ -1,4 +1,4 @@
-html:has(.randopolis-landing) {
+html.randopolis-page:has(.randopolis-landing) {
     padding-top: 80px;
     background: var(--randopolis-ink);
 }

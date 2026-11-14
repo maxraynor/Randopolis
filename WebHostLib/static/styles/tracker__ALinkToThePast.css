@@ -2,14 +2,16 @@
 
 .tracker-container {
     width: 440px;
+    max-width: 100%;
+    margin-inline: auto;
     box-sizing: border-box;
     font-family: "Lexend Deca", Arial, Helvetica, sans-serif;
-    border: 2px solid black;
+    border: 2px solid var(--randopolis-gold, #f3d09a);
     border-radius: 4px;
     resize: both;
 
-    background-color: #42b149;
-    color: white;
+    background-color: var(--randopolis-surface, #1a1730);
+    color: var(--randopolis-text, #f3edf9);
 }
 
 .hidden {
@@ -20,8 +22,8 @@
 .inventory-grid {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    padding: 1rem;
-    gap: 1rem;
+    padding: clamp(0.4rem, 3vw, 1rem);
+    gap: clamp(0.25rem, 2vw, 1rem);
 }
 
 .inventory-grid .item {
@@ -43,6 +45,9 @@
 
 .inventory-grid .item img,
 .inventory-grid .dual-item img {
+    min-width: 0;
+    max-width: 100%;
+    object-fit: contain;
     display: flex;
     align-items: center;
     text-align: center;
@@ -56,7 +61,7 @@
 
 .inventory-grid .dual-item img {
     height: 48px;
-    margin: 0 -4px;
+    max-width: 50%;
 }
 
 .inventory-grid .dual-item img:first-child {
@@ -128,7 +133,7 @@
 }
 
 .regions-list .location-rows {
-    border-top: 1px solid white;
+    border-top: 1px solid var(--randopolis-border, #514060);
     display: grid;
     grid-template-columns: auto 32px;
     font-weight: 300;

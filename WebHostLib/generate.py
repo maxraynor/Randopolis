@@ -8,13 +8,13 @@ from collections import Counter
 from pickle import PicklingError
 from typing import Any
 
-from flask import flash, redirect, render_template, request, session, url_for
+from flask import abort, flash, redirect, render_template, request, session, url_for
 from pony.orm import commit, db_session
 
 from BaseClasses import get_seed, seeddigits
 from Generate import PlandoOptions, handle_name, mystery_argparse
 from Main import main as ERmain
-from Utils import __version__, restricted_dumps, DaemonThreadPoolExecutor
+from Utils import restricted_dumps, DaemonThreadPoolExecutor
 from WebHostLib import app
 from settings import ServerOptions, GeneratorOptions
 from .check import get_yaml_data, roll_options
@@ -70,7 +70,7 @@ def generate(race=False):
                 meta = get_meta(request.form, race)
                 return start_generation(options, meta)
 
-    return render_template("generate.html", race=race, version=__version__)
+    return render_template("generate.html", race=race)
 
 
 def format_exception(e: BaseException) -> str:
@@ -220,8 +220,8 @@ def wait_seed(seed: UUID):
     generation = Generation.get(id=seed_id)
 
     if not generation:
-        return "Génération introuvable."
-    elif generation.state == STATE_ERROR:
+        abort(404)
+    if generation.state == STATE_ERROR:
         meta = json.loads(generation.meta)
         details = json.dumps(meta, indent=4).strip()
         return render_template("seedError.html", seed_error=meta["error"], details=details)

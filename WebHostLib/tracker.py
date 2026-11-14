@@ -525,6 +525,7 @@ if "Factorio" in network_data_package["games"]:
             item_id_to_name=tracker_data.item_id_to_name,
             location_id_to_name=tracker_data.location_id_to_name,
             inventories=inventories,
+            saving_second=tracker_data.get_room_saving_second(),
         )
 
     _multiworld_trackers["Factorio"] = render_Factorio_multiworld_tracker
@@ -660,6 +661,7 @@ if "A Link to the Past" in network_data_package["games"]:
             inventories=inventories,
             regions=regions,
             known_regions=known_regions,
+            saving_second=tracker_data.get_room_saving_second(),
         )
 
     def render_ALinkToThePast_tracker(tracker_data: TrackerData, team: int, player: int) -> str:

@@ -1,7 +1,5 @@
-{% extends 'pageWrapper.html' %}
-{% set responsive = True %}
+{% extends 'randopolisPage.html' %}
 {% import "macros.html" as macros %}
-{% set show_footer = True %}
 
 {% block head %}
     <title>Échec de la génération, veuillez réessayer</title>
@@ -9,8 +7,7 @@
 {% endblock %}
 
 {% block body %}
-    {% include 'header/oceanIslandHeader.html' %}
-    <div id="wait-seed-wrapper" class="grass-island">
+    <div id="wait-seed-wrapper" class="randopolis-panel">
         <div id="wait-seed">
             <h1>Échec de la génération</h1>
             <h2>Veuillez réessayer !</h2>

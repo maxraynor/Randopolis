@@ -6,7 +6,7 @@
 }
 
 #start-playing{
-    width: 700px;
+    max-width: 700px;
     min-height: 240px;
     text-align: center;
 }

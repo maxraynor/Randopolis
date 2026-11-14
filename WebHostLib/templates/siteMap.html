@@ -1,63 +1,77 @@
-{% extends 'pageWrapper.html' %}
+{% extends 'randopolisPage.html' %}
+
+{% block page_styles %}
+    {{ super() }}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/randopolisDocumentation.css') }}">
+{% endblock %}
 
 {% block head %}
     <title>Plan du site</title>
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/markdown.css") }}" />
 {% endblock %}
 
 {% block body %}
-    {% include 'header/grassFlowersHeader.html' %}
-    <div id="site-map" class="markdown">
+    <div id="site-map" class="randopolis-panel randopolis-prose randopolis-site-map">
         <h1>Plan du site</h1>
-        <h2>Pages principales</h2>
-        <ul>
-            <li><a href="{{ url_for('discord') }}">Lien Discord</a></li>
-            <li><a href="{{ url_for('faq', lang='fr') }}">Foire aux questions (FAQ)</a></li>
-            <li><a href="{{ url_for('favicon') }}">Icône du site (favicon)</a></li>
-            <li><a href="{{ url_for('generate') }}">Générer une partie</a></li>
-            <li><a href="{{ url_for('landing') }}">Accueil</a></li>
-            <li><a href="{{ url_for('uploads') }}">Héberger une partie</a></li>
-            <li><a href="{{ url_for('get_datapackage') }}">Paquet de données brut</a></li>
-            <li><a href="{{ url_for('check') }}">Vérifier un fichier de configuration</a></li>
-            <li><a href="{{ url_for('get_sitemap') }}">Plan du site</a></li>
-            <li><a href="{{ url_for('start_playing') }}">Commencer à jouer</a></li>
-            <li><a href="{{ url_for('games') }}">Jeux pris en charge</a></li>
-            <li><a href="{{ url_for('tutorial_landing') }}">Guides d’installation</a></li>
-            <li><a href="{{ url_for('user_content') }}">Mon contenu</a></li>
-            <li><a href="{{ url_for('stats') }}">Statistiques des parties</a></li>
-            <li><a href="{{ url_for('glossary', lang='fr') }}">Glossaire</a></li>
-            <li><a href="{{ url_for('show_session') }}">Session et connexion</a></li>
-        </ul>
+        <div class="randopolis-site-map-grid">
+            <section class="randopolis-site-map-section">
+                <h2>Pages principales</h2>
+                <ul>
+                    <li><a href="{{ url_for('discord') }}">Lien Discord</a></li>
+                    <li><a href="{{ url_for('faq', lang='fr') }}">Foire aux questions (FAQ)</a></li>
+                    <li><a href="{{ url_for('favicon') }}">Icône du site (favicon)</a></li>
+                    <li><a href="{{ url_for('generate') }}">Générer une partie</a></li>
+                    <li><a href="{{ url_for('landing') }}">Accueil</a></li>
+                    <li><a href="{{ url_for('uploads') }}">Héberger une partie</a></li>
+                    <li><a href="{{ url_for('get_datapackage') }}">Paquet de données brut</a></li>
+                    <li><a href="{{ url_for('check') }}">Vérifier un fichier de configuration</a></li>
+                    <li><a href="{{ url_for('get_sitemap') }}">Plan du site</a></li>
+                    <li><a href="{{ url_for('start_playing') }}">Commencer à jouer</a></li>
+                    <li><a href="{{ url_for('games') }}">Jeux pris en charge</a></li>
+                    <li><a href="{{ url_for('tutorial_landing') }}">Guides d’installation</a></li>
+                    <li><a href="{{ url_for('user_content') }}">Mon contenu</a></li>
+                    <li><a href="{{ url_for('stats') }}">Statistiques des parties</a></li>
+                    <li><a href="{{ url_for('glossary', lang='fr') }}">Glossaire</a></li>
+                    <li><a href="{{ url_for('show_session') }}">Session et connexion</a></li>
+                </ul>
+            </section>
 
-        <h2>Guides</h2>
-        <ul>
-            <li><a href="{{ url_for('tutorial', game='Archipelago', file='setup_fr') }}">Guide de configuration du multimonde</a></li>
-            <li><a href="{{ url_for('tutorial', game='Archipelago', file='mac_fr') }}">Guide de configuration pour Mac</a></li>
-            <li><a href="{{ url_for('tutorial', game='Archipelago', file='commands_fr') }}">Commandes du serveur et du client</a></li>
-            <li><a href="{{ url_for('tutorial', game='Archipelago', file='advanced_settings_fr') }}">Guide avancé sur les fichiers YAML</a></li>
-            <li><a href="{{ url_for('tutorial', game='Archipelago', file='triggers_fr') }}">Guide des déclencheurs</a></li>
-            <li><a href="{{ url_for('tutorial', game='Archipelago', file='plando_fr') }}">Guide de plando</a></li>
-            <li><a href="{{ url_for('tutorial', game='Archipelago', file='other_fr') }}">Autres jeux et outils</a></li>
-        </ul>
+            <section class="randopolis-site-map-section">
+                <h2>Guides</h2>
+                <ul>
+                    <li><a href="{{ url_for('tutorial', game='Archipelago', file='setup_fr') }}">Guide de configuration du multimonde</a></li>
+                    <li><a href="{{ url_for('tutorial', game='Archipelago', file='mac_fr') }}">Guide de configuration pour Mac</a></li>
+                    <li><a href="{{ url_for('tutorial', game='Archipelago', file='commands_fr') }}">Commandes du serveur et du client</a></li>
+                    <li><a href="{{ url_for('tutorial', game='Archipelago', file='advanced_settings_fr') }}">Guide avancé sur les fichiers YAML</a></li>
+                    <li><a href="{{ url_for('tutorial', game='Archipelago', file='triggers_fr') }}">Guide des déclencheurs</a></li>
+                    <li><a href="{{ url_for('tutorial', game='Archipelago', file='plando_fr') }}">Guide de plando</a></li>
+                    <li><a href="{{ url_for('tutorial', game='Archipelago', file='other_fr') }}">Autres jeux et outils</a></li>
+                </ul>
+            </section>
 
-        <h2>Pages d’information sur les jeux</h2>
-        <ul>
-            {% for game in games | title_sorted %}
-                <li><a href="{{ url_for('game_info', game=game['title'], lang='fr') }}">{{ game['title'] }}</a></li>
-            {% endfor %}
-        </ul>
+            <section class="randopolis-site-map-section">
+                <h2>Pages d’information sur les jeux</h2>
+                <ul class="randopolis-site-map-game-list">
+                    {% for game in games | title_sorted %}
+                        <li><a href="{{ url_for('game_info', game=game['title'], lang='fr') }}">{{ game['title'] }}</a></li>
+                    {% endfor %}
+                </ul>
+            </section>
 
-        <h2>Pages d’options des jeux</h2>
-        <ul>
-            {% for game in games | title_sorted %}
-                {% if game['has_settings'] %}
-                    <li>{{ game['title'] }}</li>
-                    <ul>
-                        <li><a href="{{ url_for('player_options', game=game['title']) }}">Options du joueur</a></li>
-                        <li><a href="{{ url_for('weighted_options', game=game['title']) }}">Options pondérées</a></li>
-                    </ul>
-                {% endif %}
-            {% endfor %}
-        </ul>
+            <section class="randopolis-site-map-section">
+                <h2>Pages d’options des jeux</h2>
+                <ul>
+                    {% for game in games | title_sorted %}
+                        {% if game['has_settings'] %}
+                            <li>{{ game['title'] }}
+                                <ul>
+                                    <li><a href="{{ url_for('player_options', game=game['title']) }}">Options du joueur</a></li>
+                                    <li><a href="{{ url_for('weighted_options', game=game['title']) }}">Options pondérées</a></li>
+                                </ul>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+            </section>
+        </div>
     </div>
 {% endblock %}

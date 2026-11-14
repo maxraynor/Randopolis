@@ -1,24 +1,5 @@
 #games{
-    box-sizing: border-box;
-    width: min(64rem, calc(100% - 2rem));
-    margin: auto auto 30px;
-    padding: clamp(1rem, 3vw, 2.5rem);
-    border: 1px solid var(--randopolis-border);
-    background: var(--randopolis-surface);
-    color: var(--randopolis-text);
-    overflow-wrap: anywhere;
-}
-
-#games h2, #games h3, #games h4, #games h5, #games h6 {
-    text-transform: none;
-    cursor: unset;
-}
-
-#games h1, #games details summary.h1{
-    margin-bottom: 1rem;
-    color: var(--randopolis-gold);
-    font: 600 clamp(1.8rem, 4vw, 2.7rem)/1.15 Cinzel, Georgia, serif;
-    cursor: unset;
+    margin-bottom: 30px;
 }
 
 #games h2, #games details summary.h2{
@@ -66,7 +47,7 @@
 }
 
 #games details {
-    padding: 0 0 0.7rem;
+    padding: 0.5rem 0 0.7rem;
     border-bottom: 1px solid var(--randopolis-border);
 }
 

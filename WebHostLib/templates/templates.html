@@ -1,18 +1,21 @@
-{% extends 'pageWrapper.html' %}
+{% extends 'randopolisPage.html' %}
+
+{% block page_styles %}
+    {{ super() }}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/randopolisDocumentation.css') }}">
+{% endblock %}
 
 {% block head %}
     <title>Modèles de configuration (YAML)</title>
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/markdown.css") }}" />
 {% endblock %}
 
 {% block body %}
-    {% include 'header/grassHeader.html' %}
-    <div class="markdown">
-    <h1>Modèles de configuration (YAML)</h1>
-    <ul>
-        {% for file in files %}
-        <li><a href="{{ url_for('static', filename="generated/configs/"+file+".yaml") }}">{{ file }}</a></li>
-        {% endfor %}
-    </ul>
+    <div class="randopolis-panel randopolis-prose randopolis-template-page">
+        <h1>Modèles de configuration (YAML)</h1>
+        <ul class="randopolis-template-links">
+            {% for file in files %}
+                <li><a href="{{ url_for('static', filename="generated/configs/"+file+".yaml") }}">{{ file }}</a></li>
+            {% endfor %}
+        </ul>
     </div>
-{%  endblock %}
+{% endblock %}

@@ -1,17 +1,24 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <title>Suivi de {{ player_name }}</title>
+{% extends 'randopolisPage.html' %}
+
+{% block page_styles %}
+    {{ super() }}
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='styles/standaloneTracker.css') }}">
     <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='styles/checksfinderTracker.css') }}" />
+{% endblock %}
+
+{% block head %}
+    <title>Suivi de {{ player_name }}</title>
     <script type="application/ecmascript" src="{{ url_for('static', filename='assets/checksfinderTracker.js') }}"></script>
-</head>
+{% endblock %}
 
-<body>
-    {# TODO: Replace this with a proper wrapper for each tracker when developing TrackerAPI. #}
-    <div style="margin-bottom: 0.5rem">
+{% block body %}
+<section class="randopolis-panel standalone-tracker">
+    <header class="standalone-tracker-header">
+        <h1>Suivi de {{ player_name }}</h1>
         <a href="{{ url_for("get_generic_game_tracker", tracker=room.tracker, tracked_team=team, tracked_player=player) }}">Passer au suivi générique</a>
-    </div>
+    </header>
 
+    <div class="standalone-tracker-content">
     <div id="player-tracker-wrapper" data-tracker="{{ room.tracker|suuid }}">
         <table id="inventory-table">
             <tr class="column-headers">
@@ -36,5 +43,6 @@
             </tr>
         </table>
     </div>
-</body>
-</html>
+    </div>
+</section>
+{% endblock %}

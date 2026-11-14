@@ -1,5 +1,4 @@
 {% extends 'autotablepage.html' %}
-{% set responsive = True %}
 
 {% block head %}
     {{ super() }}
@@ -8,9 +7,8 @@
 {% endblock %}
 
 {% block body %}
-    {% include 'header/oceanIslandHeader.html' %}
     <div id="check-result-wrapper">
-        <div id="check-result" class="grass-island">
+        <div id="check-result" class="randopolis-panel">
             <h1>Résultats de la vérification</h1>
             <p>Voici les résultats de la vérification demandée.</p>
             <table id="results-table" class="table autodatatable">

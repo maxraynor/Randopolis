@@ -1,7 +1,5 @@
 import datetime
 import os
-import warnings
-from enum import StrEnum
 from typing import Any, IO, Dict, Iterator, List, Tuple, Union
 
 import jinja2.exceptions
@@ -28,26 +26,6 @@ FRENCH_TUTORIALS = {
     "Other Games and Tools": ("Autres jeux et outils", "Découvrir d’autres jeux et outils compatibles avec Archipelago."),
 }
 TUTORIAL_LANGUAGES = {"English": "Anglais", "French": "Français"}
-
-class WebWorldTheme(StrEnum):
-    DIRT = "dirt"
-    GRASS = "grass"
-    GRASS_FLOWERS = "grassFlowers"
-    ICE = "ice"
-    JUNGLE = "jungle"
-    OCEAN = "ocean"
-    PARTY_TIME = "partyTime"
-    STONE = "stone"
-
-def get_world_theme(game_name: str) -> str:
-    if game_name not in AutoWorldRegister.world_types:
-        return "grass"
-    chosen_theme = AutoWorldRegister.world_types[game_name].web.theme
-    available_themes = [theme.value for theme in WebWorldTheme]
-    if chosen_theme not in available_themes:
-        warnings.warn(f"Theme '{chosen_theme}' for {game_name} not valid, switching to default 'grass' theme.")
-        return "grass"
-    return chosen_theme
 
 
 def get_visible_worlds() -> dict[str, type(World)]:
@@ -76,7 +54,6 @@ def start_playing():
 def game_info(game, lang):
     """Game Info Pages"""
     try:
-        theme = get_world_theme(game)
         secure_game_name = secure_filename(game)
         lang = secure_filename(lang)
         file_dir = os.path.join(app.static_folder, "generated", "docs", secure_game_name)
@@ -90,7 +67,6 @@ def game_info(game, lang):
             title=f"Présentation de {game}",
             html_from_markdown=document,
             document_language=lang,
-            theme=theme,
         )
     except FileNotFoundError:
         return abort(404)
@@ -107,7 +83,6 @@ def games():
 @cache.cached()
 def tutorial(game: str, file: str):
     try:
-        theme = get_world_theme(game)
         secure_game_name = secure_filename(game)
         file = secure_filename(file)
         file_dir = os.path.join(app.static_folder, "generated", "docs", secure_game_name)
@@ -118,7 +93,6 @@ def tutorial(game: str, file: str):
             title=f"Guide {game}",
             html_from_markdown=document,
             document_language=file.rsplit("_", 1)[-1] if "_" in file else None,
-            theme=theme,
         )
     except FileNotFoundError:
         return abort(404)
@@ -302,7 +276,7 @@ def favicon():
 
 @app.route('/discord')
 def discord():
-    return redirect("https://discord.gg/Trh4FygVNR")
+    return redirect("https://discord.com/invite/SM95hX9v5z")
 
 
 @app.route('/datapackage')

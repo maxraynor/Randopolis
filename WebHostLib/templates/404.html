@@ -1,6 +1,4 @@
-{% extends 'pageWrapper.html' %}
-{% import "macros.html" as macros %}
-{% set show_footer = True %}
+{% extends 'randopolisPage.html' %}
 
 {% block head %}
     <title>Page introuvable (404)</title>
@@ -8,8 +6,7 @@
 {% endblock %}
 
 {% block body %}
-    {% include 'header/oceanHeader.html' %}
-    <div id="page-not-found" class="grass-island">
+    <div id="page-not-found" class="randopolis-panel randopolis-prose">
         <h1>Cette page n’existe pas dans cette logique !</h1>
         La page que vous recherchez n’existe pas.<br />
         <a href="/">Cliquez ici pour revenir en lieu sûr.</a>

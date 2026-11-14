@@ -1,43 +1,82 @@
-#tutorial-landing{}
+#tutorial-landing .tutorial-index-intro {
+    margin: 0 0 1.5rem;
+    color: var(--randopolis-muted);
+}
 
-#tutorial-landing h2, #tutorial-landing h3, #tutorial-landing h4, #tutorial-landing h5, #tutorial-landing h6 {
+#tutorial-landing .tutorial-game {
+    margin-top: 1.75rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--randopolis-border);
+    scroll-margin-top: 7rem;
+}
+
+#tutorial-landing .tutorial-game h2 {
+    margin: 0 0 0.9rem;
+    color: var(--randopolis-gold);
+    font-family: Cinzel, Georgia, serif;
+    font-size: clamp(1.35rem, 3vw, 1.8rem);
+    line-height: 1.25;
     text-transform: none;
-    cursor: unset;
 }
 
-#tutorial-landing h1{
-    font-size: 60px;
-    cursor: unset;
+#tutorial-landing .tutorial-guide-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: 1rem;
 }
 
-#tutorial-landing h2{
-    color: #fff677;
-    margin-bottom: 2px;
-    margin-top: 33px;
-    font-size: 44px;
+#tutorial-landing .tutorial-guide-card {
+    min-width: 0;
+    padding: clamp(1rem, 2.4vw, 1.35rem);
+    border: 1px solid var(--randopolis-border);
+    border-radius: 12px;
+    background: rgba(14, 13, 32, 0.42);
 }
 
-#tutorial-landing a{
-    font-size: 16px;
+#tutorial-landing .tutorial-guide-card h3 {
+    margin: 0 0 0.65rem;
+    color: var(--randopolis-text);
+    font-family: LexendDeca-Medium, sans-serif;
+    font-size: 1.12rem;
+    line-height: 1.35;
 }
 
-#tutorial-landing .link-spacer{
-    margin: 0 6px;
-    color: #fffc95;
+#tutorial-landing .tutorial-guide-description {
+    margin: 0 0 1rem;
 }
 
-#tutorial-landing p{
-    line-height: 25px;
-    margin-bottom: 7px;
-    font-size: 17px;
+#tutorial-landing .tutorial-language-list {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
-#tutorial-landing ul{
-    font-size: 17px;
-    margin-top: 0;
-    margin-bottom: 26px;
+#tutorial-landing .tutorial-language-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2rem 0.55rem;
+    margin: 0;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid rgba(81, 64, 96, 0.8);
+    border-radius: 8px;
+    background: rgba(32, 29, 58, 0.52);
 }
 
-#tutorial-landing li{
-    line-height: 22px;
+#tutorial-landing .tutorial-language-list a {
+    color: var(--randopolis-gold);
+    font-family: LexendDeca-Regular, sans-serif;
+    font-size: 0.9rem;
+}
+
+#tutorial-landing .tutorial-language-list span {
+    color: var(--randopolis-muted);
+    font-size: 0.82rem;
+}
+
+#tutorial-landing a:focus-visible {
+    outline: 2px solid var(--randopolis-gold);
+    outline-offset: 3px;
 }

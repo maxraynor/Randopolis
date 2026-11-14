@@ -1,5 +1,4 @@
-{% extends 'pageWrapper.html' %}
-{% set responsive = True %}
+{% extends 'randopolisPage.html' %}
 
 {% block head %}
     <title>Vérification d’un fichier YAML</title>
@@ -8,10 +7,9 @@
 {% endblock %}
 
 {% block body %}
-    {% include 'header/oceanIslandHeader.html' %}
     <div id="check-wrapper">
-        <div id="check" class="grass-island">
-            <h3>Vérifier un fichier YAML</h3>
+        <div id="check" class="randopolis-panel">
+            <h1>Vérifier un fichier YAML</h1>
             <p>
                 Cette page vérifie un fichier .yaml destiné à configurer une partie multimonde.
                 Vous pouvez également importer une archive .zip contenant plusieurs fichiers YAML.

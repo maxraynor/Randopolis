@@ -1,0 +1,12 @@
+{% extends 'pageWrapper.html' %}
+{% set responsive = True %}
+{% set show_footer = True %}
+{% set page_class = 'randopolis-page' %}
+
+{% block page_styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/randopolisPage.css') }}">
+{% endblock %}
+
+{% block page_header %}
+    {% include 'header/baseHeader.html' %}
+{% endblock %}

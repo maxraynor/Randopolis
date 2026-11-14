@@ -1,4 +1,4 @@
-{% extends 'pageWrapper.html' %}
+{% extends 'randopolisPage.html' %}
 {% import 'playerOptions/macros.html' as inputs with context %}
 
 {% block head %}
@@ -18,8 +18,7 @@
 {% endblock %}
 
 {% block body %}
-    {% include 'header/'+theme+'Header.html' %}
-    <div id="player-options" class="markdown" data-game="{{ world_name }}" data-presets="{{ presets }}">
+    <div id="player-options" class="randopolis-panel" data-game="{{ world_name }}" data-presets="{{ presets }}">
         <noscript>
             <div class="js-warning-banner">
                 Cette page offre des fonctionnalités réduites sans JavaScript.
@@ -32,18 +31,20 @@
             <h1>{{ world_name }}</h1>
             <h1>Options du joueur</h1>
         </div>
-        <p>Choisissez les options avec lesquelles vous souhaitez jouer. Depuis cette page, vous pouvez générer une partie
-            solo ou télécharger un fichier d’options pour participer à un multimonde.</p>
+        <div class="randopolis-prose options-intro">
+            <p>Choisissez les options avec lesquelles vous souhaitez jouer. Depuis cette page, vous pouvez générer une partie
+                solo ou télécharger un fichier d’options pour participer à un multimonde.</p>
 
-        <p>
-            Pour configurer plus en détail les options de tous les jeux, consultez la page des
-            <a href="weighted-options">options pondérées</a>.
-            <br />
-            Retrouvez les parties que vous avez générées dans <a href="/user-content">Mon contenu</a>.
-            <br />
-            Vous pouvez également télécharger le
-            <a href="/static/generated/configs/{{ world_name | get_file_safe_name }}.yaml">fichier modèle des options de ce jeu</a>.
-        </p>
+            <p>
+                Pour configurer plus en détail les options de tous les jeux, consultez la page des
+                <a href="weighted-options">options pondérées</a>.
+                <br />
+                Retrouvez les parties que vous avez générées dans <a href="/user-content">Mon contenu</a>.
+                <br />
+                Vous pouvez également télécharger le
+                <a href="/static/generated/configs/{{ world_name | get_file_safe_name }}.yaml">fichier modèle des options de ce jeu</a>.
+            </p>
+        </div>
 
         <form id="options-form" method="post" enctype="application/x-www-form-urlencoded" action="generate-yaml">
             <div id="meta-options">

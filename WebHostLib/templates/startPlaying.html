@@ -1,6 +1,4 @@
-{% extends 'pageWrapper.html' %}
-{% set responsive = True %}
-{% set show_footer = True %}
+{% extends 'randopolisPage.html' %}
 
 {% block head %}
     <title>Commencer à jouer</title>
@@ -8,10 +6,9 @@
 {% endblock %}
 
 {% block body %}
-    {% include 'header/oceanIslandHeader.html' %}
 
     <div id="start-playing-wrapper">
-        <div id="start-playing" class="grass-island {% if rooms %}wider{% endif %}">
+        <div id="start-playing" class="randopolis-panel {% if rooms %}wider{% endif %}">
             <h1>Commencer à jouer</h1>
             <p>
                 Si vous souhaitez jouer sans savoir par où commencer, consultez la page des

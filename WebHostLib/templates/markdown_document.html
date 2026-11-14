@@ -1,19 +1,21 @@
-{% extends 'pageWrapper.html' %}
+{% extends 'randopolisPage.html' %}
+
+{% block page_styles %}
+    {{ super() }}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/randopolisDocumentation.css') }}">
+{% endblock %}
 
 {% block head %}
     <title>{{ title }}</title>
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/markdown.css") }}" />
 {% endblock %}
 
 {% block body %}
-    {% set theme_name = theme|default("grass", true) %}
-    {% include "header/"+theme_name+"Header.html" %}
-    <div class="markdown">
+    <div class="randopolis-panel randopolis-prose randopolis-document">
         {% if document_language == 'en' %}
-            <p>Ce document est disponible en anglais.</p>
+            <p class="randopolis-language-note">Ce document est disponible en anglais.</p>
         {% endif %}
         <article{% if document_language %} lang="{{ document_language }}"{% endif %}>
             {{ html_from_markdown | safe }}
         </article>
     </div>
-{%  endblock %}
+{% endblock %}

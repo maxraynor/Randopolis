@@ -1,13 +1,12 @@
-{% extends 'pageWrapper.html' %}
+{% extends 'randopolisPage.html' %}
 
 {% block head %}
     <title>Session</title>
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/markdown.css") }}" />
 {% endblock %}
 
 {% block body %}
-    {% include 'header/stoneHeader.html' %}
-    <div class="markdown">
+    <section class="randopolis-panel randopolis-prose">
+        <h1>Session</h1>
         {% if old_id is defined %}
             <p>Votre ancien code était :</p>
             <code>{{ old_id }}</code>
@@ -26,5 +25,5 @@
                 {{ url_for('set_session', _id=session['_id'], _external=True) }}
             </a>
         </p>
-    </div>
+    </section>
 {%  endblock %}

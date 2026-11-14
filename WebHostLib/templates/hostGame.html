@@ -1,6 +1,4 @@
-{% extends 'pageWrapper.html' %}
-{% set responsive = True %}
-{% set show_footer = True %}
+{% extends 'randopolisPage.html' %}
 
 {% block head %}
     <title>Importer un fichier multidata</title>
@@ -9,10 +7,9 @@
 {% endblock %}
 
 {% block body %}
-    {% include 'header/oceanIslandHeader.html' %}
 
     <div id="host-game-wrapper">
-        <div id="host-game" class="grass-island {% if rooms %}wider{% endif %}">
+        <div id="host-game" class="randopolis-panel {% if rooms %}wider{% endif %}">
             <h1>Héberger une partie</h1>
             <p>
                 Cette page vous permet d’héberger une partie qui n’a pas été générée sur ce site. Par exemple, si vous

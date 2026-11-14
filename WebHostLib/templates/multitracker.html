@@ -7,7 +7,6 @@
 {% endblock %}
 
 {% block body %}
-    {% include "header/dirtHeader.html" %}
     {% include "multitrackerNavigation.html" %}
 
     <div id="tracker-wrapper" data-tracker="{{ room.tracker | suuid }}" data-second="{{ saving_second }}">
@@ -69,7 +68,7 @@
                                 {%- if current_tracker == "Generic" -%}
                                     <td>{{ games[(team, player)] }}</td>
                                 {%- endif -%}
-                                <td>
+                                <td class="tracker-status tracker-status-{{ states[(team, player)] }}">
                                     {{
                                         {
                                             0: "Déconnecté",

@@ -1,28 +1,66 @@
-{% extends 'pageWrapper.html' %}
+{% extends 'randopolisPage.html' %}
+
+{% block page_styles %}
+    {{ super() }}
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/stats.css") }}" />
+{% endblock %}
 
 {% block head %}
     <title>Statistiques des parties Archipelago</title>
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/markdown.css") }}" />
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/stats.css") }}" />
-    {{ css_resources|indent(4)|safe }}
-    {{ js_resources|indent(4)|safe }}
-    {{ chart_data|indent(4)|safe }}
+    {% if charts %}
+        {{ css_resources|indent(8)|safe }}
+        {{ js_resources|indent(8)|safe }}
+        {{ chart_data|indent(8)|safe }}
+    {% endif %}
 {% endblock %}
 
 {% block body %}
-    {% include 'header/grassFlowersHeader.html' %}
-    <div id="stats" class="markdown">
+    <section id="stats" class="randopolis-panel">
         <h1>Statistiques des parties Archipelago</h1>
-        <h5>
-            Les données de cette page sont mises à jour toutes les heures.
-        </h5>
+        <section class="stats-summary" aria-labelledby="stats-summary-heading">
+            <h2 id="stats-summary-heading">30 derniers jours</h2>
+            <p id="stats-summary">
+                <strong>{{ room_count }} partie{% if room_count != 1 %}s{% endif %} hébergée{% if room_count != 1 %}s{% endif %}</strong>
+                et <strong>{{ total_slots }} emplacement{% if total_slots != 1 %}s{% endif %} de joueur</strong>.
+            </p>
+            <p class="stats-metric-note">Chaque emplacement représente un joueur dans une partie hébergée et est comptabilisé dans son jeu.</p>
 
-        <div id="charts-wrapper">
-        {% for chart in charts %}
-            <div class="chart-container">
-                {{ chart|indent(16)|safe }}
+            {% if totals_by_game %}
+                <div class="stats-table-wrapper">
+                    <table id="stats-accessible-summary" aria-describedby="stats-summary">
+                        <caption>Emplacements de joueur par jeu — 30 derniers jours</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Jeu</th>
+                                <th scope="col">Emplacements de joueur</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for game, slot_count in totals_by_game %}
+                                <tr>
+                                    <th scope="row">{{ game }}</th>
+                                    <td>{{ slot_count }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </section>
+
+        {% if charts %}
+            <div id="charts-wrapper" role="group" aria-label="Graphiques des emplacements de joueur">
+                {% for title, chart in charts %}
+                    <section class="chart-container" aria-labelledby="stats-chart-{{ loop.index }}">
+                        <h2 id="stats-chart-{{ loop.index }}">{{ title }}</h2>
+                        {{ chart|indent(16)|safe }}
+                    </section>
+                {% endfor %}
             </div>
-        {% endfor %}
-        </div>
-    </div>
+        {% else %}
+            <p id="stats-empty-state" class="stats-empty-state" role="status">
+                Aucune donnée de jeu n’est disponible pour les 30 derniers jours. Les graphiques apparaîtront ici lorsqu’une partie hébergée comportera des joueurs.
+            </p>
+        {% endif %}
+    </section>
 {% endblock %}

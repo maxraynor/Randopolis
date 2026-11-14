@@ -1,30 +1,40 @@
-{% extends 'pageWrapper.html' %}
+{% extends 'randopolisPage.html' %}
+
+{% block page_styles %}
+    {{ super() }}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/tutorialLanding.css') }}">
+{% endblock %}
 
 {% block head %}
     <title>Guides Archipelago</title>
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/markdown.css") }}"/>
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/tutorialLanding.css") }}"/>
 {% endblock %}
 
 {% block body %}
-    {% include 'header/grassHeader.html' %}
-    <div id="tutorial-landing" class="markdown">
-    <h1>Guides Archipelago</h1>
-    {% for world_name, world_type in worlds.items() %}
-        <h2 id="{{ world_type.game | urlencode }}">{{ world_type.game }}</h2>
-        {% for tutorial_name, tutorial_data in tutorials[world_name].items() %}
-            <h3>{{ tutorial_name }}</h3>
-            <p>{{ tutorial_data.description }}</p>
-            <p>Ce guide est disponible dans les langues suivantes :</p>
-            <ul>
-                {% for file_name, file_data in tutorial_data.files.items() %}
-                    <li>
-                        <a href="{{ url_for("tutorial", game=world_name, file=file_name) }}">{{ file_data.language }}</a>
-                        par {{ file_data.authors | join(", ") }}
-                    </li>
-                {% endfor %}
-            </ul>
-        {% endfor %}
-    {% endfor %}
+    <div id="tutorial-landing" class="randopolis-panel randopolis-prose">
+        <h1 id="tutorial-index-heading">Guides Archipelago</h1>
+        <p class="tutorial-index-intro">Guides de démarrage, réglages avancés et instructions propres à chaque jeu.</p>
+        <div class="tutorial-game-list">
+            {% for world_name, world_type in worlds.items() %}
+                <section class="tutorial-game" aria-labelledby="{{ world_type.game | urlencode }}">
+                    <h2 id="{{ world_type.game | urlencode }}">{{ world_type.game }}</h2>
+                    <div class="tutorial-guide-grid">
+                        {% for tutorial_name, tutorial_data in tutorials[world_name].items() %}
+                            <article class="tutorial-guide-card">
+                                <h3>{{ tutorial_name }}</h3>
+                                <p class="tutorial-guide-description">{{ tutorial_data.description }}</p>
+                                <ul class="tutorial-language-list" aria-label="Langues disponibles">
+                                    {% for file_name, file_data in tutorial_data.files.items() %}
+                                        <li>
+                                            <a href="{{ url_for('tutorial', game=world_name, file=file_name) }}">{{ file_data.language }}</a>
+                                            <span>par {{ file_data.authors | join(", ") }}</span>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </article>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endfor %}
+        </div>
     </div>
 {% endblock %}

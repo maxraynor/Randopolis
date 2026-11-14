@@ -1,17 +1,24 @@
+{% extends 'randopolisPage.html' %}
 {# Most of this file is generated using code from the ap-sc2-tracker-proto repo. #}
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <title>Suivi de {{ player_name }} — StarCraft II</title>
+{% block page_styles %}
+  {{ super() }}
+  <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='styles/standaloneTracker.css') }}">
   <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='styles/sc2Tracker.css') }}">
   <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='styles/sc2TrackerAtlas.css') }}">
-  <script type="application/ecmascript" src="{{ url_for('static', filename='assets/sc2Tracker.js') }}"></script>
   <link rel="stylesheet" media="screen" href="https://fontlibrary.org//face/jura" type="text/css">
-</head>
-<body style="background-color: #111">
-  <div style="margin-bottom: 0.5rem; padding: 0.5rem">
+{% endblock %}
+
+{% block head %}
+  <title>Suivi de {{ player_name }} — StarCraft II</title>
+  <script type="application/ecmascript" src="{{ url_for('static', filename='assets/sc2Tracker.js') }}"></script>
+{% endblock %}
+
+{% block body %}
+<section class="randopolis-panel standalone-tracker standalone-tracker-wide">
+  <header class="standalone-tracker-header">
     <a href="{{ url_for("get_generic_game_tracker", tracker=room.tracker, tracked_team=team, tracked_player=player) }}">Passer au suivi générique</a>
-  </div>
+  </header>
+  <div class="standalone-tracker-content">
   <div id="player-tracker" data-tracker="{{ room.tracker|suuid }}" data-second="{{ saving_second }}">
     <div id="player-info">
       <h1>Suivi StarCraft II de {{ player_name }}{{' — Terminé' if game_finished}}</h1>
@@ -2250,5 +2257,7 @@
       </div>
     </div>
   </div>
-  <div class="bottom-padding"></div>
-</body>
+  </div>
+</section>
+<div class="bottom-padding"></div>
+{% endblock %}

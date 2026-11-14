@@ -1,85 +1,172 @@
-#host-room{
-    width: 60%;
-    margin-left: auto;
-    margin-right: auto;
-    background-color: rgba(0, 0, 0, 0.15);
-    border-radius: 8px;
-    padding: 1rem;
-    color: #eeffeb;
-    font-family: LexendDeca-Light, sans-serif;
-    line-height: 24px;
+#host-room {
+    color: var(--randopolis-text, #f3edf9);
+    line-height: 1.55;
 }
 
-#host-room div{
-    line-height: 26px;
+#host-room-info {
+    margin-bottom: 1rem;
 }
 
-#host-room a{
-    color: #ffef00;
+#host-room .room-table-scroll {
+    max-width: 100%;
+    margin-block: 1rem;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
 }
 
-#host-room input[type=text]{
-    border: 1px solid #000000;
-    padding: 3px;
-    border-radius: 3px;
-    width: 50%;
-    margin-top: 25px;
-    margin-bottom: 6px;
-}
-
-#host-room table{
-    border-collapse: collapse;
-    margin-top: 20px;
-    margin-bottom: 0.5rem;
+#host-room #slots-table {
+    display: table;
     width: 100%;
+    min-width: 44rem;
+    margin: 0;
+    border-collapse: collapse;
 }
 
-#host-room table th{
-    text-align: left;
-    padding: 10px;
-    border: 1px solid white;
-    font-size: 20px;
+#host-room #slots-table th,
+#host-room #slots-table td {
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--randopolis-border, #514060);
+    text-align: start;
+    vertical-align: top;
+}
+
+#host-room #slots-table th {
+    background: var(--randopolis-ink, #0e0d20);
+    color: var(--randopolis-gold, #f3d09a);
+    font-family: LexendDeca-Regular, sans-serif;
+    font-size: 1rem;
+}
+
+#host-room #slots-table td {
+    background: rgba(14, 13, 32, 0.34);
+    overflow-wrap: anywhere;
+}
+
+#host-room #slots-table a {
+    color: var(--randopolis-gold, #f3d09a);
+}
+
+#host-room .room-admin-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    margin-block: 1rem 0.75rem;
+}
+
+#host-room #command-form {
+    flex: 1 1 24rem;
+    min-width: 0;
+    margin: 0;
+}
+
+#host-room #command-form .form-group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 2.5rem;
+    align-items: center;
+    gap: 0.35rem 0.5rem;
+    margin: 0;
+}
+
+#host-room #command-form label {
+    grid-column: 1 / -1;
+    color: var(--randopolis-muted, #c3bad6);
     font-family: LexendDeca-Regular, sans-serif;
 }
 
-#host-room table td{
-    border: 1px solid white;
-    text-align: left;
-    padding: 10px;
+#host-room #cmd {
+    box-sizing: border-box;
+    grid-column: 1;
+    grid-row: 2;
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+    margin: 0;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--randopolis-border, #514060);
+    border-radius: 7px;
+    background: var(--randopolis-ink, #0e0d20);
+    color: var(--randopolis-text, #f3edf9);
+    font: inherit;
 }
 
-#host-room #logger{
+#host-room #cmd::placeholder {
+    color: var(--randopolis-muted, #c3bad6);
+    opacity: 0.85;
+}
+
+#host-room .room-log-link {
+    flex: 0 1 auto;
+}
+
+#host-room #logger {
+    box-sizing: border-box;
+    max-height: min(65vh, 32rem);
     margin-top: 0;
-    padding: 0.5rem 0.25rem;
-    background-color: #b5e9a4;
-    border: 1px solid #2a6c2f;
-    border-radius: 6px;
-    color: #000000;
-    overflow-y: auto;
-    max-height: 400px;
+    padding: 0.85rem 1rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--randopolis-border, #514060);
+    border-radius: 8px;
+    background: var(--randopolis-ink, #0e0d20);
+    color: var(--randopolis-text, #f3edf9);
+    font: 0.88rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
-.loader{
-  display: inline-block;
-  visibility: hidden;
-  margin-left: 5px;
-  width: 40px;
-  aspect-ratio: 4;
-  --_g: no-repeat radial-gradient(circle closest-side,#fff 90%,#fff0);
-  background:
-    var(--_g) 0    50%,
-    var(--_g) 50%  50%,
-    var(--_g) 100% 50%;
-  background-size: calc(100%/3) 100%;
-  animation: l7 1s infinite linear;
+#host-room .loader {
+    display: inline-block;
+    grid-column: 2;
+    grid-row: 2;
+    visibility: hidden;
+    width: 2.5rem;
+    aspect-ratio: 4;
+    background:
+        radial-gradient(circle closest-side, currentColor 90%, transparent) 0 50% / 33.3% 100% no-repeat,
+        radial-gradient(circle closest-side, currentColor 90%, transparent) 50% 50% / 33.3% 100% no-repeat,
+        radial-gradient(circle closest-side, currentColor 90%, transparent) 100% 50% / 33.3% 100% no-repeat;
+    color: var(--randopolis-gold, #f3d09a);
+    animation: room-loader 1s infinite linear;
 }
 
-.loader.loading{
-  visibility: visible;
+#host-room .loader.loading {
+    visibility: visible;
 }
 
-@keyframes l7{
-  33%{background-size:calc(100%/3) 0%  ,calc(100%/3) 100%,calc(100%/3) 100%}
-  50%{background-size:calc(100%/3) 100%,calc(100%/3) 0   ,calc(100%/3) 100%}
-  66%{background-size:calc(100%/3) 100%,calc(100%/3) 100%,calc(100%/3) 0   }
+@keyframes room-loader {
+    33% {
+        background-size: 33.3% 0, 33.3% 100%, 33.3% 100%;
+    }
+
+    50% {
+        background-size: 33.3% 100%, 33.3% 0, 33.3% 100%;
+    }
+
+    66% {
+        background-size: 33.3% 100%, 33.3% 100%, 33.3% 0;
+    }
+}
+
+@media (max-width: 40rem) {
+    #host-room #slots-table {
+        min-width: 40rem;
+    }
+
+    #host-room #logger {
+        max-height: 55vh;
+        padding: 0.7rem;
+        font-size: 0.8rem;
+    }
+
+    #host-room .room-log-link {
+        flex-basis: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #host-room .loader {
+        animation: none;
+    }
 }

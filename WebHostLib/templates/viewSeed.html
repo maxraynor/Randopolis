@@ -1,7 +1,5 @@
-{% extends 'pageWrapper.html' %}
-{% set responsive = True %}
+{% extends 'randopolisPage.html' %}
 {% import "macros.html" as macros %}
-{% set show_footer = True %}
 
 {% block head %}
     <title>Graine {{ seed.id|suuid }}</title>
@@ -10,9 +8,8 @@
 {% endblock %}
 
 {% block body %}
-    {% include 'header/oceanIslandHeader.html' %}
     <div id="view-seed-wrapper">
-        <div id="view-seed" class="grass-island">
+        <div id="view-seed" class="randopolis-panel">
             <h1>Informations sur la graine</h1>
             <table>
                 <tbody>

@@ -1,9 +1,8 @@
-{% extends 'pageWrapper.html' %}
+{% extends 'randopolisPage.html' %}
 {% import 'weightedOptions/macros.html' as inputs %}
 
 {% block head %}
     <title>Options pondérées de {{ world_name }}</title>
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/markdown.css") }}" />
     <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/weightedOptions/weightedOptions.css") }}" />
     <script type="application/ecmascript" src="{{ url_for('static', filename="assets/weightedOptions.js") }}"></script>
     <noscript>
@@ -16,8 +15,7 @@
 {% endblock %}
 
 {% block body %}
-    {% include 'header/'+theme+'Header.html' %}
-    <div id="weighted-options" class="markdown" data-game="{{ world_name }}">
+    <div id="weighted-options" class="randopolis-panel" data-game="{{ world_name }}">
         <noscript>
             <div class="js-warning-banner">
                 Cette page offre des fonctionnalités réduites sans JavaScript.
@@ -33,20 +31,22 @@
 
         <form id="weighted-options-form" method="post" enctype="application/x-www-form-urlencoded" action="generate-weighted-yaml">
 
-            <p>Les options pondérées permettent de régler la probabilité avec laquelle chaque valeur sera choisie lors
-                de la génération. Plus le poids d’une valeur est élevé, plus elle a de chances d’être retenue. Imaginez
-                un tirage au sort où chaque valeur dispose d’un nombre de billets différent.</p>
+            <div class="randopolis-prose options-intro">
+                <p>Les options pondérées permettent de régler la probabilité avec laquelle chaque valeur sera choisie lors
+                    de la génération. Plus le poids d’une valeur est élevé, plus elle a de chances d’être retenue. Imaginez
+                    un tirage au sort où chaque valeur dispose d’un nombre de billets différent.</p>
 
-            <p>Choisissez les options avec lesquelles vous souhaitez jouer. Depuis cette page, vous pouvez générer une
-                partie solo ou télécharger un fichier d’options pour participer à un multimonde.</p>
+                <p>Choisissez les options avec lesquelles vous souhaitez jouer. Depuis cette page, vous pouvez générer une
+                    partie solo ou télécharger un fichier d’options pour participer à un multimonde.</p>
 
-            <p>Retrouvez les parties que vous avez générées dans <a href="/user-content">Mon contenu</a>.</p>
+                <p>Retrouvez les parties que vous avez générées dans <a href="/user-content">Mon contenu</a>.</p>
 
 
-            <p><label for="player-name">Saisissez votre nom de joueur. Il apparaîtra en jeu lorsque vous enverrez ou
-                recevrez des objets dans un multimonde.</label><br />
-                <input id="player-name" placeholder="Nom du joueur" name="name" maxlength="16" />
-            </p>
+                <p><label for="player-name">Saisissez votre nom de joueur. Il apparaîtra en jeu lorsque vous enverrez ou
+                    recevrez des objets dans un multimonde.</label><br />
+                    <input id="player-name" placeholder="Nom du joueur" name="name" maxlength="16" />
+                </p>
+            </div>
 
             <div id="{{ world_name }}-container">
                 {% for group_name, group_options in option_groups.items() %}
@@ -55,7 +55,7 @@
                         {% for option_name, option in group_options.items() %}
                             <div class="option-wrapper">
                                 <h4>{{ option.display_name|default(option_name)|fr_option }}</h4>
-                                <div class="option-description">
+                                <div class="option-description randopolis-prose">
                                     {{ option.__doc__|fr_help }}
                                 </div>
                                 {% if issubclass(option, Options.Toggle) %}

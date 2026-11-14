@@ -1,100 +1,83 @@
-#generate-game-wrapper{
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-    flex-wrap: wrap;
+#generate-game {
+    max-width: 58rem;
 }
 
-#generate-game{
-    width: 990px;
-    min-height: 360px;
-    text-align: center;
-}
-
-#generate-game p{
-    text-align: left;
-}
-
-#generate-game button{
-    margin-top: 35px;
-}
-
-#generate-game-form-wrapper{
+.generation-settings {
     width: 100%;
-    text-align: center;
-    margin-bottom: 1rem;
+    margin: 1.5rem 0;
+    border-collapse: collapse;
+    table-layout: fixed;
 }
 
-#generate-game-tables-container{
+.generation-settings td {
+    padding: 0.55rem 0;
+    border-bottom: 1px solid var(--randopolis-border);
+    vertical-align: middle;
+}
+
+.generation-settings td:first-child {
+    position: relative;
+    width: 38%;
+    padding-inline-end: 0.6rem;
+    font-family: LexendDeca-Regular, sans-serif;
+}
+
+.generation-settings :is(select, input:not([type])) {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 2.5rem;
+    padding: 0.35rem 0.55rem;
+    border: 1px solid var(--randopolis-border);
+    border-radius: 6px;
+    background: var(--randopolis-ink);
+    color: var(--randopolis-text);
+    color-scheme: dark;
+    font: inherit;
+}
+
+.generation-settings [data-tooltip] {
+    position: static;
+}
+
+.generation-settings [data-tooltip]::before {
+    display: none;
+}
+
+.generation-settings [data-tooltip]::after {
+    box-sizing: border-box;
+    left: 0;
+    width: min(260px, calc(100vw - 4.5rem));
+    margin-left: 0;
+}
+
+.generation-plando {
     display: flex;
-    flex-direction: row;
     flex-wrap: wrap;
-    justify-content: space-around;
+    gap: 0.25rem 0.75rem;
 }
 
-#generate-game-form-wrapper .table-wrapper {
-    max-width: 100%;
+.generation-plando label {
+    white-space: nowrap;
 }
 
-.table-wrapper select,
-.table-wrapper input:not([type]) {
-    width: min(100%, 250px);
+.generation-plando input {
+    accent-color: var(--randopolis-gold);
 }
 
-#generate-game-form-wrapper table td{
-    text-align: left;
-    padding-right: 0.5rem;
-    vertical-align: top;
-    width: 230px;
-}
-
-#generate-form-button-row{
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-}
-
-#file-input{
+#file-input {
     display: none;
 }
 
 @media (max-width: 500px) {
-    #generate-game-form-wrapper .table-wrapper,
-    #generate-game-form-wrapper table {
-        width: 100%;
+    .generation-settings {
+        font-size: 0.8rem;
     }
 
-    #generate-game-form-wrapper table {
-        table-layout: fixed;
+    .generation-settings td:first-child {
+        width: 46%;
     }
 
-    #generate-game-form-wrapper table td {
-        display: block;
-        box-sizing: border-box;
-        width: 100%;
-    }
-
-    #generate-game-form-wrapper table td:last-child {
-        padding-bottom: 0.6rem;
-    }
-
-    #generate-game-form-wrapper label {
-        display: inline-block;
-        position: relative;
-    }
-
-    #generate-game-form-wrapper [data-tooltip] {
-        position: static;
-    }
-
-    #generate-game-form-wrapper [data-tooltip]::before {
-        display: none;
-    }
-
-    #generate-game-form-wrapper [data-tooltip]::after {
-        box-sizing: border-box;
-        left: 0;
-        width: min(260px, calc(100vw - 6rem));
-        margin-left: 0;
+    .generation-settings :is(select, input:not([type])) {
+        padding-inline: 0.3rem;
     }
 }

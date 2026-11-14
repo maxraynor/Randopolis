@@ -13,7 +13,6 @@ from Utils import local_path
 from worlds.AutoWorld import AutoWorldRegister
 from . import app, cache
 from .generate import get_meta
-from .misc import get_world_theme
 
 
 def create() -> None:
@@ -41,7 +40,6 @@ def render_options_page(template: str, world_name: str, is_complex: bool = False
         start_collapsed=start_collapsed,
         issubclass=issubclass,
         Options=Options,
-        theme=get_world_theme(world_name),
     )
 
 

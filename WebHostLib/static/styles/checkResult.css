@@ -6,13 +6,18 @@
 }
 
 #check-result{
-    width: 540px;
+    max-width: 48rem;
 }
 
 #check-result table{
     text-align: left;
 }
 
-#check-result table th, #check-result table td{
-    padding-right: 20px;
+#check-result table :is(th, td) {
+    padding: 0.6rem;
+    border-bottom: 1px solid var(--randopolis-border);
+}
+
+#check-result table thead {
+    background: var(--randopolis-ink);
 }

@@ -1,5 +1,4 @@
-{% extends 'pageWrapper.html' %}
-{% set responsive = True %}
+{% extends 'randopolisPage.html' %}
 
 {% block head %}
     <title>Générer une partie</title>
@@ -8,206 +7,182 @@
 {% endblock %}
 
 {% block body %}
-    {% include 'header/oceanIslandHeader.html' %}
-    <div id="generate-game-wrapper">
-        <div id="generate-game" class="grass-island">
-            <h1>Générer une partie{% if race %} (mode course){% endif %}</h1>
-            <p>
-                Cette page vous permet de générer une partie en important un fichier de configuration ou une archive ZIP
-                qui en contient plusieurs. Si vous n’avez pas encore de fichier de configuration (.yaml), vous pouvez en
-                créer un depuis la page des options du jeu, accessible dans la <a href="{{ url_for("games") }}">liste des jeux pris en charge</a>.
-            </p>
-            <p>
-                Remarque : ce site génère toujours les parties avec la version stable actuelle d’Archipelago,
-                actuellement la {{ version }}.
-            </p>
-            <p>
-                {% if race -%}
-                    Cette partie sera générée en mode course : le fichier spoiler ne sera pas disponible et des protections
-                    propres au jeu seront activées, comme le chiffrement des ROM ou la désactivation des codes de triche.
-                {%- else -%}
-                    Pour générer une partie en mode course, <a href="{{ url_for("generate", race=True) }}">cliquez ici.</a><br />
-                    Les parties en mode course sont générées sans fichier spoiler et bénéficient de protections propres
-                    au jeu, comme le chiffrement des ROM ou la désactivation des codes de triche.
-                {%- endif -%}
-            </p>
-            <div id="generate-game-form-wrapper">
-                <form id="generate-game-form" method="post" enctype="multipart/form-data">
-                    <div id="generate-game-tables-container">
-                        <div class="table-wrapper">
-                        <table>
-                            <tbody>
-                                <tr>
-                                    <td>
-                                        <label for="release_mode">Autorisation de libération :
-                                            <span class="interactive" data-tooltip="Détermine à quel moment les joueurs peuvent libérer tous les objets restants de leur monde.">
-                                                (?)
-                                            </span>
-                                        </label>
-                                    </td>
-                                    <td>
-                                        <select name="release_mode" id="release_mode">
-                                            <option value="auto">Automatiquement à la fin de l’objectif</option>
-                                            <option value="goal">Autoriser !release après avoir atteint l’objectif</option>
-                                            <option value="auto-enabled">
-                                                Automatiquement à la fin de l’objectif ou manuellement avec !release
-                                            </option>
-                                            <option value="enabled">Manuellement avec !release</option>
-                                            <option value="disabled">Désactivée</option>
-                                        </select>
-                                    </td>
-                                </tr>
+    <section id="generate-game" class="randopolis-panel">
+        <h1>Générer une partie{% if race %} (mode course){% endif %}</h1>
+        <p>
+            Cette page vous permet de générer une partie en important un fichier de configuration ou une archive ZIP
+            qui en contient plusieurs. Si vous n’avez pas encore de fichier de configuration (.yaml), vous pouvez en
+            créer un depuis la page des options du jeu, accessible dans la <a href="{{ url_for("games") }}">liste des jeux pris en charge</a>.
+        </p>
+        <p>Version stable officielle : <a href="https://github.com/ArchipelagoMW/Archipelago/releases/tag/0.6.8">Archipelago 0.6.8</a>.</p>
+        <p>
+            {% if race -%}
+                Cette partie sera générée en mode course : le fichier spoiler ne sera pas disponible et des protections
+                propres au jeu seront activées, comme le chiffrement des ROM ou la désactivation des codes de triche.
+            {%- else -%}
+                Pour générer une partie en mode course, <a href="{{ url_for("generate", race=True) }}">cliquez ici.</a><br />
+                Les parties en mode course sont générées sans fichier spoiler et bénéficient de protections propres
+                au jeu, comme le chiffrement des ROM ou la désactivation des codes de triche.
+            {%- endif -%}
+        </p>
+        <div id="generate-game-form-wrapper">
+            <form id="generate-game-form" method="post" enctype="multipart/form-data">
+                <table class="generation-settings">
+                    <tbody>
+                        <tr>
+                            <td>
+                                <label for="release_mode">Envoi d’objets
+                                    <span class="interactive" data-tooltip="Détermine à quel moment les joueurs peuvent libérer tous les objets restants de leur monde.">
+                                        (?)
+                                    </span>
+                                </label>
+                            </td>
+                            <td>
+                                <select name="release_mode" id="release_mode">
+                                    <option value="auto">Auto après l’objectif</option>
+                                    <option value="goal">!release après l’objectif</option>
+                                    <option value="auto-enabled">
+                                        Automatique ou !release
+                                    </option>
+                                    <option value="enabled">Manuellement avec !release</option>
+                                    <option value="disabled">Désactivée</option>
+                                </select>
+                            </td>
+                        </tr>
 
-                                <tr>
-                                    <td>
-                                        <label for="collect_mode">Autorisation de collecte :
-                                            <span class="interactive" data-tooltip="Détermine à quel moment les joueurs peuvent récupérer tous les objets restants dans le multimonde.">
-                                                (?)
-                                            </span>
-                                        </label>
-                                    </td>
-                                    <td>
-                                        <select name="collect_mode" id="collect_mode">
-                                            <option value="auto">Automatiquement à la fin de l’objectif</option>
-                                            <option value="goal">Autoriser !collect après avoir atteint l’objectif</option>
-                                            <option value="auto-enabled">
-                                                Automatiquement à la fin de l’objectif ou manuellement avec !collect
-                                            </option>
-                                            <option value="enabled">Manuellement avec !collect</option>
-                                            <option value="disabled">Désactivée</option>
-                                        </select>
-                                    </td>
-                                </tr>
+                        <tr>
+                            <td>
+                                <label for="collect_mode">Collecte
+                                    <span class="interactive" data-tooltip="Détermine à quel moment les joueurs peuvent récupérer tous les objets restants dans le multimonde.">
+                                        (?)
+                                    </span>
+                                </label>
+                            </td>
+                            <td>
+                                <select name="collect_mode" id="collect_mode">
+                                    <option value="auto">Auto après l’objectif</option>
+                                    <option value="goal">!collect après l’objectif</option>
+                                    <option value="auto-enabled">
+                                        Automatique ou !collect
+                                    </option>
+                                    <option value="enabled">Manuellement avec !collect</option>
+                                    <option value="disabled">Désactivée</option>
+                                </select>
+                            </td>
+                        </tr>
 
-                                <tr>
-                                    <td>
-                                        <label for="remaining_mode">Autorisation de consultation des objets restants :
-                                            <span class="interactive" data-tooltip="!remaining affiche uniquement les noms des objets encore présents dans votre monde.">
-                                                (?)
-                                            </span>
-                                        </label>
-                                    </td>
-                                    <td>
-                                        <select name="remaining_mode" id="remaining_mode">
-                                            {% if race -%}
-                                                <option value="disabled">Désactivée en mode course</option>
-                                            {%- else -%}
-                                                <option value="goal">Autoriser !remaining après avoir atteint l’objectif</option>
-                                                <option value="enabled">Manuellement avec !remaining</option>
-                                                <option value="disabled">Désactivée</option>
-                                            {%- endif -%}
-                                        </select>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>
-                                        <label for="item_cheat">Triche d’objet :
-                                            <span class="interactive" data-tooltip="Autorise les joueurs à utiliser la commande !getitem.">
-                                                (?)
-                                            </span>
-                                        </label>
-                                    </td>
-                                    <td>
-                                        <select name="item_cheat" id="item_cheat">
-                                            {% if race -%}
-                                                <option value="0">Désactivée en mode course</option>
-                                            {%- else -%}
-                                                <option value="1">Activée</option>
-                                                <option value="0">Désactivée</option>
-                                            {%- endif -%}
-                                        </select>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>
-                                        <label for="spoiler">Fichier spoiler :
-                                            <span class="interactive" data-tooltip="Génère un fichier texte répertoriant tous les éléments randomisés.
-Attention : la création du parcours peut prendre beaucoup de temps pour les grands multimondes.">
-                                                (?)
-                                            </span>
-                                        </label>
-                                    </td>
-                                    <td>
-                                        <select name="spoiler" id="spoiler">
-                                            {% if race -%}
-                                                <option value="0">Désactivée en mode course</option>
-                                            {%- else -%}
-                                                <option value="3">Activée avec le parcours et les traversées</option>
-                                                <option value="2">Activée avec le parcours</option>
-                                                <option value="1">Activée</option>
-                                                <option value="0">Désactivée</option>
-                                            {%- endif -%}
-                                        </select>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                        </div>
-                        <div class="table-wrapper">
-                            <table>
-                                <tbody>
-                                    <tr>
-                                        <td>
-                                            <label for="hint_cost">Coût des indices :
-                                                <span class="interactive" data-tooltip="Après avoir atteint ce nombre de vérifications, les joueurs peuvent utiliser !hint <itemname> pour connaître l’emplacement de l’objet demandé.">
-                                                    (?)
-                                                </span>
-                                            </label>
-                                        </td>
-                                        <td>
-                                            <select name="hint_cost" id="hint_cost">
-                                                {% for n in range(0, 110, 5) %}
-                                                    <option {% if n == 10 %}selected="selected" {% endif %} value="{{ n }}">
-                                                        {% if n > 100 %}Désactivé{% else %}{{ n }}%{% endif %}
-                                                    </option>
-                                                {% endfor %}
-                                            </select>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td>
-                                            <label for="server_password">Mot de passe du serveur :
-                                                <span class="interactive" data-tooltip="Autorise l’exécution de commandes dans la console du serveur depuis un client texte ou le client du jeu, avec la commande !admin.">
-                                                    (?)
-                                                </span>
-                                            </label>
-                                        </td>
-                                        <td>
-                                            <input id="server_password" name="server_password">
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td>
-                                            Options de plando :
-                                            <span class="interactive" data-tooltip="Permet aux joueurs de planifier certains éléments de la génération. Consultez le guide de plando d’Archipelago dans les guides d’installation pour en savoir plus.">
-                                                (?)
-                                            </span>
-                                        </td>
-                                        <td>
-                                            <input type="checkbox" id="plando_items" name="plando_items" value="items">
-                                            <label for="plando_items">Objets</label><br>
-
-                                            <input type="checkbox" id="plando_bosses" name="plando_bosses" value="bosses" checked>
-                                            <label for="plando_bosses">Boss</label><br>
-
-                                            <input type="checkbox" id="plando_connections" name="plando_connections" value="connections" checked>
-                                            <label for="plando_connections">Connexions</label><br>
-
-                                            <input type="checkbox" id="plando_texts" name="plando_texts" value="texts" checked>
-                                            <label for="plando_texts">Textes</label>
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                    <div id="generate-form-button-row">
-                        <input id="file-input" type="file" name="file" multiple>
-                    </div>
-                </form>
-                <button id="generate-game-button">Importer un ou plusieurs fichiers</button>
-            </div>
+                        <tr>
+                            <td>
+                                <label for="remaining_mode">Objets restants
+                                    <span class="interactive" data-tooltip="!remaining affiche uniquement les noms des objets encore présents dans votre monde.">
+                                        (?)
+                                    </span>
+                                </label>
+                            </td>
+                            <td>
+                                <select name="remaining_mode" id="remaining_mode">
+                                    {% if race -%}
+                                        <option value="disabled">Désactivée en mode course</option>
+                                    {%- else -%}
+                                        <option value="goal">!remaining après l’objectif</option>
+                                        <option value="enabled">Manuellement avec !remaining</option>
+                                        <option value="disabled">Désactivée</option>
+                                    {%- endif -%}
+                                </select>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <label for="item_cheat">Triche d’objet
+                                    <span class="interactive" data-tooltip="Autorise les joueurs à utiliser la commande !getitem.">
+                                        (?)
+                                    </span>
+                                </label>
+                            </td>
+                            <td>
+                                <select name="item_cheat" id="item_cheat">
+                                    {% if race -%}
+                                        <option value="0">Désactivée en mode course</option>
+                                    {%- else -%}
+                                        <option value="1">Activée</option>
+                                        <option value="0">Désactivée</option>
+                                    {%- endif -%}
+                                </select>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <label for="spoiler">Fichier spoiler
+                                    <span class="interactive" data-tooltip="Génère un fichier texte répertoriant tous les éléments randomisés.
+                        urs peut prendre beaucoup de temps pour les grands multimondes.">
+                                        (?)
+                                    </span>
+                                </label>
+                            </td>
+                            <td>
+                                <select name="spoiler" id="spoiler">
+                                    {% if race -%}
+                                        <option value="0">Désactivé en mode course</option>
+                                    {%- else -%}
+                                        <option value="3">Avec parcours et traversées</option>
+                                        <option value="2">Avec parcours</option>
+                                        <option value="1">Activé</option>
+                                        <option value="0">Désactivé</option>
+                                    {%- endif -%}
+                                </select>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <label for="hint_cost">Coût des indices
+                                    <span class="interactive" data-tooltip="Après avoir atteint ce nombre de vérifications, les joueurs peuvent utiliser !hint <itemname> pour connaître l’emplacement de l’objet demandé.">
+                                        (?)
+                                    </span>
+                                </label>
+                            </td>
+                            <td>
+                                <select name="hint_cost" id="hint_cost">
+                                    {% for n in range(0, 110, 5) %}
+                                        <option {% if n == 10 %}selected="selected" {% endif %} value="{{ n }}">
+                                            {% if n > 100 %}Désactivé{% else %}{{ n }}%{% endif %}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <label for="server_password">Mot de passe
+                                    <span class="interactive" data-tooltip="Autorise l’exécution de commandes dans la console du serveur depuis un client texte ou le client du jeu, avec la commande !admin.">
+                                        (?)
+                                    </span>
+                                </label>
+                            </td>
+                            <td>
+                                <input id="server_password" name="server_password">
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                Options de plando
+                                <span class="interactive" data-tooltip="Permet aux joueurs de planifier certains éléments de la génération. Consultez le guide de plando d’Archipelago dans les guides d’installation pour en savoir plus.">
+                                    (?)
+                                </span>
+                            </td>
+                            <td>
+                                <div class="generation-plando">
+                                    <label><input type="checkbox" id="plando_items" name="plando_items" value="items"> Objets</label>
+                                    <label><input type="checkbox" id="plando_bosses" name="plando_bosses" value="bosses" checked> Boss</label>
+                                    <label><input type="checkbox" id="plando_connections" name="plando_connections" value="connections" checked> Connexions</label>
+                                    <label><input type="checkbox" id="plando_texts" name="plando_texts" value="texts" checked> Textes</label>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <input id="file-input" type="file" name="file" multiple>
+            </form>
+            <button id="generate-game-button">Importer un ou plusieurs fichiers</button>
         </div>
-    </div>
-    {%  include 'islandFooter.html' %}
+    </section>
 {% endblock %}

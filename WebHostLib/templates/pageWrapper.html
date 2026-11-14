@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr"{% if page_class %} class="{{ page_class }}"{% endif %}>
 <head>
     <meta charset="UTF-8">
     {% if responsive %}<meta name="viewport" content="width=device-width, initial-scale=1">{% endif %}
@@ -9,12 +9,14 @@
     <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/globalStyles.css") }}" />
     <script type="application/ecmascript" src="{{ url_for('static', filename="assets/cookieNotice.js") }}"></script>
     <script defer src="{{ url_for('static', filename='assets/baseHeader.js') }}"></script>
+    {% block page_styles %}{% endblock %}
     {% block head %}
         <title>Randopolis</title>
     {% endblock %}
     <link rel="stylesheet" href="{{ url_for('static', filename='styles/themes/base.css') }}">
 </head>
 <body>
+    {% block page_header %}{% endblock %}
     <main>
         {% with messages = get_flashed_messages() %}
             {% if messages %}

@@ -1,0 +1,76 @@
+.standalone-tracker {
+    box-sizing: border-box;
+    width: min(64rem, calc(100% - 2rem));
+    margin: clamp(1rem, 3vw, 2rem) auto clamp(2rem, 5vw, 3rem);
+    padding: clamp(1rem, 3vw, 2rem);
+}
+
+.standalone-tracker-wide {
+    width: min(84rem, calc(100% - 2rem));
+}
+
+.standalone-tracker-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem 1rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid var(--randopolis-border, #514060);
+}
+
+.standalone-tracker-header h1 {
+    flex: 1 1 auto;
+    margin: 0;
+    color: var(--randopolis-gold, #f3d09a);
+    font: 600 clamp(1.35rem, 3vw, 1.9rem)/1.25 Cinzel, Georgia, serif;
+    text-shadow: none;
+    text-transform: none;
+}
+
+.standalone-tracker-header a {
+    color: var(--randopolis-gold, #f3d09a);
+    font-family: LexendDeca-Regular, sans-serif;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.standalone-tracker-content {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    padding-bottom: 0.35rem;
+    scrollbar-color: var(--randopolis-gold, #f3d09a) var(--randopolis-ink, #0e0d20);
+}
+
+.standalone-tracker-content > #player-tracker-wrapper {
+    width: max-content;
+    margin-inline: auto;
+}
+
+.standalone-tracker-content > #player-tracker {
+    width: max-content;
+    min-width: 100%;
+    margin-inline: auto;
+}
+
+.standalone-tracker-content :focus-visible,
+.standalone-tracker-header :focus-visible {
+    outline: 2px solid var(--randopolis-gold, #f3d09a);
+    outline-offset: 3px;
+}
+
+@media (max-width: 40rem) {
+    .standalone-tracker {
+        width: calc(100% - 1rem);
+        padding: 1rem;
+    }
+
+    .standalone-tracker-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}

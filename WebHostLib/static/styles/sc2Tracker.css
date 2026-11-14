@@ -1,42 +1,47 @@
-*{
+.standalone-tracker-content #player-tracker,
+.standalone-tracker-content #player-tracker *{
   margin: 0;
   font-family: "JuraBook", monospace;
 }
-body{
+.standalone-tracker-content #player-tracker{
   --icon-size: 36px;
   --item-class-padding: 4px;
+  color: var(--randopolis-text, #f3edf9);
 }
-a{
-  color: #1ae;
+.standalone-tracker-content #player-tracker a{
+  color: var(--randopolis-gold, #f3d09a);
 }
 
 /* Section colours */
 #player-info{
-  background-color: #37a;
+  background-color: var(--randopolis-ink, #0e0d20);
+  color: var(--randopolis-gold, #f3d09a);
+  border: 1px solid var(--randopolis-border, #514060);
 }
-.player-tracker{
+#player-tracker{
   max-width: 100%;
 }
 .tracker-section{
-  background-color: grey;
+  background-color: var(--randopolis-surface, #1a1730);
+  border: 1px solid var(--randopolis-border, #514060);
 }
 #terran-items{
-  background-color: #3a7;
+  background-color: #182b36;
 }
 #zerg-items{
-  background-color: #d94;
+  background-color: #2a2039;
 }
 #protoss-items{
-  background-color: #37a;
+  background-color: #1a2940;
 }
 #nova-items{
-  background-color: #777;
+  background-color: #27233a;
 }
 #kerrigan-items{
-  background-color: #a37;
+  background-color: #342238;
 }
 #keys{
-  background-color: #aa2;
+  background-color: #332a24;
 }
 
 /* Sections */
@@ -57,13 +62,14 @@ a{
 }
 .section-title{
   position: relative;
-  border-bottom: 3px solid black;
+  border-bottom: 2px solid var(--randopolis-gold, #f3d09a);
+  color: var(--randopolis-gold, #f3d09a);
   /* Prevent text selection */
   user-select: none;
   -webkit-user-select: none;
   -ms-user-select: none;
 }
-input[type="checkbox"]{
+#player-tracker input[type="checkbox"]{
   position: absolute;
   cursor: pointer;
   opacity: 0;
@@ -72,7 +78,11 @@ input[type="checkbox"]{
   height: 100%;
 }
 .section-title:hover h2{
-  text-shadow: 0 0 4px #ddd;
+  text-shadow: 0 0 4px var(--randopolis-gold, #f3d09a);
+}
+.section-title:has(input.collapse-section:focus-visible){
+  outline: 2px solid var(--randopolis-gold, #f3d09a);
+  outline-offset: 2px;
 }
 .f {
   display: flex;
@@ -116,15 +126,15 @@ input[type="checkbox"]{
 /* Subsections */
 .section-toc{
   display: flex;
-  flex-direction: row;
+  flex-wrap: wrap;
 }
 .toc-box{
   position: relative;
-  padding-left: 15px;
-  padding-right: 15px;
+  padding: 0.35rem 0.75rem;
+  white-space: nowrap;
 }
 .toc-box:hover{
-  text-shadow: 0 0 7px white;
+  text-shadow: 0 0 7px var(--randopolis-gold, #f3d09a);
 }
 .ss-header{
   position: relative;
