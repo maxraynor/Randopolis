@@ -26,11 +26,11 @@ Une partie qui relie plusieurs mondes. Les objets trouvés dans un monde peuvent
 
 ## Générateur pseudo-aléatoire (RNG)
 
-« RNG » signifie *Random Number Generator*. Archipelago utilise un générateur pseudo-aléatoire initialisé par une graine pour répartir les objets de façon reproductible.
+« RNG » signifie *Random Number Generator*. Archipelago utilise un générateur pseudo-aléatoire initialisé par une seed pour répartir les objets de façon reproductible.
 
-## Graine (seed)
+## Seed
 
-Le nombre qui initialise le générateur pseudo-aléatoire. Sur le site, « graine » désigne aussi le résultat d’une génération, à partir duquel on peut créer plusieurs salles indépendantes. À version et réglages identiques, la même graine permet de reproduire la répartition.
+Le nombre qui initialise le générateur pseudo-aléatoire. Sur le site, une seed désigne aussi le résultat d’une génération, à partir duquel on peut créer plusieurs salles indépendantes. À version et réglages identiques, la même seed permet de reproduire la répartition.
 
 ## Salle (room)
 

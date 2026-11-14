@@ -26,7 +26,7 @@
 {% block body %}
     <section id="user-content" class="randopolis-panel">
             <h1>Mon contenu</h1>
-            Voici la liste de tout le contenu que vous avez généré sur ce site. Les salles et les graines sont affichées séparément.<br/>
+            Voici la liste de tout le contenu que vous avez généré sur ce site. Les salles et les seeds sont affichées séparément.<br/>
             Vous pouvez enregistrer une session ou la synchroniser entre vos appareils depuis la <a href="{{url_for('show_session')}}">page des sessions.</a>
 
             <h2>Vos salles</h2>
@@ -35,7 +35,7 @@
                 <table id="rooms-table" class="table">
                     <thead>
                         <tr>
-                            <th>Graine</th>
+                            <th>Seed</th>
                             <th>Salle</th>
                             <th class="center">Joueurs</th>
                             <th>Créée (UTC)</th>
@@ -63,13 +63,13 @@
                 Vous n’avez encore créé aucune salle !
             {% endif %}
 
-            <h2>Vos graines</h2>
+            <h2>Vos seeds</h2>
             {% if seeds %}
                 <div class="user-content-table-scroll">
                 <table id="seeds-table" class="table">
                     <thead>
                         <tr>
-                            <th>Graine</th>
+                            <th>Seed</th>
                             <th class="center">Joueurs</th>
                             <th>Créée (UTC)</th>
                             <th>Suppression</th>
@@ -94,7 +94,7 @@
                 </table>
                 </div>
             {% else %}
-                Vous n’avez encore généré aucune graine !
+                Vous n’avez encore généré aucune seed !
             {% endif %}
     </section>
 {% endblock %}

@@ -22,7 +22,7 @@
             try {
                 const response = await fetch("{{ url_for('api.wait_seed_api', seed=seed_id) }}");
                 if (response.status !== 202) {
-                    // La graine est prête ; recharger la page pour afficher ses informations.
+                    // La seed est prête. Recharger la page pour afficher ses informations.
                     location.reload();
                     return;
                 }

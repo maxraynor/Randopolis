@@ -93,7 +93,7 @@
                         </tr>
                         <tr>
                             <td>
-                                <label for="item_cheat">Triche d’objet
+                                <label for="item_cheat">Cheats
                                     <span class="interactive" data-tooltip="Autorise les joueurs à utiliser la commande !getitem.">
                                         (?)
                                     </span>
@@ -102,10 +102,10 @@
                             <td>
                                 <select name="item_cheat" id="item_cheat">
                                     {% if race -%}
-                                        <option value="0">Désactivée en mode course</option>
+                                        <option value="0">Désactivés en mode course</option>
                                     {%- else -%}
-                                        <option value="1">Activée</option>
-                                        <option value="0">Désactivée</option>
+                                        <option value="1">Activés</option>
+                                        <option value="0">Désactivés</option>
                                     {%- endif -%}
                                 </select>
                             </td>

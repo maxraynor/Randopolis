@@ -24,7 +24,7 @@
         <h1>Salle multimonde</h1>
         <div id="host-room-info">
             {% if room.owner == session["_id"] %}
-                Salle créée à partir de la <a href="{{ url_for("view_seed", seed=room.seed.id) }}">graine n° {{ room.seed.id|suuid }}</a>
+                Salle créée à partir de la <a href="{{ url_for("view_seed", seed=room.seed.id) }}">seed n° {{ room.seed.id|suuid }}</a>
                 <br />
             {% endif %}
             {% if room.tracker %}

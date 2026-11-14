@@ -2,7 +2,7 @@
 {% import "macros.html" as macros %}
 
 {% block head %}
-    <title>Graine {{ seed.id|suuid }}</title>
+    <title>Seed {{ seed.id|suuid }}</title>
     <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/viewSeed.css") }}"/>
     <script type="application/ecmascript" src="{{ url_for('static', filename="assets/viewSeed.js") }}"></script>
 {% endblock %}
@@ -10,11 +10,11 @@
 {% block body %}
     <div id="view-seed-wrapper">
         <div id="view-seed" class="randopolis-panel">
-            <h1>Informations sur la graine</h1>
+            <h1>Informations sur la seed</h1>
             <table>
                 <tbody>
                 <tr>
-                    <td>Graine :&nbsp;</td>
+                    <td>Seed :&nbsp;</td>
                     <td>{{ seed.id|suuid }}</td>
                 </tr>
                 <tr>
