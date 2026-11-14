@@ -1,12 +1,12 @@
 .standalone-tracker {
     box-sizing: border-box;
-    width: min(64rem, calc(100% - 2rem));
+    width: min(88rem, calc(100% - 2rem));
     margin: clamp(1rem, 3vw, 2rem) auto clamp(2rem, 5vw, 3rem);
     padding: clamp(1rem, 3vw, 2rem);
 }
 
 .standalone-tracker-wide {
-    width: min(84rem, calc(100% - 2rem));
+    width: min(120rem, calc(100% - 2rem));
 }
 
 .standalone-tracker-header {

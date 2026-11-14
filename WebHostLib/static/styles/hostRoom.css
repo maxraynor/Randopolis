@@ -1,13 +1,20 @@
 #host-room {
+    box-sizing: border-box;
+    width: min(120rem, calc(100% - 2rem));
+    max-width: none;
+    padding: clamp(1rem, 2vw, 2rem);
     color: var(--randopolis-text, #f3edf9);
     line-height: 1.55;
 }
 
 #host-room-info {
+    max-width: 76rem;
     margin-bottom: 1rem;
 }
 
 #host-room .room-table-scroll {
+    width: 100%;
+    min-width: 0;
     max-width: 100%;
     margin-block: 1rem;
     overflow-x: auto;
@@ -17,9 +24,35 @@
 #host-room #slots-table {
     display: table;
     width: 100%;
-    min-width: 44rem;
+    min-width: 0;
     margin: 0;
     border-collapse: collapse;
+    table-layout: fixed;
+}
+
+#host-room #slots-table th:nth-child(1),
+#host-room #slots-table td:nth-child(1) {
+    width: 4.25rem;
+}
+
+#host-room #slots-table th:nth-child(2),
+#host-room #slots-table td:nth-child(2) {
+    width: 22%;
+}
+
+#host-room #slots-table th:nth-child(3),
+#host-room #slots-table td:nth-child(3) {
+    width: 20%;
+}
+
+#host-room #slots-table th:nth-child(4),
+#host-room #slots-table td:nth-child(4) {
+    width: 38%;
+}
+
+#host-room #slots-table th:nth-child(5),
+#host-room #slots-table td:nth-child(5) {
+    width: 8rem;
 }
 
 #host-room #slots-table th,
@@ -40,6 +73,7 @@
 #host-room #slots-table td {
     background: rgba(14, 13, 32, 0.34);
     overflow-wrap: anywhere;
+    word-break: normal;
 }
 
 #host-room #slots-table a {
@@ -151,7 +185,37 @@
 
 @media (max-width: 40rem) {
     #host-room #slots-table {
-        min-width: 40rem;
+        font-size: 0.76rem;
+    }
+
+    #host-room #slots-table th,
+    #host-room #slots-table td {
+        padding: 0.45rem 0.3rem;
+    }
+
+    #host-room #slots-table th:nth-child(1),
+    #host-room #slots-table td:nth-child(1) {
+        width: 9%;
+    }
+
+    #host-room #slots-table th:nth-child(2),
+    #host-room #slots-table td:nth-child(2) {
+        width: 19%;
+    }
+
+    #host-room #slots-table th:nth-child(3),
+    #host-room #slots-table td:nth-child(3) {
+        width: 18%;
+    }
+
+    #host-room #slots-table th:nth-child(4),
+    #host-room #slots-table td:nth-child(4) {
+        width: 40%;
+    }
+
+    #host-room #slots-table th:nth-child(5),
+    #host-room #slots-table td:nth-child(5) {
+        width: 14%;
     }
 
     #host-room #logger {

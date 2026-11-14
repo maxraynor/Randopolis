@@ -1,6 +1,7 @@
 #tracker-navigation {
     box-sizing: border-box;
-    width: min(96rem, calc(100% - 2rem));
+    width: calc(100% - 2rem);
+    max-width: 144rem;
     margin: 0.75rem auto 0.25rem;
     user-select: none;
 }
@@ -21,7 +22,8 @@
 
 #tracker-wrapper {
     box-sizing: border-box;
-    width: min(96rem, calc(100% - 2rem));
+    width: calc(100% - 2rem);
+    max-width: 144rem;
     min-width: 0;
     margin: 0 auto 2.5rem;
     color: var(--randopolis-text);
@@ -142,7 +144,7 @@
     min-height: 3rem;
     margin: 0;
     overflow: auto;
-    resize: vertical;
+    resize: none;
     border: 1px solid var(--randopolis-border);
     border-radius: 10px;
     background: var(--randopolis-surface);
@@ -151,7 +153,8 @@
 
 .table-wrapper > .dataTables_wrapper {
     box-sizing: border-box;
-    min-width: 100%;
+    width: 100%;
+    min-width: 0;
     color: var(--randopolis-text);
 }
 
@@ -165,14 +168,15 @@ div.dataTables_scrollBody {
 
 table.dataTable,
 table.dataTable.no-footer {
-    width: max-content !important;
-    min-width: 100%;
+    width: 100% !important;
+    min-width: 0;
     margin: 0;
     border: 0;
     border-collapse: separate;
     border-spacing: 0;
     color: var(--randopolis-text);
     font-size: 0.9rem;
+    table-layout: auto;
     text-align: start;
 }
 
@@ -190,7 +194,8 @@ table.dataTable thead tr th {
     font-family: LexendDeca-Medium, sans-serif;
     font-weight: 500;
     text-align: inherit;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 table.dataTable thead th.sorting::after,
@@ -238,6 +243,17 @@ table.dataTable thead th.lower-row {
     background: #211b38;
 }
 
+/* Icon inventories preserve their natural column widths and scroll inside the wrapper. */
+table.dataTable:has(.icon-sprite) {
+    width: max-content !important;
+    min-width: 100%;
+    table-layout: auto;
+}
+
+.table-wrapper.is-resizable {
+    resize: vertical;
+}
+
 table.dataTable tbody,
 table.dataTable tfoot {
     color: var(--randopolis-text);
@@ -263,6 +279,9 @@ table.dataTable tfoot td {
     border-bottom: 1px solid #51406080;
     color: var(--randopolis-text);
     vertical-align: middle;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
 }
 
 table.dataTable tfoot tr {
@@ -278,6 +297,7 @@ table.dataTable tfoot td {
 }
 
 table.dataTable .center-column {
+    min-width: 3rem;
     text-align: center;
 }
 
@@ -323,6 +343,124 @@ img.icon-sprite {
     min-height: 10px;
     object-fit: contain;
     vertical-align: middle;
+}
+
+.sphere-tracker .dataTables_wrapper {
+    width: 100%;
+    min-width: 0;
+    color: var(--randopolis-text);
+}
+
+.sphere-tracker .sphere-pagination {
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    width: 100%;
+    min-width: 0;
+    margin: 0 0 0.75rem;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--randopolis-border);
+    border-radius: 8px;
+    background: var(--randopolis-surface);
+}
+
+.sphere-tracker .dataTables_info {
+    float: none;
+    flex: 1 1 12rem;
+    min-width: 0;
+    padding-top: 0;
+    color: var(--randopolis-muted);
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+}
+
+.sphere-tracker .dataTables_paginate {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.2rem;
+    float: none;
+    max-width: 100%;
+    padding-top: 0;
+    color: var(--randopolis-text) !important;
+}
+
+.sphere-tracker .dataTables_paginate span {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.2rem;
+}
+
+.sphere-tracker .dataTables_paginate .paginate_button {
+    margin: 0.12rem;
+    padding: 0.4rem 0.65rem;
+    border: 1px solid var(--randopolis-border) !important;
+    border-radius: 6px;
+    background: #211d35 !important;
+    color: var(--randopolis-gold) !important;
+}
+
+.sphere-tracker .dataTables_paginate .paginate_button:hover {
+    border-color: var(--randopolis-gold) !important;
+    background: #302741 !important;
+    color: #ffe7b7 !important;
+}
+
+.sphere-tracker .dataTables_paginate .paginate_button.current,
+.sphere-tracker .dataTables_paginate .paginate_button.current:hover {
+    border-color: var(--randopolis-gold) !important;
+    background: var(--randopolis-gold) !important;
+    color: var(--randopolis-ink) !important;
+}
+
+.sphere-tracker .dataTables_paginate .paginate_button.disabled,
+.sphere-tracker .dataTables_paginate .paginate_button.disabled:hover {
+    border-color: var(--randopolis-border) !important;
+    background: #171529 !important;
+    color: var(--randopolis-muted) !important;
+    cursor: default;
+}
+
+.sphere-tracker table.dataTable {
+    width: 100% !important;
+    min-width: 44rem;
+    table-layout: fixed;
+}
+
+.sphere-tracker table.dataTable th:nth-child(1),
+.sphere-tracker table.dataTable td:nth-child(1) {
+    width: 6rem;
+}
+
+.sphere-tracker table.dataTable th:nth-child(2),
+.sphere-tracker table.dataTable td:nth-child(2),
+.sphere-tracker table.dataTable th:nth-child(3),
+.sphere-tracker table.dataTable td:nth-child(3) {
+    width: 15%;
+}
+
+.sphere-tracker table.dataTable th:nth-child(4),
+.sphere-tracker table.dataTable td:nth-child(4),
+.sphere-tracker table.dataTable th:nth-child(5),
+.sphere-tracker table.dataTable td:nth-child(5) {
+    width: 22%;
+}
+
+.sphere-tracker table.dataTable th:nth-child(6),
+.sphere-tracker table.dataTable td:nth-child(6) {
+    width: 12%;
+}
+
+.sphere-tracker table.dataTable th,
+.sphere-tracker table.dataTable td {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: normal;
 }
 
 @media all and (max-width: 1700px) {
@@ -404,6 +542,12 @@ img.icon-sprite {
     table.dataTable,
     table.dataTable.no-footer {
         font-size: 0.8rem;
+    }
+
+    .sphere-tracker .dataTables_paginate {
+        max-width: 100%;
+        text-align: start;
+        justify-content: flex-start;
     }
 
     table.dataTable thead tr th,

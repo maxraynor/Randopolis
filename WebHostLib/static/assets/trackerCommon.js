@@ -2,22 +2,18 @@ const adjustTableHeight = () => {
     const tablesContainer = document.getElementById('tables-container');
     if (!tablesContainer)
         return;
-    const upperDistance = tablesContainer.getBoundingClientRect().top;
+    const upperDistance = tablesContainer.getBoundingClientRect().top + window.scrollY;
+    const availableHeight = Math.max(480, window.innerHeight - upperDistance - 24);
 
-    const tableWrappers = document.getElementsByClassName('table-wrapper');
-    for (let i = 0; i < tableWrappers.length; i++) {
-        // Ensure we are starting from maximum size prior to calculation.
-        tableWrappers[i].style.height = null;
-        tableWrappers[i].style.maxHeight = null;
-
-        // Set as a reasonable height, but still allows the user to resize element if they desire.
-        const currentHeight = tableWrappers[i].offsetHeight;
-        const maxHeight = (window.innerHeight - upperDistance) / Math.min(tableWrappers.length, 4);
-        if (currentHeight > maxHeight) {
-            tableWrappers[i].style.height = `calc(${maxHeight}px - 1rem)`;
+    for (const wrapper of tablesContainer.getElementsByClassName('table-wrapper')) {
+        wrapper.style.height = '';
+        wrapper.style.maxHeight = '';
+        const naturalHeight = wrapper.offsetHeight;
+        wrapper.classList.toggle('is-resizable', naturalHeight > availableHeight);
+        if (naturalHeight > availableHeight) {
+            wrapper.style.height = `${availableHeight}px`;
+            wrapper.style.maxHeight = `${naturalHeight}px`;
         }
-
-        tableWrappers[i].style.maxHeight = `${currentHeight}px`;
     }
 };
 
@@ -151,16 +147,15 @@ window.addEventListener('load', () => {
                         const new_trs = $(new_table).find("tbody>tr");
                         const footer_tr = $(new_table).find("tfoot>tr");
                         const old_table = tables.eq(i);
-                        const topscroll = $(old_table.settings()[0].nScrollBody).scrollTop();
-                        const leftscroll = $(old_table.settings()[0].nScrollBody).scrollLeft();
+                        const wrapper = old_table.table().node().closest('.table-wrapper');
+                        const {scrollTop, scrollLeft} = wrapper;
                         old_table.clear();
                         if (footer_tr.length) {
                             $(old_table.table).find("tfoot").html(footer_tr);
                         }
                         old_table.rows.add(new_trs);
                         old_table.draw();
-                        $(old_table.settings()[0].nScrollBody).scrollTop(topscroll);
-                        $(old_table.settings()[0].nScrollBody).scrollLeft(leftscroll);
+                        wrapper.scrollTo(scrollLeft, scrollTop);
                     });
                     $("#multi-stream-link").replaceWith(target.find("#multi-stream-link"));
                 } else {

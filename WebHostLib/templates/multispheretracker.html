@@ -2,69 +2,46 @@
 {% block head %}
     {{ super() }}
     <title>Suivi des sphères du multimonde</title>
-    <link rel="stylesheet" type="text/css" href="{{ url_for("static", filename="styles/tracker.css") }}" />
-    <script type="application/ecmascript" src="{{ url_for("static", filename="assets/trackerCommon.js") }}"></script>
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='styles/tracker.css') }}" />
+    <script type="application/ecmascript" src="{{ url_for('static', filename='assets/sphereTracker.js') }}" defer></script>
 {% endblock %}
 
 {% block body %}
-    <div id="tracker-wrapper" data-tracker="{{ room.tracker | suuid }}" data-second="{{ tracker_data.get_room_saving_second() }}">
+    <div id="tracker-wrapper" class="sphere-tracker" data-data-url="{{ data_url }}" data-refresh-interval="{{ refresh_interval }}">
         <div id="tracker-header-bar">
-            <input placeholder="Rechercher" id="search" />
+            <label for="search">Rechercher</label>
+            <input id="search" type="search" autocomplete="off" />
 
             <div class="info">
-                {% if tracker_data.get_spheres() %}
                 Ce suivi classe les emplacements trouvés selon leur sphère d’accès logique.
                 Les objets qui ne peuvent pas être envoyés sont ignorés ; les numéros de sphère
-                peuvent donc différer de ceux du parcours détaillé.
-                Cette page s’actualise automatiquement à intervalles réguliers.
-                {% else %}
-                Ce multimonde ne contient pas de données de sphères. Il est peut-être trop ancien pour les afficher.
-                {% endif %}
+                peuvent donc différer de ceux du parcours détaillé. Les résultats sont chargés
+                par pages et la recherche porte sur tous les emplacements.
             </div>
+            <p id="sphere-tracker-status" class="info" role="status" aria-live="polite" aria-atomic="true">
+                Chargement des emplacements découverts…
+            </p>
+            <noscript>
+                <p class="info">Activez JavaScript pour charger et parcourir les emplacements découverts.</p>
+            </noscript>
         </div>
 
         <div id="tables-container">
-        {%- for team, players in tracker_data.get_all_players().items() %}
             <div class="table-wrapper">
-                <table id="checks-table" class="table non-unique-item-table">
+                <table id="checks-table" class="table non-unique-item-table" aria-describedby="sphere-tracker-status">
                     <thead>
                         <tr>
-                            <th>Sphère</th>
-                            {#- Mimicking hint table header for familiarity. #}
-                            <th>Découvreur</th>
-                            <th>Destinataire</th>
-                            <th>Objet</th>
-                            <th>Emplacement</th>
-                            <th>Jeu</th>
+                            <th scope="col">Sphère</th>
+                            <th scope="col">Découvreur</th>
+                            <th scope="col">Destinataire</th>
+                            <th scope="col">Objet</th>
+                            <th scope="col">Emplacement</th>
+                            <th scope="col">Jeu</th>
                         </tr>
                     </thead>
-                    <tbody>
-                    {%- for sphere in tracker_data.get_spheres() %}
-                    {%- set current_sphere = loop.index %}
-                    {%- for player, sphere_location_ids in sphere.items() %}
-                        {%- set checked_locations = tracker_data.get_player_checked_locations(team, player) %}
-                        {%- set finder_game = tracker_data.get_player_game(player) %}
-                        {%- set player_location_data = tracker_data.get_player_locations(player) %}
-                        {%- for location_id in sphere_location_ids.intersection(checked_locations) %}
-                        <tr>
-                            {%- set item_id, receiver, item_flags = player_location_data[location_id] %}
-                            {%- set receiver_game = tracker_data.get_player_game(receiver) %}
-                            <td>{{ current_sphere }}</td>
-                            <td>{{ tracker_data.get_player_name(player) }}</td>
-                            <td>{{ tracker_data.get_player_name(receiver) }}</td>
-                            <td>{{ tracker_data.item_id_to_name[receiver_game][item_id] }}</td>
-                            <td>{{ tracker_data.location_id_to_name[finder_game][location_id] }}</td>
-                            <td>{{ finder_game }}</td>
-                        </tr>
-                        {%- endfor %}
-
-                    {%- endfor %}
-                    {%- endfor %}
-                    </tbody>
+                    <tbody></tbody>
                 </table>
             </div>
-
-        {%- endfor -%}
         </div>
     </div>
 {% endblock %}

@@ -1,11 +1,12 @@
 import datetime
 import collections
+import hashlib
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple, NamedTuple, Counter
 from uuid import UUID
 from email.utils import parsedate_to_datetime
 
-from flask import make_response, render_template, request, Request, Response
+from flask import jsonify, make_response, render_template, request, Request, Response, url_for
 from werkzeug.exceptions import abort
 
 from MultiServer import Context, get_saving_second
@@ -293,7 +294,7 @@ class TrackerData:
         return video_feeds
 
     @_cache_results
-    def get_spheres(self) -> List[List[int]]:
+    def get_spheres(self) -> List[Dict[int, Set[int]]]:
         """ each sphere is { player: { location_id, ... } } """
         return self._multidata.get("spheres", [])
 
@@ -467,24 +468,100 @@ def render_generic_multiworld_tracker(tracker_data: TrackerData, enabled_tracker
     )
 
 
-def render_generic_multiworld_sphere_tracker(tracker_data: TrackerData) -> str:
+def render_generic_multiworld_sphere_tracker(room: Room) -> str:
     return render_template(
         "multispheretracker.html",
-        room=tracker_data.room,
-        tracker_data=tracker_data,
+        room=room,
+        data_url=url_for("get_multiworld_sphere_tracker_data", tracker=room.tracker),
+        refresh_interval=TRACKER_CACHE_TIMEOUT_IN_SECONDS * 1000,
     )
 
 
 @app.route("/sphere_tracker/<suuid:tracker>")
-@cache.memoize(timeout=TRACKER_CACHE_TIMEOUT_IN_SECONDS)
 def get_multiworld_sphere_tracker(tracker: UUID):
-    # Room must exist.
     room = Room.get(tracker=tracker)
     if not room:
         abort(404)
 
-    tracker_data = TrackerData(room)
-    return render_generic_multiworld_sphere_tracker(tracker_data)
+    return render_generic_multiworld_sphere_tracker(room)
+
+
+def _sphere_tracker_etag(room: Room) -> str:
+    """Return a validator for the exact inputs used to build the sphere rows.
+
+    The save changes on the server's autosave cadence. Checking its raw bytes lets
+    repeat polls return 304 without decompressing multidata or expanding thousands
+    of rows when nothing has changed.
+    """
+    digest = hashlib.sha256(b"sphere-tracker-v1\0")
+    for value in (room.seed.multidata, room.multisave):
+        if value is None:
+            digest.update(b"\xff")
+        else:
+            view = memoryview(value)
+            digest.update(len(view).to_bytes(8, "big"))
+            digest.update(view)
+    return digest.hexdigest()
+
+
+def _sphere_name(name_map: Dict[str, Dict[int, str]], game: str, code: int, noun: str) -> str:
+    """Look up an item/location name, including safe fallbacks for unknown games."""
+    names = name_map.get(game)
+    if names is None:
+        return f"{noun} du jeu inconnu {game} (ID : {code})"
+    return names[code]
+
+
+def _get_sphere_tracker_rows(tracker_data: TrackerData) -> Tuple[List[List[Any]], bool]:
+    """Build checked sphere rows for the JSON endpoint, without rendering HTML."""
+    spheres = tracker_data.get_spheres()
+    if not spheres:
+        return [], False
+
+    rows: List[List[Any]] = []
+    for team in tracker_data.get_all_players():
+        for sphere_number, sphere in enumerate(spheres, start=1):
+            for finder in sorted(sphere):
+                checked_locations = tracker_data.get_player_checked_locations(team, finder)
+                finder_game = tracker_data.get_player_game(finder)
+                player_locations = tracker_data.get_player_locations(finder)
+                for location_id in sorted(sphere[finder].intersection(checked_locations)):
+                    item_id, receiver, _item_flags = player_locations[location_id]
+                    receiver_game = tracker_data.get_player_game(receiver)
+                    rows.append([
+                        sphere_number,
+                        tracker_data.get_player_name(finder),
+                        tracker_data.get_player_name(receiver),
+                        _sphere_name(tracker_data.item_id_to_name, receiver_game, item_id, "Objet"),
+                        _sphere_name(tracker_data.location_id_to_name, finder_game, location_id, "Emplacement"),
+                        finder_game,
+                    ])
+
+    return rows, True
+
+
+@app.route("/sphere_tracker/<suuid:tracker>/data")
+def get_multiworld_sphere_tracker_data(tracker: UUID) -> Response:
+    room = Room.get(tracker=tracker)
+    if not room:
+        abort(404)
+
+    etag = _sphere_tracker_etag(room)
+    # Flask-Compress appends the content encoding to the validator it sends.
+    encodings = app.config["COMPRESS_ALGORITHM"]
+    if isinstance(encodings, str):
+        encodings = encodings.split(",")
+    validators = (etag, *(f"{etag}:{encoding.strip()}" for encoding in encodings))
+    matching_etag = next((tag for tag in validators if request.if_none_match.contains_weak(tag)), None)
+    if matching_etag:
+        response = make_response("", 304)
+    else:
+        rows, sphere_data_available = _get_sphere_tracker_rows(TrackerData(room))
+        response = jsonify(data=rows, sphere_data_available=sphere_data_available)
+    response.set_etag(matching_etag or etag)
+    response.vary.add("Accept-Encoding")
+    response.headers["Cache-Control"] = "no-cache, must-revalidate"
+    return response
 
 
 # TODO: This is a temporary solution until a proper Tracker API can be implemented for tracker templates and data to
