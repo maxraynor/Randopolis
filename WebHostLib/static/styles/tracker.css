@@ -556,3 +556,11 @@ img.icon-sprite {
         padding: 0.45rem 0.55rem;
     }
 }
+
+.tracker-machine-label::after {
+    content: attr(data-label);
+}
+
+.tracker-machine-label-source[hidden] {
+    display: none !important;
+}

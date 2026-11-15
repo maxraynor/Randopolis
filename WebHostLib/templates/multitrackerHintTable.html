@@ -1,15 +1,16 @@
+{% from "macros.html" import tracker_label %}
 {% for team, hints in hints.items() %}
     <div class="table-wrapper">
         <table id="hints-table" class="table non-unique-item-table" data-order='[[5, "asc"], [0, "asc"]]'>
             <thead>
             <tr>
-                <th>Découvreur</th>
-                <th>Destinataire</th>
-                <th>Objet</th>
-                <th>Emplacement</th>
-                <th>Jeu</th>
-                <th>Entrée</th>
-                <th class="center-column">Trouvé</th>
+                <th>{{- tracker_label("Finder", "Découvreur") -}}</th>
+                <th>{{- tracker_label("Receiver", "Destinataire") -}}</th>
+                <th>{{- tracker_label("Item", "Objet") -}}</th>
+                <th>{{- tracker_label("Location", "Emplacement") -}}</th>
+                <th>{{- tracker_label("Game", "Jeu") -}}</th>
+                <th>{{- tracker_label("Entrance", "Entrée") -}}</th>
+                <th class="center-column">{{- tracker_label("Found", "Trouvé") -}}</th>
             </tr>
             </thead>
             <tbody>

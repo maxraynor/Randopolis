@@ -1,3 +1,8 @@
+{# Keep the original descendant text for tools that read the tracker HTML, including CheeseTracker. #}
+{% macro tracker_label(machine, localized) -%}
+<span class="tracker-machine-label" data-label="{{ localized }}" aria-label="{{ localized }}"><span class="tracker-machine-label-source" hidden aria-hidden="true">{{- machine -}}</span></span>
+{%- endmacro %}
+
 {% macro list_rooms(rooms) -%}
     <ul>
         {% for room in rooms %}

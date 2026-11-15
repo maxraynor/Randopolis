@@ -29,6 +29,10 @@ const secondsToHours = (seconds) => {
 };
 
 window.addEventListener('load', () => {
+    // DataTables derives the accessible sort labels from the header text.
+    for (const label of document.querySelectorAll('thead .tracker-machine-label')) {
+        label.replaceWith(label.dataset.label);
+    }
     const tables = $(".table").DataTable({
         paging: false,
         info: false,
@@ -36,6 +40,10 @@ window.addEventListener('load', () => {
         language: {
             emptyTable: "Aucune donnée disponible dans le tableau",
             zeroRecords: "Aucun résultat trouvé",
+            aria: {
+                sortAscending: " : activer le tri croissant",
+                sortDescending: " : activer le tri décroissant",
+            },
         },
         stateSave: true,
         stateSaveCallback: function (settings, data) {
