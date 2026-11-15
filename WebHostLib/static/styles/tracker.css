@@ -367,6 +367,28 @@ img.icon-sprite {
     background: var(--randopolis-surface);
 }
 
+.sphere-tracker .dataTables_length {
+    float: none;
+    color: var(--randopolis-text);
+    font-size: 0.85rem;
+}
+
+.sphere-tracker .dataTables_length select {
+    min-height: 2.25rem;
+    padding: 0.35rem 0.55rem;
+    border: 1px solid var(--randopolis-border);
+    border-radius: 6px;
+    background: var(--randopolis-ink);
+    color: var(--randopolis-text);
+    color-scheme: dark;
+    font: inherit;
+}
+
+.sphere-tracker .dataTables_length select:focus-visible {
+    outline: 2px solid var(--randopolis-gold);
+    outline-offset: 2px;
+}
+
 .sphere-tracker .dataTables_info {
     float: none;
     flex: 1 1 12rem;

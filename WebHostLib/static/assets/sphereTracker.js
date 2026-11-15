@@ -26,11 +26,11 @@
     const table = $(tableElement).DataTable({
         paging: true,
         pageLength: 50,
-        lengthChange: false,
+        lengthMenu: [50, 100, 200, 500],
         info: true,
         searching: true,
         deferRender: true,
-        dom: '<"sphere-pagination"ip>t',
+        dom: '<"sphere-pagination"lip>t',
         autoWidth: false,
         order: [[0, "asc"], [4, "asc"]],
         columnDefs: [
@@ -38,6 +38,7 @@
             { targets: "_all", render: $.fn.dataTable.render.text() },
         ],
         language: {
+            lengthMenu: "_MENU_ éléments par page",
             emptyTable: "Aucun emplacement découvert à afficher.",
             zeroRecords: "Aucun résultat trouvé.",
             info: "Affichage de _START_ à _END_ sur _TOTAL_ emplacements",
