@@ -1,5 +1,13 @@
 {% extends 'randopolisPage.html' %}
 {% import "macros.html" as macros %}
+{% block seo_page_description %}
+    {% if room.seed.slots|length < 2 %}
+        {{ room.seed.slots|length }} joueur dans un monde
+    {% else %}
+        {{ room.seed.slots|length }} joueurs dans un multimonde
+    {% endif %}
+    {% if room.last_port != -1 %}hébergé sur {{ config['HOST_ADDRESS'] }} au port {{ room.last_port }}{% endif %}
+{% endblock %}
 {% block page_styles %}
     {{ super() }}
     <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/hostRoom.css") }}" />
@@ -7,16 +15,6 @@
 {% block head %}
     <title>Multimonde {{ room.id|suuid }}</title>
     {% if should_refresh %}<meta http-equiv="refresh" content="2">{% endif %}
-    <meta name="og:site_name" content="Archipelago">
-    <meta property="og:title" content="Multimonde {{ room.id|suuid }}">
-    <meta property="og:type" content="website" />
-    {% if room.seed.slots|length < 2 %}
-    <meta property="og:description" content="{{ room.seed.slots|length }} joueur dans un monde
-    {% if room.last_port != -1 %}hébergé sur {{ config['HOST_ADDRESS'] }} au port {{ room.last_port }}{% endif %}">
-    {% else %}
-    <meta property="og:description" content="{{ room.seed.slots|length }} joueurs dans un multimonde
-    {% if room.last_port != -1 %}hébergé sur {{ config['HOST_ADDRESS'] }} au port {{ room.last_port }}{% endif %}">
-    {% endif %}
 {% endblock %}
 
 {% block body %}

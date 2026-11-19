@@ -6,7 +6,7 @@
 {% endblock %}
 
 {% block head %}
-    <title>{{ title }}</title>
+    <title>{% if seo_indexable %}{{ seo_title }}{% else %}{{ title }}{% endif %}</title>
 {% endblock %}
 
 {% block body %}

@@ -1,15 +1,15 @@
 from WebHostLib import app
-from flask import abort
-from . import cache
+from flask import Response
+
+from .seo import canonical_origin
 
 
-@cache.cached()
 @app.route('/robots.txt')
 def robots():
-    # If this host is not official, do not allow search engine crawling
-    if not app.config["ASSET_RIGHTS"]:
-        # filename changed in case the path is intercepted and served by an outside service
-        return app.send_static_file('robots_file.txt')
-
-    # Send 404 if the host has affirmed this to be the official WebHost
-    abort(404)
+    # Keep private URLs crawlable so crawlers can see their noindex metadata.
+    # robots.txt is not an access-control mechanism.
+    lines = ["User-agent: *", "Allow: /"]
+    origin = canonical_origin()
+    if origin:
+        lines.extend(("", f"Sitemap: {origin}/sitemap.xml"))
+    return Response("\n".join(lines) + "\n", mimetype="text/plain")

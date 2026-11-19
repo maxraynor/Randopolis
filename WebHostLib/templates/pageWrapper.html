@@ -10,6 +10,23 @@
     <script type="application/ecmascript" src="{{ url_for('static', filename="assets/cookieNotice.js") }}"></script>
     <script defer src="{{ url_for('static', filename='assets/baseHeader.js') }}"></script>
     {% block page_styles %}{% endblock %}
+    {% set page_description %}{% block seo_page_description %}{{ seo_description }}{% endblock %}{% endset %}
+    <meta name="description" content="{{ page_description|trim }}">
+    {% if seo_canonical %}<link rel="canonical" href="{{ seo_canonical }}">{% endif %}
+    {% if not seo_indexable %}<meta name="robots" content="noindex, follow">{% endif %}
+    <meta property="og:site_name" content="Randopolis">
+    <meta property="og:title" content="{{ seo_title }}">
+    <meta property="og:type" content="website">
+    {% if seo_canonical %}<meta property="og:url" content="{{ seo_canonical }}">{% endif %}
+    <meta property="og:description" content="{{ page_description|trim }}">
+    {% if seo_image %}
+    <meta property="og:image" content="{{ seo_image }}">
+    <meta property="og:image:alt" content="Randopolis, une ville imaginaire aux univers de jeu variés">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="{{ seo_image }}">
+    {% else %}<meta name="twitter:card" content="summary">{% endif %}
+    <meta name="twitter:title" content="{{ seo_title }}">
+    <meta name="twitter:description" content="{{ page_description|trim }}">
     {% block head %}
         <title>Randopolis</title>
     {% endblock %}
