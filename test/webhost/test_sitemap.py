@@ -1,6 +1,7 @@
 import urllib.parse
 import html
 import re
+from pathlib import Path
 from flask import url_for
 
 import WebHost
@@ -8,6 +9,15 @@ from . import TestBase
 
 
 class TestSitemap(TestBase):
+
+    def test_favicon_uses_randopolis_branding(self) -> None:
+        expected = (Path(self.app.static_folder) / "static" / "branding" / "randopolis-mark.png").read_bytes()
+        for path in ("/favicon.ico", "/static/static/favicon.ico"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.mimetype, "image/png")
+                self.assertEqual(response.data, expected)
 
     # Codes for OK and some redirects that we use
     valid_status_codes = [200, 302, 308]

@@ -3,7 +3,7 @@ import os
 from typing import Any, IO, Dict, Iterator, List, Tuple, Union
 
 import jinja2.exceptions
-from flask import request, redirect, url_for, render_template, Response, session, abort, send_from_directory
+from flask import request, redirect, url_for, render_template, Response, session, abort
 from pony.orm import count, commit, db_session
 from werkzeug.utils import secure_filename
 
@@ -268,10 +268,10 @@ def host_room(room: UUID):
     return render_template("hostRoom.html", room=room, should_refresh=should_refresh, get_log=get_log)
 
 
+@app.route('/static/static/favicon.ico')
 @app.route('/favicon.ico')
 def favicon():
-    return send_from_directory(os.path.join(app.root_path, "static", "static"),
-                               'favicon.ico', mimetype='image/vnd.microsoft.icon')
+    return app.send_static_file('static/branding/randopolis-mark.png')
 
 
 @app.route('/discord')

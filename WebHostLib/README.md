@@ -2,13 +2,11 @@
 
 ## Asset License
 
-The image files used in the page design were specifically designed for archipelago.gg and are **not** covered by the top
-level LICENSE.
-See individual LICENSE files in `./static/static/**`.
+The former archipelago.gg page-design images and their associated notices have been removed.
+The interface uses Randopolis visuals in `./static/static/branding/`.
 
-You are only allowed to use them for personal use, testing and development.
-If the site is reachable over the internet, have a robots.txt in place (see `ASSET_RIGHTS` in `config.yaml`)
-and do not promote it publicly. Alternatively replace or remove the assets.
+The Cinzel, Lexend Deca and Londrina Solid fonts retain their SIL Open Font License 1.1 terms.
+See `./static/static/fonts/Cinzel-OFL.txt` and the license notices embedded in the font files.
 
 ## Contribution Guidelines
 
