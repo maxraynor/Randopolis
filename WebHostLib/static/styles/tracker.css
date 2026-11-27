@@ -566,6 +566,26 @@ img.icon-sprite {
         font-size: 0.8rem;
     }
 
+    #tracker-wrapper .table-wrapper table.dataTable,
+    #tracker-wrapper .table-wrapper table.dataTable.no-footer {
+        width: max-content !important;
+        min-width: 100%;
+        table-layout: auto;
+    }
+
+    #tracker-wrapper .table-wrapper table.dataTable thead th,
+    #tracker-wrapper .table-wrapper table.dataTable tbody td,
+    #tracker-wrapper .table-wrapper table.dataTable tfoot td {
+        white-space: nowrap;
+        overflow-wrap: normal;
+        word-break: normal;
+    }
+
+    #tracker-wrapper.sphere-tracker .table-wrapper table.dataTable th,
+    #tracker-wrapper.sphere-tracker .table-wrapper table.dataTable td {
+        width: auto;
+    }
+
     .sphere-tracker .dataTables_paginate {
         max-width: 100%;
         text-align: start;
