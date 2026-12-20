@@ -57,10 +57,16 @@ if __name__ == "__main__":
     import ModuleUpdate
     ModuleUpdate.update(yes="--yes" in sys.argv or "-y" in sys.argv)
 
-from worlds.LauncherComponents import components, icon_paths
-from Utils import version_tuple, is_windows, is_linux
-from Cython.Build import cythonize
+# These modules require the dependencies prepared by ModuleUpdate above.
+from Cython.Build import cythonize  # noqa: E402
 
+from Utils import is_linux, is_windows, version_tuple  # noqa: E402
+from worlds.LauncherComponents import (  # noqa: E402
+    components,
+    frozen_name_for_platform,
+    has_renamed_windows_executable,
+    icon_paths,
+)
 
 non_apworlds: set[str] = {
     "A Link to the Past",
@@ -187,8 +193,9 @@ launcher_icon = os.path.join("data", "randopolis", "mark.ico" if is_windows else
 exes = [
     cx_Freeze.Executable(
         script=f"{c.script_name}.py",
-        target_name=c.frozen_name + (".exe" if is_windows else ""),
-        icon=launcher_icon if c.script_name == "Launcher" else resolve_icon(c.icon),
+        target_name=frozen_name_for_platform(c) + (".exe" if is_windows else ""),
+        icon=(launcher_icon if c.script_name == "Launcher" else
+              resolve_icon("icon" if is_windows and has_renamed_windows_executable(c) else c.icon)),
         base="gui" if is_windows and not c.cli else None
     ) for c in components if c.script_name and c.frozen_name
 ]

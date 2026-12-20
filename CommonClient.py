@@ -884,8 +884,11 @@ async def server_loop(ctx: CommonContext, address: typing.Optional[str] = None) 
         ctx._messagebox_connection_loss.dismiss()
         ctx._messagebox_connection_loss = None
 
-    address = f"ws://{address}" if "://" not in address \
-        else address.replace("archipelago://", "ws://")
+    scheme, separator, address_suffix = address.partition("://")
+    if not separator:
+        address = f"ws://{address}"
+    elif scheme.casefold() in ("archipelago", "randopolis"):
+        address = f"ws://{address_suffix}"
 
     server_url = urllib.parse.urlparse(address)
     if server_url.username:
@@ -896,7 +899,8 @@ async def server_loop(ctx: CommonContext, address: typing.Optional[str] = None) 
     def reconnect_hint() -> str:
         return ", type /connect to reconnect" if ctx.server_address else ""
 
-    logger.info(f'Connecting to Archipelago server at {address}')
+    # A room link can contain a player name, password and room identifier.
+    logger.info("Connecting to Archipelago server at %s://%s", server_url.scheme, server_url.netloc.rpartition("@")[2])
     try:
         port = server_url.port or 38281  # raises ValueError if invalid
         socket = await websockets.connect(address, port=port, ping_timeout=None, ping_interval=None,
@@ -1198,17 +1202,22 @@ def get_base_parser(description: typing.Optional[str] = None):
 def handle_url_arg(args: "argparse.Namespace",
                    parser: "typing.Optional[argparse.ArgumentParser]" = None) -> "argparse.Namespace":
     """
-    Parse the url arg "archipelago://name:pass@host:port" from launcher into correct launch args for CommonClient
-    If alternate data is required the urlparse response is saved back to args.url if valid
+    Parse randopolis:// and archipelago:// room links into CommonClient arguments.
+    Keep the parsed URL available to clients that use the game's query parameters.
     """
     if not args.url:
         return args
-        
-    url = urllib.parse.urlparse(args.url)
-    if url.scheme != "archipelago":
+
+    try:
+        url = urllib.parse.urlparse(args.url)
+        valid = (url.scheme in ("archipelago", "randopolis") and url.hostname
+                 and not url.netloc.endswith(":") and url.port != 0)
+    except ValueError:
+        valid = False
+    if not valid:
         if not parser:
             parser = get_base_parser()
-        parser.error(f"bad url, found {args.url}, expected url in form of archipelago://archipelago.gg:38281")
+        parser.error("Expected an archipelago:// or randopolis:// server address.")
         return args
 
     args.url = url

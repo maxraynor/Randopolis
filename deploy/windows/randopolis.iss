@@ -69,6 +69,7 @@ FinishedLabel=%nRetrouvez [name] dans le menu Démarrer.%n%nPour rejoindre une p
 ConfirmUninstall=Désinstaller %1 de ce compte ?%n%nVos YAML personnels, vos seeds, vos sauvegardes et vos APWorlds ajoutés seront conservés.
 
 [Tasks]
+Name: "randopolisprotocol"; Description: "Ouvrir les liens randopolis:// avec {#AppName}"; GroupDescription: "Liens de partie"
 Name: "protocol"; Description: "Ouvrir les liens archipelago:// avec {#AppName}"; GroupDescription: "Liens de partie"
 Name: "desktopicon"; Description: "Créer le raccourci {#AppName} sur le Bureau"; GroupDescription: "Raccourcis"; Flags: unchecked
 
@@ -86,50 +87,11 @@ Filename: "{app}\{#Launcher}"; WorkingDir: "{app}"; Description: "Lancer {#AppNa
 
 #include "protocol.iss"
 #include "shortcuts.iss"
+#include "legacy-executables.iss"
 
 [Code]
 var
   PreviousInstallDir: String;
-
-{ Restrict retirement to the launchers shipped in the earlier DEV, V1 and Randopolis installers. }
-function IsKnownLegacyLauncherHash(const FileName, Digest: String): Boolean;
-begin
-  Result := False;
-  if CompareText(FileName, '{#PreviousLauncher}') = 0 then
-    Result := (CompareText(Digest, 'f8120cdb7af513e998996a429ec8e43f80ac157a4c19758d57cb0766e0de1e27') = 0) or
-      (CompareText(Digest, '554a37228d5da03bb7b242749aa2296c7595eb0b96b4d4f82d1151a2e203cf88') = 0)
-  else if CompareText(FileName, '{#LegacyLauncher}') = 0 then
-    Result := (CompareText(Digest, 'e8b3d1041c76e1f6e11b3749dd0c17b57c40471c07ba64df1026443df115ed5c') = 0) or
-      (CompareText(Digest, '7678a5d09e5784c5c4341ff739a3fcaa371beb3fc00d98da1f40eb6827ef817f') = 0) or
-      (CompareText(Digest, '981aff0802ed8751077084d2ea4aeed7d550f9b484ca98e061619926556468fd') = 0)
-  else if CompareText(FileName, '{#LegacyDebugLauncher}') = 0 then
-    Result := (CompareText(Digest, '89c83844c680b4ba3e5a62e76cee59cfd016d5cbebaa201827f788cd206cfb54') = 0) or
-      (CompareText(Digest, 'fbfc890262a288e6495ec397ea43f5df87cff390e03bda0f83f983c9260d710f') = 0) or
-      (CompareText(Digest, '420bd516abc489a7ecb33c4715b991aa0e94892d5d9bfd4e0a2186640d129647') = 0);
-end;
-
-procedure RemoveRecognizedLegacyLauncher(const AppDir, FileName: String);
-var
-  Path, Digest: String;
-begin
-  Path := AddBackslash(AppDir) + FileName;
-  if not FileExists(Path) then
-    Exit;
-  try
-    Digest := GetSHA256OfFile(Path);
-  except
-    Log('Could not hash legacy-name file, preserving it: ' + FileName);
-    Exit;
-  end;
-  if not IsKnownLegacyLauncherHash(FileName, Digest) then begin
-    Log('Preserving unrecognized file with retired launcher name: ' + FileName);
-    Exit;
-  end;
-  if DeleteFile(Path) then
-    Log('Removed recognized previous Randopolis launcher: ' + FileName)
-  else
-    Log('Could not remove recognized previous Randopolis launcher: ' + FileName);
-end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
@@ -178,30 +140,36 @@ begin
 end;
 
 procedure CurPageChanged(PageID: Integer);
+var
+  Schemes: String;
 begin
   if PageID <> wpFinished then
     Exit;
-  if not WizardIsTaskSelected('protocol') then
+  if not (WizardIsTaskSelected('protocol') or WizardIsTaskSelected('randopolisprotocol')) then
     WizardForm.FinishedLabel.Caption := #13#10 +
       'Retrouvez {#AppName} dans le menu Démarrer.' + #13#10#13#10 +
       'Vous pourrez activer les liens de partie dans les applications par défaut de Windows.'
-  else if NeedsChoice then
+  else if NeedsChoice then begin
+    if NeedsRandopolisChoice and NeedsArchipelagoChoice then
+      Schemes := 'RANDOPOLIS et ARCHIPELAGO'
+    else if NeedsRandopolisChoice then
+      Schemes := 'RANDOPOLIS'
+    else
+      Schemes := 'ARCHIPELAGO';
     WizardForm.FinishedLabel.Caption := #13#10 +
-      'Une application est déjà associée aux liens archipelago://.' + #13#10#13#10 +
-      'Dans les paramètres Windows, sélectionnez {#AppName} pour le protocole ARCHIPELAGO.';
+      'Windows vous laisse choisir comment ouvrir vos liens de partie.' + #13#10#13#10 +
+      'Dans les applications par défaut, sélectionnez {#AppName} pour ' + Schemes + '.';
+  end;
 end;
 
 <event('CurStepChanged')>
-procedure RemoveOldLaunchersAfterSuccessfulUpgrade(Step: TSetupStep);
+procedure RetireExecutablesAfterSuccessfulUpgrade(Step: TSetupStep);
 var
   AppDir: String;
 begin
   if (Step <> ssDone) or (PreviousInstallDir = '') then
     Exit;
   AppDir := ExpandConstant('{app}');
-  if CompareText(PreviousInstallDir, AppDir) <> 0 then
-    Exit;
-  RemoveRecognizedLegacyLauncher(AppDir, '{#PreviousLauncher}');
-  RemoveRecognizedLegacyLauncher(AppDir, '{#LegacyLauncher}');
-  RemoveRecognizedLegacyLauncher(AppDir, '{#LegacyDebugLauncher}');
+  if CompareText(PreviousInstallDir, AppDir) = 0 then
+    RemovePreviousExecutables(AppDir);
 end;

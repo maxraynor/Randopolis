@@ -93,8 +93,8 @@ jobs:
           subject-path: |
             build/exe.*/Randopolis.exe
             build/exe.*/RandopolisLauncherDebug.exe
-            build/exe.*/ArchipelagoGenerate.exe
-            build/exe.*/ArchipelagoServer.exe
+            build/exe.*/RandopolisGenerate.exe
+            build/exe.*/RandopolisServer.exe
             setups/*
       - name: Add to Release
         uses: softprops/action-gh-release@b4309332981a82ec1c5618f44dd2e27cc8bfbfda  # v3.0.0

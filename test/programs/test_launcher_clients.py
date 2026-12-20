@@ -38,6 +38,10 @@ def test_open_uri_argument_accepts_one_valid_link_without_normalizing_it():
     assert Launcher._parse_open_uri_argument(("--OPEN-URI", uri)) == uri
     ipv6 = "archipelago://Alice:%22pass%22@[::1]:38281"
     assert Launcher._parse_open_uri_argument(("--open-uri", ipv6)) == ipv6
+    randopolis_uri = "RaNDoPoLiS://Alice%2520B:pass%2F@[2001:db8::1]:38281?game=Demo%20%32&room=%2f"
+    assert Launcher._parse_open_uri_argument(("--open-uri", randopolis_uri)) == (
+        "archipelago://Alice%2520B:pass%2F@[2001:db8::1]:38281?game=Demo%20%32&room=%2f"
+    )
     assert Launcher._parse_open_uri_argument(("Custom Client", "--", "--open-uri", uri)) is None
 
 
@@ -58,6 +62,10 @@ def test_open_uri_argument_rejects_malformed_or_extra_arguments_without_echoing_
         ("--open-uri", "archipelago://host\\path"),
         ("--open-uri", "archipelago://host:123?game=Demo", "--extra"),
         ("--open-uri=archipelago://host:123?game=Demo",),
+        ("--open-uri", "randopolis://"),
+        ("--open-uri", "RANDOPOLIS://Alice:private-pass@localhost:not-a-port?game=Demo"),
+        ("--open-uri", "randopolis://host/?game=Bad%"),
+        ("--open-uri", "randopolis://host:123?game=Demo", "--extra"),
     )
 
     for arguments in invalid_arguments:
@@ -80,6 +88,66 @@ def test_open_uri_always_opens_client_chooser_with_text_client_alone_or_compatib
         Launcher.main({"Patch|Game|Component|url": uri, "open_uri": True})
         gui.assert_called_once_with([text, game], (uri,))
         game.func.assert_not_called()
+
+
+def test_randopolis_positional_link_normalizes_for_text_client_and_dynamic_apworld_clients():
+    uri = "RaNdOpOlIs://Alice%20B:None@[::1]:4184?game=Demo%202&room=local"
+    native_uri = "archipelago://Alice%20B:None@[::1]:4184?game=Demo%202&room=local"
+    text = Component("Text Client", func=Mock())
+    game = Component("Game", func=Mock(), component_type=Type.CLIENT, supports_uri=True, game_name="Demo 2")
+    alternative = Component("Alternative", func=Mock(), component_type=Type.CLIENT,
+                            supports_uri=True, game_name="Demo 2")
+    with patch.object(LauncherComponents, "components", [text]), patch.object(Launcher, "run_gui") as gui:
+        # With no registered game client the legacy path launches Text Client directly.
+        Launcher.main({"Patch|Game|Component|url": uri})
+        text.func.assert_called_once_with(native_uri)
+        gui.assert_not_called()
+
+        # APWorld clients registered after launch receive the native scheme through the chooser.
+        LauncherComponents.components.extend([game, alternative])
+        Launcher.main({"Patch|Game|Component|url": uri, "args": ("--extra",)})
+        gui.assert_called_once_with([text, game, alternative], (native_uri, "--extra"))
+        game.func.assert_not_called()
+        alternative.func.assert_not_called()
+
+
+def test_open_uri_normalizes_randopolis_before_always_opening_chooser():
+    uri = "RANDOPOLIS://Alice:None@localhost:4184?game=Demo"
+    native_uri = "archipelago://Alice:None@localhost:4184?game=Demo"
+    text = Component("Text Client", func=Mock())
+    game = Component("Game", func=Mock(), component_type=Type.CLIENT, supports_uri=True, game_name="Demo")
+    with patch.object(LauncherComponents, "components", [text, game]), patch.object(Launcher, "run_gui") as gui:
+        normalized = Launcher._parse_open_uri_argument(("--open-uri", uri))
+        Launcher.main({"Patch|Game|Component|url": normalized, "open_uri": True})
+
+    gui.assert_called_once_with([text, game], (native_uri,))
+    text.func.assert_not_called()
+    game.func.assert_not_called()
+
+
+def test_malformed_positional_room_link_is_rejected_without_echoing_credentials():
+    uri = "randopolis://Alice:private-pass@localhost:not-a-port?game=Demo"
+
+    with pytest.raises(ValueError) as error:
+        Launcher.main({"Patch|Game|Component|url": uri})
+
+    assert "private-pass" not in str(error.value)
+
+
+@pytest.mark.parametrize("arguments", [
+    ("--open-uri", "RaNdOpOlIs://Alice:private-pass@localhost:not-a-port"),
+    ("randopolis://Alice:private-pass@localhost:not-a-port",),
+])
+def test_cli_rejects_malformed_room_links_without_echoing_credentials(arguments, monkeypatch, capsys):
+    launcher_path = str(Path(Launcher.__file__).resolve())
+    monkeypatch.setitem(sys.modules, "ModuleUpdate", Mock())
+    monkeypatch.setattr(sys, "argv", [launcher_path, *arguments])
+    with patch("multiprocessing.set_start_method"), patch("Utils.init_logging"):
+        with pytest.raises(SystemExit) as error:
+            runpy.run_path(launcher_path, run_name="__main__")
+
+    assert error.value.code == 2
+    assert "private-pass" not in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("filename", ["Randopolis.exe", "RandopolisLauncher.exe", "ArchipelagoLauncher.exe"])

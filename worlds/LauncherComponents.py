@@ -22,6 +22,31 @@ if TYPE_CHECKING:
     from worlds.Files import APWorldContainer
 
 
+# Windows names shipped by the base installation. Keep this explicit so components
+# registered by APWorlds keep their own frozen executable names.
+WINDOWS_EXECUTABLE_NAMES = {
+    f"Archipelago{suffix}": f"Randopolis{suffix}" for suffix in (
+        "Server", "Generate", "OptionsCreator", "TextClient", "LttPAdjuster", "OoTClient",
+        "OoTAdjuster", "Zelda1Client", "ChecksFinderClient", "ZillionClient", "MMBN3Client",
+        "AdventureClient", "AHITClient", "SNIClient", "BizHawkClient", "UndertaleClient",
+    )
+}
+
+
+def frozen_name_for_platform(component: "Component", *, windows: bool | None = None) -> str | None:
+    """Return the packaged executable basename for this component and platform."""
+    if windows is None:
+        windows = is_windows
+    if windows and component.frozen_name:
+        return WINDOWS_EXECUTABLE_NAMES.get(component.frozen_name, component.frozen_name)
+    return component.frozen_name
+
+
+def has_renamed_windows_executable(component: "Component") -> bool:
+    """Whether this is one of the base components renamed in Windows builds."""
+    return component.frozen_name in WINDOWS_EXECUTABLE_NAMES
+
+
 class Type(str, Enum):
     TOOL = "TOOL"
     MISC = "MISC"
@@ -33,7 +58,7 @@ class Type(str, Enum):
 class Component:
     """
     A Component represents a process launchable by Archipelago Launcher, either by a User action in the GUI,
-    by resolving an archipelago://user:pass@host:port link from the WebHost, by resolving a patch file's metadata,
+    by resolving a randopolis:// or archipelago:// room link, by resolving a patch file's metadata,
     or by using a component name arg while running the launcher, e.g. `Randopolis.exe "Text Client"`
 
     Expected to be appended to LauncherComponents.component list to be used.
@@ -396,29 +421,39 @@ def open_patch():
             launch_exe([*exe, file], component.cli)
 
 
+def _find_executable(selector: str) -> Component | None:
+    name = selector.casefold().removesuffix(".exe").removesuffix(".py")
+    if not name:
+        return None
+
+    # An APWorld can supply its own script or program. Exact names take priority
+    # over compatibility aliases, and the registry can change after startup.
+    for c in components:
+        if name in ((c.script_name or "").casefold(), (c.frozen_name or "").casefold()):
+            return c
+
+    short_name = "launcher" if name == "randopolislauncher" else name.removeprefix("archipelago")
+    for c in components:
+        if not c.script_name or not c.frozen_name:
+            continue
+        windows_name = WINDOWS_EXECUTABLE_NAMES.get(c.frozen_name)
+        if ((windows_name and windows_name.casefold() == name)
+                or c.script_name.casefold() == short_name
+                or c.frozen_name.casefold() == f"archipelago{short_name}"):
+            return c
+    return next((c for c in components if c.display_name.casefold() == name), None)
+
+
 def get_exe(component: str | Component) -> Sequence[str] | None:
     if isinstance(component, str):
-        name = component
-        component = None
-        if name.startswith("Archipelago"):
-            name = name[11:]
-        if name.endswith(".exe"):
-            name = name[:-4]
-        if name.endswith(".py"):
-            name = name[:-3]
-        if name == "RandopolisLauncher":
-            name = "Launcher"
-        if not name:
+        matched = _find_executable(component)
+        if matched is None:
             return None
-        for c in components:
-            if c.script_name == name or c.frozen_name in (name, f"Archipelago{name}"):
-                component = c
-                break
-        if not component:
-            return None
+        component = matched
     if is_frozen():
         suffix = ".exe" if is_windows else ""
-        return [local_path(f"{component.frozen_name}{suffix}")] if component.frozen_name else None
+        frozen_name = frozen_name_for_platform(component)
+        return [local_path(f"{frozen_name}{suffix}")] if frozen_name else None
     else:
         return [sys.executable, local_path(f"{component.script_name}.py")] if component.script_name else None
 

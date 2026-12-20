@@ -105,9 +105,8 @@ try {
             $name = [IO.Path]::GetFileName($path)
             $ext = [IO.Path]::GetExtension($name).ToLowerInvariant()
             $parts = $path.Split('/')
-            if (($parts.Count -eq 1) -and $files.Contains($path) -and
-                $name -in @('RandopolisLauncher.exe', 'ArchipelagoLauncher.exe', 'ArchipelagoLauncherDebug.exe')) {
-                throw "Portable archive still contains a retired root launcher: $name"
+            if ($files.Contains($path) -and ($name -like 'Archipelago*.exe' -or $path -eq 'RandopolisLauncher.exe')) {
+                throw "Portable archive still contains a retired executable: $path"
             }
             if ($parts[0] -in @('output', 'uploads') -or $parts -contains 'custom_worlds' -or
                 $parts -contains 'logs' -or $parts -contains '.archipelago' -or
@@ -134,22 +133,26 @@ try {
     finally { $zip.Dispose() }
 
     [IO.Compression.ZipFile]::ExtractToDirectory($archivePath, $payload)
-    foreach ($required in @(
-        'Randopolis.exe', 'RandopolisLauncherDebug.exe',
-        'ArchipelagoServer.exe', 'ArchipelagoGenerate.exe',
-        'ArchipelagoOptionsCreator.exe', 'ArchipelagoTextClient.exe', 'lib/library.zip',
-        'LICENSE', 'frozen_application_license.txt', 'manifest.json', 'python3.dll', 'data/settings_kivy.json',
+    $binaries = @(
+        'Randopolis.exe', 'RandopolisLauncherDebug.exe', 'python3.dll',
+        'RandopolisServer.exe', 'RandopolisGenerate.exe', 'RandopolisOptionsCreator.exe',
+        'RandopolisLttPAdjuster.exe', 'RandopolisOoTAdjuster.exe',
+        'RandopolisAdventureClient.exe', 'RandopolisAHITClient.exe', 'RandopolisBizHawkClient.exe',
+        'RandopolisChecksFinderClient.exe', 'RandopolisMMBN3Client.exe', 'RandopolisOoTClient.exe',
+        'RandopolisSNIClient.exe', 'RandopolisTextClient.exe', 'RandopolisUndertaleClient.exe',
+        'RandopolisZelda1Client.exe', 'RandopolisZillionClient.exe'
+    )
+    foreach ($required in $binaries + @(
+        'lib/library.zip', 'LICENSE', 'frozen_application_license.txt', 'manifest.json', 'data/settings_kivy.json',
         'data/randopolis/mark.ico', 'data/randopolis/mark.png', 'data/randopolis/welcome.jpg'
     )) {
         $requiredPath = Join-Path $payload $required
         if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf) -or (Get-Item -LiteralPath $requiredPath).Length -eq 0) {
-            throw "Portable archive is missing a required root-level payload file: $required"
+            throw "Portable archive is missing a required payload file: $required"
         }
-    }
-    if (-not (Test-X64Pe (Join-Path $payload 'Randopolis.exe')) -or
-        -not (Test-X64Pe (Join-Path $payload 'RandopolisLauncherDebug.exe')) -or
-        -not (Test-X64Pe (Join-Path $payload 'python3.dll'))) {
-        throw 'Randopolis.exe, RandopolisLauncherDebug.exe, and python3.dll must be valid x64 Windows binaries.'
+        if ($required -in $binaries -and -not (Test-X64Pe $requiredPath)) {
+            throw "$required must be a valid x64 Windows binary."
+        }
     }
     try { $manifest = Get-Content -LiteralPath (Join-Path $payload 'manifest.json') -Raw | ConvertFrom-Json }
     catch { throw "Portable archive has an invalid manifest.json: $($_.Exception.Message)" }

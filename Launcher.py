@@ -23,25 +23,43 @@ if TYPE_CHECKING:
     from worlds.LauncherComponents import Component
 
 
-def _is_archipelago_uri(uri: str) -> bool:
-    """Return whether `uri` is a syntactically usable Archipelago room link."""
+_ROOM_URI_SCHEMES = ("archipelago", "randopolis")
+
+
+def _has_room_scheme(uri: str) -> bool:
+    """Recognize a room link even when its address is malformed."""
+    scheme, separator, _ = uri.partition(":")
+    return bool(separator) and scheme.casefold() in _ROOM_URI_SCHEMES
+
+
+def _is_room_uri(uri: str) -> bool:
+    """Return whether `uri` is a syntactically usable room link."""
     if re.search(r'[\s\x00-\x1f\x7f"\\]|%(?![0-9a-fA-F]{2})', uri):
         return False
     try:
         url = urllib.parse.urlsplit(uri)
         # Reading .port validates numeric syntax and the allowed port range.
-        return bool(url.scheme == "archipelago" and url.hostname and not url.netloc.endswith(":") and url.port != 0)
+        return bool(url.scheme.casefold() in _ROOM_URI_SCHEMES and url.hostname
+                    and not url.netloc.endswith(":") and url.port != 0)
     except ValueError:
         return False
+
+
+def _normalize_room_uri(uri: str) -> str:
+    """Map Randopolis links to the native scheme without touching their payload."""
+    scheme, separator, remainder = uri.partition("://")
+    if separator and scheme.casefold() == "randopolis":
+        return f"archipelago://{remainder}"
+    return uri
 
 
 def _parse_open_uri_argument(argv: Sequence[str]) -> str | None:
     """Keep protocol activation separate from component arguments and patch paths."""
     if not argv or argv[0].partition("=")[0].casefold() != "--open-uri":
         return None
-    if len(argv) != 2 or argv[0].casefold() != "--open-uri" or not _is_archipelago_uri(argv[1]):
-        raise ValueError("Le lanceur attend un seul lien archipelago:// valide.")
-    return argv[1]
+    if len(argv) != 2 or argv[0].casefold() != "--open-uri" or not _is_room_uri(argv[1]):
+        raise ValueError("Le lanceur attend un seul lien archipelago:// ou randopolis:// valide.")
+    return _normalize_room_uri(argv[1])
 
 
 def _set_launcher_working_directory() -> None:
@@ -153,7 +171,10 @@ def main(args: argparse.Namespace | dict | None = None):
 
     path = args.get("Patch|Game|Component|url", None)
     if path is not None:
-        if path.casefold().startswith("archipelago://"):
+        if _has_room_scheme(path):
+            if not _is_room_uri(path):
+                raise ValueError("Le lanceur attend un lien archipelago:// ou randopolis:// valide.")
+            path = _normalize_room_uri(path)
             args["args"] = (path, *args["args"])
             components, text_client_component = handle_uri(path)
             if not components and not args.get("open_uri"):
@@ -192,7 +213,7 @@ if __name__ == "__main__":
             description="Randopolis",
             usage="%(prog)s [--update_settings] [Patch|Game|Component|url] [-- component args here]\n"
                   "       %(prog)s --open-uri URI",
-            epilog="--open-uri URI opens an Archipelago room link in the client chooser."
+            epilog="--open-uri URI opens a randopolis:// or archipelago:// link in the client chooser."
         )
         run_group = parser.add_argument_group("Run")
         run_group.add_argument("--update_settings", action="store_true",
@@ -202,6 +223,9 @@ if __name__ == "__main__":
         run_group.add_argument("args", nargs="*",
                                help="Arguments to pass to component.")
         launch_args = vars(parser.parse_args())
+        positional_uri = launch_args.get("Patch|Game|Component|url")
+        if _has_room_scheme(positional_uri or "") and not _is_room_uri(positional_uri):
+            parser.error("Le lien de partie doit être une adresse archipelago:// ou randopolis:// valide.")
 
     # Spawned APWorld clients may call parse_args() themselves. Route names,
     # patch paths and room links through the callback, not the inherited argv.

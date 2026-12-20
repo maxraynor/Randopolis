@@ -10,6 +10,7 @@ on:
       - 'setup.py'
       - 'requirements.txt'
       - '*.iss'
+      - 'worlds/LauncherComponents.py'
       - 'worlds/*/archipelago.json'
   pull_request:
     paths:
@@ -17,6 +18,7 @@ on:
       - 'setup.py'
       - 'requirements.txt'
       - '*.iss'
+      - 'worlds/LauncherComponents.py'
       - 'worlds/*/archipelago.json'
   workflow_dispatch:
 
@@ -87,8 +89,8 @@ jobs:
           subject-path: |
             build/exe.*/Randopolis.exe
             build/exe.*/RandopolisLauncherDebug.exe
-            build/exe.*/ArchipelagoGenerate.exe
-            build/exe.*/ArchipelagoServer.exe
+            build/exe.*/RandopolisGenerate.exe
+            build/exe.*/RandopolisServer.exe
             dist/${{ env.ZIP_NAME }}
             setups/${{ env.SETUP_NAME }}
       - name: Check build loads expected worlds
@@ -108,7 +110,7 @@ jobs:
         run: |
           cd build/exe*
           cp Players/Templates/VVVVVV.yaml Players/
-          timeout 30 ./ArchipelagoGenerate
+          timeout 30 ./RandopolisGenerate
       - name: Store 7z
         uses: actions/upload-artifact@v7.0.0
         with:
