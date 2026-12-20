@@ -58,7 +58,7 @@ _TITLES = {
 }
 
 _DESCRIPTIONS = {
-    "Host": "Démarrer un serveur local à partir d'une seed déjà générée.",
+    "Host": "Héberger une seed en local ou en ligne.",
     "Generate": "Générer une seed multimonde à partir du dossier des joueurs.",
     "Options Creator": "Créer un fichier YAML pour choisir les options de son jeu.",
     "Install APWorld": "Sélectionner un ou plusieurs fichiers .apworld pour ajouter des jeux et des clients.",

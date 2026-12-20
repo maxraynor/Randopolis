@@ -42,7 +42,7 @@ def test_builtin_labels_and_unknown_custom_components():
     custom = make_component("Custom Client 7", description="Description fournie par le monde.")
 
     assert title(host) == "Héberger une partie"
-    assert description(host) == "Démarrer un serveur local à partir d'une seed déjà générée."
+    assert description(host) == "Héberger une seed en local ou en ligne."
     assert title(oot) == "Client Ocarina of Time"
     assert card_text(oot) == ("Ocarina of Time", "Client de jeu")
     assert card_text(make_component("OoT Adjuster")) == ("Ocarina of Time", "Ajusteur")
@@ -52,6 +52,7 @@ def test_builtin_labels_and_unknown_custom_components():
     options = make_component("Options Creator", ComponentType.TOOL)
     assert filter_components([host, options], "all", "yaml", []) == [options]
     assert filter_components([host, options], "all", "heberger", []) == [host]
+    assert filter_components([host, options], "all", "en ligne", []) == [host]
 
 
 def test_filter_combines_category_search_favorites_and_hidden_exclusion():

@@ -34,7 +34,7 @@ class Component:
     """
     A Component represents a process launchable by Archipelago Launcher, either by a User action in the GUI,
     by resolving an archipelago://user:pass@host:port link from the WebHost, by resolving a patch file's metadata,
-    or by using a component name arg while running the Launcher in CLI i.e. `ArchipelagoLauncher.exe "Text Client"`
+    or by using a component name arg while running the launcher, e.g. `Randopolis.exe "Text Client"`
 
     Expected to be appended to LauncherComponents.component list to be used.
     """
@@ -310,12 +310,14 @@ def _load_apworld(package: _PreparedAPWorld) -> APWorldInstallResult:
                                 package.path, source.resolved_path)
 
 
-def iter_install_apworlds(paths: Iterable[str]) -> Iterator[APWorldInstallResult]:
+def iter_install_apworlds(
+    paths: Iterable[str], *, on_progress: Callable[[int, str], None] | None = None,
+) -> Iterator[APWorldInstallResult]:
     """Register every new archive before importing any of them.
 
     A module can then import another selected module, even with a dynamic
     import or in reverse selection order. Python imports each module once.
-    Kivy advances this iterator on its main thread for component registration.
+    Report the current file before loading it, even when an import takes a while.
     """
     seen_modules: set[str] = set()
     seen_games: set[str] = set()
@@ -325,8 +327,14 @@ def iter_install_apworlds(paths: Iterable[str]) -> Iterator[APWorldInstallResult
             pending.append(_prepare_apworld(str(path), seen_modules, seen_games))
         except Exception as error:
             pending.append(APWorldInstallResult(str(path), "failed", str(error)))
-    for package in pending:
-        yield _load_apworld(package) if isinstance(package, _PreparedAPWorld) else package
+    for index, package in enumerate(pending, 1):
+        if on_progress:
+            on_progress(index, os.path.basename(package.path))
+        if isinstance(package, _PreparedAPWorld):
+            logging.info("Loading APWorld %d/%d: %s", index, len(pending), package.source.name)
+            yield _load_apworld(package)
+        else:
+            yield package
 
 
 def install_apworlds(paths: Iterable[str]) -> tuple[APWorldInstallResult, ...]:
@@ -398,6 +406,8 @@ def get_exe(component: str | Component) -> Sequence[str] | None:
             name = name[:-4]
         if name.endswith(".py"):
             name = name[:-3]
+        if name == "RandopolisLauncher":
+            name = "Launcher"
         if not name:
             return None
         for c in components:

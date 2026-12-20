@@ -6,6 +6,7 @@ import logging
 import os
 import threading
 import traceback
+import webbrowser
 from collections.abc import Callable, Sequence
 from functools import partial
 from typing import TYPE_CHECKING, ClassVar
@@ -191,12 +192,20 @@ class ComponentTile(KioskButton):
         "Zelda 1 Client": ("shield-outline", "#80e0bd"),
     }
 
-    def __init__(self, component: Component, compact: bool = False, **kwargs):
+    @staticmethod
+    def _content(component: Component):
         from worlds.LauncherComponents import icon_paths
 
-        name = component.display_name
-        glyph, accent = self._icons.get(name, self._kinds.get(component.type, self._kinds["MISC"]))
         picture = icon_paths.get(component.icon, "") if component.icon != "icon" else ""
+        return component.display_name, component.type, component.description, picture
+
+    def is_current(self) -> bool:
+        return self._original_content == self._content(self.component)
+
+    def __init__(self, component: Component, compact: bool = False, **kwargs):
+        self._original_content = self._content(component)
+        name, kind, _, picture = self._original_content
+        glyph, accent = self._icons.get(name, self._kinds.get(kind, self._kinds["MISC"]))
         caption, subtitle = card_text(component)
         if compact:
             subtitle = _SHORT_DESCRIPTIONS.get(name, subtitle)
@@ -205,6 +214,12 @@ class ComponentTile(KioskButton):
         super().__init__(component=component, caption=caption, subtitle=subtitle,
                          picture=picture or "", glyph=glyph, accent=get_color_from_hex(accent),
                          compact=compact, hint=hint, **kwargs)
+
+    def set_compact(self, compact: bool):
+        if self.compact != compact:
+            self.compact = compact
+            subtitle = card_text(self.component)[1]
+            self.subtitle = _SHORT_DESCRIPTIONS.get(self.component.display_name, subtitle) if compact else subtitle
 
     @staticmethod
     def is_double_click(previous, touch):
@@ -288,6 +303,7 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
         self._rebuild_catalog = Clock.create_trigger(self._show_results)
         self._dropped_worlds: list[str] = []
         self._collect_drops = Clock.create_trigger(self._install_drops, .12)
+        self._installing_worlds = False
         self._stopped = False
 
     def build(self):
@@ -366,16 +382,21 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
 
     def refresh_components(self):
         """Re-read the live registry; APWorlds can register components after startup."""
-        if not self.ready or self._stopped:
+        if not self.ready or self._stopped or self._installing_worlds:
             return
         from worlds import AutoWorldRegister, failed_world_loads
+        from worlds.LauncherComponents import components
 
         self.world_count = len(AutoWorldRegister.world_types)
         self.failure_count = len(failed_world_loads)
         self._leave()
         self._set_focus(None)
-        self._cards.clear()
-        self._show_home_favorites()
+        self.root.ids.results.clear_widgets()
+        self.root.ids.home_favorites.clear_widgets()
+        # APWorlds can add, remove or change components and icon registrations.
+        self._cards = {c: tile for c in components if (tile := self._cards.get(c)) and tile.is_current()}
+        if self.page == "home":
+            self._show_home_favorites()
         if "creator" in self.tools:
             self.tools["creator"].refresh_games()
         if self.page in ("library", "favorites"):
@@ -384,10 +405,25 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
     def _show_home_favorites(self):
         from worlds.LauncherComponents import components
 
-        grid = self.root.ids.home_favorites
-        grid.clear_widgets()
-        for component in filter_components(components, "favorites", "", self.favorites):
-            grid.add_widget(ComponentTile(component, compact=True))
+        matches = filter_components(components, "favorites", "", self.favorites)
+        self._sync_tiles(self.root.ids.home_favorites, matches, compact=True)
+
+    def _sync_tiles(self, grid, matches: Sequence[Component], *, compact: bool = False):
+        """Share each tile and its loaded icon between the two mutually exclusive screens."""
+        wanted = set(matches)
+        for tile in grid.children[:]:
+            if tile.component not in wanted:
+                grid.remove_widget(tile)
+        # All filters share the same sort order. Kivy stores children in reverse.
+        for index, component in enumerate(reversed(matches)):
+            if component not in self._cards:
+                self._cards[component] = ComponentTile(component, compact=compact)
+            tile = self._cards[component]
+            if tile.parent != grid:
+                if tile.parent is not None:
+                    tile.parent.remove_widget(tile)
+                tile.set_compact(compact)
+                grid.add_widget(tile, index=index)
 
     @property
     def search_box(self):
@@ -430,6 +466,8 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
             self._rebuild_catalog()
 
     def on_page(self, instance, page):
+        if page == "home":
+            self._show_home_favorites()
         pages = self.root.ids.pages
         pages.current = "library" if page == "favorites" else page
         pages.transition.stop()
@@ -462,8 +500,8 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
             if self.page != "home":
                 self._rebuild_catalog()
 
-    def _show_results(self, dt):
-        if self.page not in ("library", "favorites") or self._stopped:
+    def _show_results(self, dt, *, reset_scroll=True):
+        if self.page not in ("library", "favorites") or self._stopped or self._installing_worlds:
             return
         from worlds.LauncherComponents import components
 
@@ -472,12 +510,9 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
         results = filter_components(components, category, ids.search.text, self.favorites)
         self._leave()
         self.match_count = len(results)
-        ids.results.clear_widgets()
-        for component in results:
-            if component not in self._cards:
-                self._cards[component] = ComponentTile(component)
-            ids.results.add_widget(self._cards[component])
-        ids.library_scroll.scroll_y = 1
+        self._sync_tiles(ids.results, results)
+        if reset_scroll:
+            ids.library_scroll.scroll_y = 1
         self._set_focus(None)
 
     def submit_search(self):
@@ -497,9 +532,9 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
             self.favorites.append(name)
         if self.page == "home":
             self.clear_focus()
-        self._show_home_favorites()
-        if self.page == "favorites":
-            self._rebuild_catalog()
+            self._show_home_favorites()
+        elif self.page == "favorites":
+            self._show_results(0, reset_scroll=False)
 
     def _accept_click(self, button: KioskButton, double: bool) -> bool:
         """Select on first click without scrolling the button away from the pointer."""
@@ -542,6 +577,12 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
                 self._install_worlds(args or choose_apworlds())
                 return
             if not args and not standalone and not component.func:
+                if component.script_name == "MultiServer" and component.display_name == "Host":
+                    dialog = self.dialog("Héberger une partie", "Démarrez un serveur sur cet ordinateur "
+                                         "ou ouvrez randopolis.fr pour y envoyer votre seed.")
+                    dialog.add_action("En local", "laptop", partial(self.open_component, component, standalone=True))
+                    dialog.add_action("Sur Randopolis", "open-in-new", self._open_uploads)
+                    return
                 if component.script_name == "OptionsCreator":
                     self.open_tool("creator")
                     return
@@ -565,6 +606,16 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
         except Exception as exc:
             logging.exception("Could not start %s", component.display_name)
             self.dialog("Ouverture impossible", str(exc))
+
+    def _open_uploads(self):
+        url = "https://randopolis.fr/uploads"
+        try:
+            if webbrowser.open(url):
+                return
+        except (OSError, webbrowser.Error):
+            logging.exception("Could not open Randopolis in the browser")
+        dialog = self.dialog("Navigateur indisponible", f"Ouvrez cette adresse dans votre navigateur :\n{url}")
+        dialog.add_action("Copier le lien", "content-copy", partial(Clipboard.copy, url))
 
     def _drop_file(self, window, filename, *position):
         if not self.ready or self._dialogs:
@@ -592,33 +643,41 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
     def _install_worlds(self, paths: Sequence[str]):
         from worlds.LauncherComponents import iter_install_apworlds
 
-        if not paths:
+        if not paths or self._dialogs or self._installing_worlds or self._stopped:
             return
         dialog = self.present(KioskDialog(heading="Installation des APWorlds", busy=True,
                                           body="Vérification des fichiers…"))
-        batch = iter_install_apworlds(paths)
-        results = []
+        self._installing_worlds = True
 
-        def advance(dt):
-            # Components register on the UI thread. Let Kivy draw between imports.
+        def display_progress(index, name, dt):
+            if not self._stopped and self._dialogs is dialog and dialog.busy:
+                dialog.body = f"{index} / {len(paths)}    {name}"
+
+        def progress(index: int, name: str):
+            Clock.schedule_once(partial(display_progress, index, name))
+
+        def install():
+            # As at startup, use a single importer outside Kivy's event loop.
+            # Do not publish a partially registered catalog to the UI.
+            try:
+                results = list(iter_install_apworlds(paths, on_progress=progress))
+            except (Exception, SystemExit) as exc:
+                logging.exception("Could not finish installing APWorlds")
+                Clock.schedule_once(partial(finish, [], str(exc)))
+            else:
+                Clock.schedule_once(partial(finish, results, None))
+
+        def finish(results, error, dt):
+            self._installing_worlds = False
             if self._stopped:
                 return
-            try:
-                result = next(batch, None)
-            except Exception as exc:
-                logging.exception("Could not finish installing APWorlds")
-                dialog.busy = False
-                dialog.heading = "Installation interrompue"
-                dialog.body = str(exc)
+            if error is not None or any(result.status in ("installed", "failed") for result in results):
                 self.refresh_components()
-                return
-            if result is not None:
-                results.append(result)
-                dialog.body = f"{len(results)} / {len(paths)}    {os.path.basename(result.path)}"
-                Clock.schedule_once(advance)
-                return
-            self.refresh_components()
             dialog.busy = False
+            if error is not None:
+                dialog.heading = "Installation interrompue"
+                dialog.body = error
+                return
             if len(results) == 1 and results[0].status == "installed":
                 dialog.dismiss(animation=False)
                 self.notify(results[0].message)
@@ -636,7 +695,10 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
                 dialog.add_action("Copier le bilan complet", "content-copy", partial(self.copy_error, report))
             dialog.add_action("Fermer", "close")
 
-        Clock.schedule_once(advance)
+        try:
+            threading.Thread(target=install, name="APWorldInstall", daemon=False).start()
+        except RuntimeError as exc:
+            finish([], str(exc), 0)
 
     def open_folder(self, kind):
         from settings import get_settings

@@ -83,8 +83,14 @@ def test_install_batch_loads_selected_import_dependencies_first(isolated_world_r
         "    token = DEPENDENCY_TOKEN\n",
     )
 
-    results = LauncherComponents.install_apworlds((str(dependent), str(dependency)))
+    progress = []
 
+    def observe(index, filename):
+        progress.append((index, filename, "worlds.unit_test_dependency" in sys.modules))
+
+    results = list(LauncherComponents.iter_install_apworlds((str(dependent), str(dependency)), on_progress=observe))
+
+    assert progress == [(1, dependent.name, False), (2, dependency.name, True)]
     assert {Path(result.path).name: result.status for result in results} == {
         dependent.name: "installed", dependency.name: "installed",
     }

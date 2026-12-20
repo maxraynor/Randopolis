@@ -107,7 +107,7 @@ def test_frozen_launcher_routing(monkeypatch):
     monkeypatch.setattr(LauncherComponents, "is_frozen", lambda: True)
     monkeypatch.setattr(LauncherComponents, "local_path", lambda name: name)
     expected = "Randopolis.exe" if LauncherComponents.is_windows else "ArchipelagoLauncher"
-    for name in ("Launcher", "ArchipelagoLauncher.exe", expected):
+    for name in ("Launcher", "ArchipelagoLauncher.exe", "RandopolisLauncher.exe", expected):
         assert LauncherComponents.get_exe(name) == [expected]
 
     # Custom clients with only a Python callback reopen the launcher for a patch.
