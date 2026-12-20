@@ -1,0 +1,220 @@
+#:kivy 2.3.0
+#:import rgb kivy.utils.get_color_from_hex
+
+<SuggestionRow>:
+    variant: "row"
+    glyph: "plus"
+    padding: dp(9), 0
+
+<CollectionEntryRow>:
+    padding: dp(9), dp(3)
+    spacing: dp(3)
+    canvas.before:
+        Color:
+            rgba: rgb("#302047")
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(9)]
+    RPText:
+        text: root.caption
+        text_size: self.size
+        font_size: sp(13 if app.compact else 15)
+        shorten: True
+        shorten_from: "right"
+    KioskAction:
+        visible: root.kind == "list"
+        glyph: "arrow-up"
+        variant: "link"
+        padding: dp(4), 0
+        pos_hint: {"center_y": .5}
+        on_release: root.dialog.change(root.index, -1)
+    KioskAction:
+        visible: root.kind == "list"
+        glyph: "arrow-down"
+        variant: "link"
+        padding: dp(4), 0
+        pos_hint: {"center_y": .5}
+        on_release: root.dialog.change(root.index, 1)
+    KioskAction:
+        visible: root.kind == "counter"
+        glyph: "minus"
+        variant: "link"
+        padding: dp(4), 0
+        pos_hint: {"center_y": .5}
+        on_release: root.dialog.adjust(root.index, -1)
+    KioskInput:
+        id: number
+        size_hint: None, None
+        width: dp(48 if app.small else 68) if root.kind == "counter" else 0
+        height: dp(36)
+        pos_hint: {"center_y": .5}
+        disabled: root.kind != "counter"
+        opacity: 0 if self.disabled else 1
+        text: root.amount
+        halign: "center"
+        foreground_color: gold
+        background_color: rgb("#1b102d")
+        on_text: root.set_amount(self.text)
+    KioskAction:
+        visible: root.kind == "counter"
+        glyph: "plus"
+        variant: "link"
+        padding: dp(4), 0
+        pos_hint: {"center_y": .5}
+        on_release: root.dialog.adjust(root.index, 1)
+    KioskAction:
+        glyph: "close"
+        padding: dp(4), 0
+        pos_hint: {"center_y": .5}
+        on_release: root.dialog.change(root.index)
+
+<CollectionDialog>:
+    size_hint: None, None
+    size: min(app.root.width - dp(34), dp(1060 if self.has_keys else 670)), min(app.root.height - dp(34), dp(690))
+    background: ""
+    background_color: clear
+    overlay_color: .035, .015, .09, .78
+    BoxLayout:
+        orientation: "vertical"
+        padding: dp(16 if app.small else 23)
+        spacing: dp(12)
+        canvas.before:
+            Color:
+                rgba: rgb("#201435")
+            RoundedRectangle:
+                pos: self.pos
+                size: self.size
+                radius: [dp(17)]
+            Color:
+                rgba: rgb("#906da6")
+            Line:
+                rounded_rectangle: self.x, self.y, self.width, self.height, dp(17)
+        BoxLayout:
+            height: dp(40)
+            size_hint_y: None
+            RPText:
+                text: root.heading
+                font_name: "LexendMedium"
+                font_size: "21sp"
+                text_size: self.size
+                color: gold
+                shorten: True
+                shorten_from: "right"
+            KioskAction:
+                glyph: "close"
+                on_release: root.dismiss()
+        BoxLayout:
+            size_hint_y: None
+            height: dp(48)
+            spacing: dp(9)
+            KioskField:
+                active: search_input.focus
+                RPGlyph:
+                    text: app.icons["magnify" if root.has_keys else "pencil-outline"]
+                    color: muted
+                CollectionSearchInput:
+                    id: search_input
+                    dialog: root
+                    hint_text: "Rechercher une valeur…" if root.has_keys else "Saisir une valeur…"
+                    on_text: root._filter()
+                    on_text_validate: root.submit()
+                KioskAction:
+                    glyph: "close"
+                    visible: bool(search_input.text)
+                    pos_hint: {"center_y": .5}
+                    on_release: search_input.text = ""
+            KioskAction:
+                caption: "Ajouter"
+                glyph: "plus"
+                variant: "secondary"
+                on_release: root.submit()
+        BoxLayout:
+            spacing: dp(15 if root.has_keys else 0)
+            BoxLayout:
+                orientation: "vertical"
+                size_hint_x: .82 if root.has_keys else None
+                width: 0
+                opacity: 1 if root.has_keys else 0
+                disabled: not root.has_keys
+                RPText:
+                    text: "Suggestions" if suggestions.data else "Aucun résultat"
+                    size_hint_y: None
+                    height: dp(39)
+                    text_size: self.size
+                    color: muted
+                RecycleView:
+                    id: suggestions
+                    viewclass: "SuggestionRow"
+                    scroll_type: ["bars", "content"]
+                    bar_width: dp(5)
+                    bar_color: rgb("#b190db")
+                    bar_inactive_color: rgb("#71559499")
+                    always_overscroll: False
+                    RecycleBoxLayout:
+                        default_size: None, dp(46)
+                        default_size_hint: 1, None
+                        size_hint_y: None
+                        height: self.minimum_height
+                        orientation: "vertical"
+                        padding: dp(1), dp(1), dp(8), dp(1)
+                        spacing: dp(4)
+            BoxLayout:
+                orientation: "vertical"
+                RPText:
+                    text: "Sélection  ·  " + str(len(entries.data))
+                    size_hint_y: None
+                    height: dp(39)
+                    font_name: "LexendMedium"
+                    text_size: self.size
+                    color: gold
+                FloatLayout:
+                    RecycleView:
+                        id: entries
+                        pos_hint: {"x": 0, "y": 0}
+                        viewclass: "CollectionEntryRow"
+                        scroll_type: ["bars", "content"]
+                        bar_width: dp(5)
+                        bar_color: rgb("#b190db")
+                        bar_inactive_color: rgb("#71559499")
+                        always_overscroll: False
+                        RecycleBoxLayout:
+                            default_size: None, dp(46)
+                            default_size_hint: 1, None
+                            size_hint_y: None
+                            height: self.minimum_height
+                            orientation: "vertical"
+                            spacing: dp(4)
+                            padding: dp(1), dp(1), dp(8), dp(1)
+                    RPText:
+                        text: "Aucune valeur sélectionnée" if not entries.data else ""
+                        pos_hint: {"center_x": .5, "center_y": .5}
+                        color: muted
+                        text_size: self.size
+                        halign: "center"
+        RPText:
+            size_hint_y: None
+            height: self.texture_size[1] if self.text else 0
+            text: root.error
+            color: pink
+            text_size: self.width, None
+            font_size: "14sp"
+        BoxLayout:
+            size_hint_y: None
+            height: dp(48)
+            spacing: dp(10)
+            RPText:
+                text: "Quantités" if root.kind == "counter" else "Liste ordonnée" if root.kind == "list" else "Sans doublons"
+                text_size: self.size
+                color: muted
+                font_size: "13sp"
+            KioskAction:
+                caption: "Annuler"
+                glyph: "close"
+                variant: "secondary"
+                on_release: root.dismiss()
+            KioskAction:
+                caption: "Valider"
+                glyph: "check"
+                variant: "primary"
+                on_release: root.confirm()

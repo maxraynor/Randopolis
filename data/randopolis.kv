@@ -1,0 +1,77 @@
+#:kivy 2.3.0
+#:import rp_rgb kivy.utils.get_color_from_hex
+#:import Window kivy.core.window.Window
+#:set rp_ivory rp_rgb("#f6f1ff")
+#:set rp_muted rp_rgb("#c0b4d7")
+#:set rp_gold rp_rgb("#ffd678")
+#:set rp_line rp_rgb("#493660")
+#:set rp_clear (0, 0, 0, 0)
+
+<RPText@Label>:
+    font_name: "Lexend"
+    font_size: "15sp"
+    color: rp_ivory
+    halign: "left"
+    valign: "middle"
+
+<RPGlyph@Label>:
+    font_name: "Icons"
+    font_size: "22sp"
+    color: rp_gold
+    size_hint_x: None
+    width: self.font_size + dp(2)
+
+<KioskButton>:
+    hot: self.hovered or self.key_focus or self.state == "down"
+    canvas.after:
+        Color:
+            rgba: rp_gold if self.key_focus else rp_clear
+        Line:
+            width: dp(1.2)
+            rounded_rectangle: self.x + dp(2), self.y + dp(2), self.width - dp(4), self.height - dp(4), dp(9)
+
+<WindowButton>:
+    hovered: not self.disabled and self.x <= Window.mouse_pos[0] <= self.right and self.y <= Window.mouse_pos[1] <= self.top
+    size_hint_y: None
+    height: dp(37 if Window.width < dp(930) else 40)
+    pos_hint: {"center_y": .5}
+    canvas.before:
+        Color:
+            rgba: rp_rgb("#ad325c") if self.hot and self.glyph == "window-close" else rp_rgb("#41295c") if self.hot else rp_clear
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(8)]
+    RPGlyph:
+        size_hint_x: 1
+        text: app.icons.get(root.glyph, "")
+        color: rp_ivory if root.hot and root.glyph == "window-close" else rp_gold if root.hot else rp_muted
+        font_size: sp(20 if root.glyph == "window-close" else 16)
+
+<RPWindowControls@BoxLayout>:
+    disabled: not app.window_controls
+    opacity: 1 if app.window_controls else 0
+    size_hint: None, None
+    width: dp(111 if Window.width < dp(930) else 129) if app.window_controls else 0
+    spacing: dp(2)
+    canvas.before:
+        Color:
+            rgba: rp_line
+        Rectangle:
+            pos: self.x - dp(5), self.center_y - dp(12)
+            size: dp(1), dp(24)
+    WindowButton:
+        id: window_minimize
+        glyph: "window-minimize"
+        hint: "Réduire"
+        on_release: Window.minimize()
+    WindowButton:
+        id: window_maximize
+        glyph: "window-restore" if app.maximized or Window.fullscreen else "window-maximize"
+        hint: "Restaurer" if app.maximized or Window.fullscreen else "Agrandir"
+        on_release: app.toggle_maximize()
+    WindowButton:
+        id: window_close
+        glyph: "window-close"
+        hint: "Fermer Randopolis"
+        on_release: app.request_close()

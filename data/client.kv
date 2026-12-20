@@ -1,19 +1,21 @@
+#:import client_rgb kivy.utils.get_color_from_hex
+
 <TextColors>:
     # Hex-format RGB colors used in clients. Resets after an update/install.
     # To avoid, you can copy the TextColors section into a new "user.kv" next to this file
     # and it will read from there instead.
     black: "000000"
-    red: "EE0000"
-    green: "00FF7F"  # typically a location
-    yellow: "FAFAD2"  # typically other slots/players
-    blue: "6495ED"  # typically extra info (such as entrance)
-    magenta: "EE00EE"  # typically your slot/player
-    cyan: "00EEEE"  # typically regular item
-    slateblue: "6D8BE8"  # typically useful item
-    plum: "AF99EF"  # typically progression item
-    salmon: "FA8072"  # typically trap item
+    red: "FF8297"
+    green: "77E3BF"  # typically a location
+    yellow: "FFD678"  # typically other slots/players
+    blue: "94B9FF"  # typically extra info (such as entrance)
+    magenta: "FF9DD7"  # typically your slot/player
+    cyan: "87E5F5"  # typically regular item
+    slateblue: "97ADFF"  # typically useful item
+    plum: "D7ABFF"  # typically progression item
+    salmon: "FF968C"  # typically trap item
     white: "FFFFFF"  # not used, if you want to change the generic text color change color in Label
-    orange: "FF7700"  # Used for command echo
+    orange: "FFB777"  # Used for command echo
     # KivyMD theming parameters
     theme_style: "Dark" # Light/Dark
     primary_palette: "Lightsteelblue" # Many options
@@ -26,18 +28,29 @@
     ripple_duration_in_fast: 0.2
 <MDNavigationItemBase>:
     on_release: app.screens.switch_screens(self)
-
+    canvas.before:
+        Color:
+            rgba: client_rgb("#372252") if self.active else (0, 0, 0, 0)
+        Rectangle:
+            size: self.size
+        Color:
+            rgba: client_rgb("#ffd678") if self.active else (0, 0, 0, 0)
+        Rectangle:
+            pos: dp(10), 0
+            size: max(0, self.width - dp(20)), dp(3)
     MDNavigationItemLabel:
-        text: root.text
+        text: {"All": "Tout", "Archipelago": "Journal", "Hints": "Indices", "Controls": "Touches", "Starcraft 2 Launcher": "Missions"}.get(root.text, root.text)
+        theme_font_name: "Custom"
+        font_name: "LexendMedium"
+        theme_font_size: "Custom"
+        font_size: "14sp"
+        text_size: max(0, root.width - dp(12)), None
+        halign: "center"
+        shorten: True
+        shorten_from: "right"
         theme_text_color: "Custom"
-        text_color_active: self.theme_cls.primaryColor
-        text_color_normal: 1, 1, 1, 1
-        # indicator is on icon only for some reason
-        canvas.before:
-            Color:
-                rgba: self.theme_cls.secondaryContainerColor if root.active else self.theme_cls.transparentColor
-            Rectangle:
-                size: root.size
+        text_color_active: client_rgb("#ffd678")
+        text_color_normal: client_rgb("#c0b4d7")
 <TooltipLabel>:
     adaptive_height: True
     theme_font_size: "Custom"
@@ -46,11 +59,16 @@
     halign: "left"
 <SelectableLabel>:
     size_hint: 1, None
+    theme_font_name: "Custom"
+    font_name: "Lexend"
+    font_size: "15sp"
+    padding: dp(12), dp(4)
+    line_height: 1.12
     theme_text_color: "Custom"
-    text_color: 1, 1, 1, 1
+    text_color: client_rgb("#f6f1ff")
     canvas.before:
         Color:
-            rgba: (self.theme_cls.primaryColor[0], self.theme_cls.primaryColor[1], self.theme_cls.primaryColor[2], .3) if self.selected else self.theme_cls.surfaceContainerLowestColor
+            rgba: client_rgb("#483062") if self.selected else (0, 0, 0, 0)
         Rectangle:
             size: self.size
             pos: self.pos
@@ -85,87 +103,106 @@
     viewclass: 'SelectableLabel'
     scroll_y: 0
     scroll_type: ["content", "bars"]
-    bar_width: dp(12)
+    bar_width: dp(6)
+    bar_color: client_rgb("#ffd678")
+    bar_inactive_color: client_rgb("#604780")
     effect_cls: "ScrollEffect"
     SelectableRecycleBoxLayout:
-        default_size: None, dp(20)
+        default_size: None, dp(29)
         default_size_hint: 1, None
         size_hint_y: None
         height: self.minimum_height
         orientation: 'vertical'
-        spacing: dp(3)
+        spacing: dp(1)
+<RPHintCell@TooltipLabel>:
+    theme_font_name: "Custom"
+    font_name: "Lexend"
+    font_size: sp(13)
+    theme_text_color: "Custom"
+    text_color: client_rgb("#c0b4d7")
+    padding: dp(4), dp(3)
+    text_size: self.width, None
+    shorten: True
+    shorten_from: "right"
+    halign: "center"
+    valign: "center"
+    pos_hint: {"center_y": 0.5}
 <HintLabel>:
     canvas.before:
         Color:
-            rgba: (.0, 0.9, .1, .3) if self.selected else self.theme_cls.surfaceContainerHighColor if self.striped else self.theme_cls.surfaceContainerLowColor
-        Rectangle:
+            rgba: client_rgb("#ffd67829") if self.selected else client_rgb("#291e41") if self.striped else client_rgb("#211637")
+        RoundedRectangle:
             size: self.size
             pos: self.pos
-    height: self.minimum_height
-    receiving_text: "Receiving Player"
-    item_text: "Item"
-    finding_text: "Finding Player"
-    location_text: "Location"
-    entrance_text: "Entrance"
-    status_text: "Status"
-    TooltipLabel:
+            radius: [dp(6)]
+    canvas.after:
+        Color:
+            rgba: client_rgb("#ffd67873") if self.selected else client_rgb("#493660b3")
+        Line:
+            width: dp(1) if self.selected else dp(0.5)
+            points: [self.x, self.y, self.right, self.y]
+    height: max(self.minimum_height, dp(42))
+    receiving_text: "[color=FFD678][b][u]Destinataire[/u][/b][/color]"
+    item_text: "[color=FFD678][b][u]Objet[/u][/b][/color]"
+    finding_text: "[color=FFD678][b][u]Trouvé par[/u][/b][/color]"
+    location_text: "[color=FFD678][b][u]Emplacement[/u][/b][/color]"
+    entrance_text: "[color=FFD678][b][u]Entrée[/u][/b][/color]"
+    status_text: "[color=FFD678][b][u]Statut[/u][/b][/color]"
+    RPHintCell:
         id: receiving
         sort_key: 'receiving'
         text: root.receiving_text
-        halign: 'center'
-        valign: 'center'
-        pos_hint: {"center_y": 0.5}
-    TooltipLabel:
+        size_hint_x: 0.17
+    RPHintCell:
         id: item
         sort_key: 'item'
         text: root.item_text
-        halign: 'center'
-        valign: 'center'
-        pos_hint: {"center_y": 0.5}
-    TooltipLabel:
+        size_hint_x: 0.19
+    RPHintCell:
         id: finding
         sort_key: 'finding'
         text: root.finding_text
-        halign: 'center'
-        valign: 'center'
-        pos_hint: {"center_y": 0.5}
-    TooltipLabel:
+        size_hint_x: 0.17
+    RPHintCell:
         id: location
         sort_key: 'location'
         text: root.location_text
-        halign: 'center'
-        valign: 'center'
-        pos_hint: {"center_y": 0.5}
-    TooltipLabel:
+        size_hint_x: 0.22
+    RPHintCell:
         id: entrance
         sort_key: 'entrance'
         text: root.entrance_text
-        halign: 'center'
-        valign: 'center'
-        pos_hint: {"center_y": 0.5}
-    TooltipLabel:
+        size_hint_x: 0.13
+    RPHintCell:
         id: status
         sort_key: 'status'
         text: root.status_text
-        halign: 'center'
-        valign: 'center'
-        pos_hint: {"center_y": 0.5}
+        size_hint_x: 0.12
 <HintLog>:
+    canvas.before:
+        Color:
+            rgba: client_rgb("#211637")
+        Rectangle:
+            size: self.size
+            pos: self.pos
     cols: 1
     viewclass: 'HintLabel'
     scroll_y: self.height
+    do_scroll_x: False
     scroll_type: ["content", "bars"]
-    bar_width: dp(12)
+    bar_width: dp(6)
+    bar_color: client_rgb("#ffd678")
+    bar_inactive_color: client_rgb("#604780")
     effect_cls: "ScrollEffect"
     SelectableRecycleBoxLayout:
-        default_size: None, dp(20)
+        default_size: None, dp(42)
         default_size_hint: 1, None
         size_hint_y: None
         height: self.minimum_height
         orientation: 'vertical'
-        spacing: dp(3)
+        spacing: dp(4)
 <ServerLabel>:
-    text: "Server:"
+    text: "Serveur"
     size_hint_x: None
 <ContainerLayout>:
     size_hint_x: 1
@@ -175,37 +212,42 @@
     size: self.texture_size
     size_hint: None, None
     theme_font_size: "Custom"
-    font_size: dp(18)
+    font_size: sp(14)
     pos_hint: {'center_y': 0.5, 'center_x': 0.5}
     halign: "left"
     theme_text_color: "Custom"
-    text_color: (1, 1, 1, 1)
+    text_color: client_rgb("#f6f1ff")
+    theme_bg_color: "Custom"
+    md_bg_color: client_rgb("#27183e")
+    radius: [dp(8)]
     canvas.before:
         Color:
-            rgba: 0.2, 0.2, 0.2, 1
-        Rectangle:
-            size: self.size
-            pos: self.pos
-        Color:
-            rgba: 0.098, 0.337, 0.431, 1
-        Line:
-            width: 3
-            rectangle: self.x-2, self.y-2, self.width+4, self.height+4
-        Color:
-            rgba: 0.235, 0.678, 0.843, 1
+            rgba: client_rgb("#725695")
         Line:
             width: 1
-            rectangle: self.x-2, self.y-2, self.width+4, self.height+4
+            rounded_rectangle: self.x, self.y, self.width, self.height, dp(8)
 <ServerToolTip>:
     pos_hint: {'center_y': 0.5, 'center_x': 0.5}
+<ConnectBarTextInput, ClientPrompt>:
+    font_name: "Lexend"
+    font_size: "15sp"
+    radius: [dp(9)]
+    theme_line_color: "Custom"
+    line_color_focus: client_rgb("#ffd678")
+    line_color_normal: client_rgb("#725792")
+    theme_text_color: "Custom"
+    text_color_normal: client_rgb("#f6f1ff" if self.text else "#b9abcb")
+    text_color_focus: client_rgb("#f6f1ff" if self.text else "#b9abcb")
+    cursor_color: client_rgb("#ffd678")
 <AutocompleteHintInput>:
     size_hint_y: None
-    height: "30dp"
+    height: dp(42)
+    hint_text: "Rechercher un objet…"
     multiline: False
     write_tab: False
     pos_hint: {"center_x": 0.5, "center_y": 0.5}
 <ConnectBarTextInput>:
-    height: "30dp"
+    height: dp(42)
     multiline: False
     write_tab: False
     role: "medium"
@@ -213,7 +255,8 @@
     pos_hint: {"center_x": 0.5, "center_y": 0.5}
 <CommandPromptTextInput>:
     size_hint_y: None
-    height: "30dp"
+    height: dp(42)
+    hint_text: "Votre réponse…" if self.awaiting_input else "Message ou commande…"
     multiline: False
     write_tab: False
     pos_hint: {"center_x": 0.5, "center_y": 0.5}

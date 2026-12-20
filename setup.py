@@ -183,11 +183,12 @@ def resolve_icon(icon_name: str):
         return base_path
 
 
+launcher_icon = os.path.join("data", "randopolis", "mark.ico" if is_windows else "mark.png")
 exes = [
     cx_Freeze.Executable(
         script=f"{c.script_name}.py",
         target_name=c.frozen_name + (".exe" if is_windows else ""),
-        icon=resolve_icon(c.icon),
+        icon=launcher_icon if c.script_name == "Launcher" else resolve_icon(c.icon),
         base="gui" if is_windows and not c.cli else None
     ) for c in components if c.script_name and c.frozen_name
 ]
@@ -198,7 +199,7 @@ if is_windows:
     exes.append(cx_Freeze.Executable(
         script=f"{c.script_name}.py",
         target_name=f"{c.frozen_name}Debug.exe",
-        icon=resolve_icon(c.icon),
+        icon=launcher_icon,
     ))
 
 extra_data = ["LICENSE", "data", "SNI"]

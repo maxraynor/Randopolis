@@ -78,6 +78,7 @@ from kivy.uix.recycleview.layout import LayoutSelectionBehavior
 from kivy.animation import Animation
 from kivy.uix.popup import Popup
 from kivy.uix.image import AsyncImage
+from kivy.uix.textinput import TextInput
 from kivymd.app import MDApp
 from kivymd.uix.dialog import MDDialog, MDDialogHeadlineText, MDDialogSupportingText, MDDialogButtonContainer
 from kivymd.uix.gridlayout import MDGridLayout
@@ -101,6 +102,7 @@ from kivymd.uix.tooltip import MDTooltip, MDTooltipPlain
 fade_in_animation = Animation(opacity=0, duration=0) + Animation(opacity=1, duration=0.25)
 
 from NetUtils import JSONtoTextParser, JSONMessagePart, SlotType, HintStatus
+from RandopolisUI import RandopolisWindow, artwork
 from Utils import async_start, get_input_text_from_response
 
 if typing.TYPE_CHECKING:
@@ -295,7 +297,7 @@ class HovererableLabel(HoverBehavior, MDLabel):
 class TooltipLabel(HovererableLabel, MDTooltip):
     tooltip_display_delay = 0.1
 
-    def create_tooltip(self, text, x, y):
+    def create_tooltip(self, text, x, y, *, markup=True):
         text = text.replace("<br>", "\n").replace("&amp;", "&").replace("&bl;", "[").replace("&br;", "]")
         # position float layout
         center_x, center_y = self.to_window(self.center_x, self.center_y)
@@ -310,7 +312,7 @@ class TooltipLabel(HovererableLabel, MDTooltip):
             # update
             self._tooltip.text = text
         else:
-            self._tooltip = ToolTip(text=text, pos_hint={})
+            self._tooltip = ToolTip(text=text, pos_hint={}, markup=markup)
             self.display_tooltip()
 
     def on_mouse_pos(self, window, pos):
@@ -319,6 +321,14 @@ class TooltipLabel(HovererableLabel, MDTooltip):
         if self.disabled:
             return
         super().on_mouse_pos(window, pos)
+        if self.hovered and self.is_shortened:
+            # A shortened hint can lose its markup reference, or have no reference at all.
+            if not self._tooltip:
+                text = remove_between_brackets.sub("", self.text)
+                if self.refs:
+                    text += "<br>" + next(iter(self.refs)).partition("|")[2]
+                self.create_tooltip(text, *pos, markup=False)
+            return
         if self.refs and self.hovered:
 
             tx, ty = self.to_widget(*pos, relative=True)
@@ -345,14 +355,13 @@ class TooltipLabel(HovererableLabel, MDTooltip):
 
 class ServerLabel(HoverBehavior, MDTooltip, MDBoxLayout):
     tooltip_display_delay = 0.1
-    text: str = StringProperty("Server:")
+    text: str = StringProperty("Serveur")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.add_widget(MDIcon(icon="information", font_size=sp(15)))
-        self.add_widget(TooltipLabel(text=self.text, pos_hint={"center_x": 0.5, "center_y": 0.5},
-                                     font_size=sp(15)))
-        self._tooltip = ServerToolTip(text="Test")
+        self.add_widget(Factory.RPGlyph(text=MDApp.get_running_app().icons["server-network"], font_size=sp(20)))
+        self.add_widget(Factory.RPText(text=self.text, font_size=sp(14), halign="center"))
+        self._tooltip = ServerToolTip()
 
     def on_enter(self):
         self._tooltip.text = self.get_text()
@@ -368,41 +377,34 @@ class ServerLabel(HoverBehavior, MDTooltip, MDBoxLayout):
     def get_text(self):
         if self.ctx.server:
             ctx = self.ctx
-            text = f"Connected to: {ctx.server_address}."
+            text = f"Serveur · {ctx.server_address.rsplit('@', 1)[-1]}"
             if ctx.slot is not None:
-                text += f"\nYou are Slot Number {ctx.slot} in Team Number {ctx.team + 1}, " \
-                        f"named {ctx.player_names[ctx.slot]}."
+                text += f"\n{ctx.player_names[ctx.slot]} · Joueur {ctx.slot} · Équipe {ctx.team + 1}"
                 if ctx.items_received:
-                    text += f"\nYou have received {len(ctx.items_received)} items. " \
-                            f"You can list them in order with /received."
+                    text += f"\nObjets reçus · {len(ctx.items_received)}  (/received)"
                 if ctx.total_locations:
-                    text += f"\nYou have checked {len(ctx.checked_locations)} " \
-                            f"out of {ctx.total_locations} locations. " \
-                            f"You can get more info on missing checks with /missing."
+                    text += f"\nChecks · {len(ctx.checked_locations)} / {ctx.total_locations}  (/missing)"
                 if ctx.permissions:
-                    text += "\nPermissions:"
+                    text += "\nPermissions"
                     for permission_name, permission_data in ctx.permissions.items():
                         text += f"\n    {permission_name}: {permission_data}"
                 if ctx.total_locations and ctx.hint_cost is not None:
                     if ctx.hint_cost == 0:
-                        text += "\n!hint is free to use."
+                        text += "\nLes indices (!hint) sont gratuits."
                     else:
                         min_cost = int(ctx.server_version >= (0, 3, 9))
-                        text += f"\nA new !hint <itemname> costs {ctx.hint_cost}% of checks made. " \
-                                f"For you this means every " \
-                                f"{max(min_cost, int(ctx.hint_cost * 0.01 * ctx.total_locations))} " \
-                                "location checks." \
-                                f"\nYou currently have {ctx.hint_points} points."
+                        cost = max(min_cost, int(ctx.hint_cost * 0.01 * ctx.total_locations))
+                        text += f"\nUn indice (!hint) coûte {cost} points ({ctx.hint_cost} % des checks)." \
+                                f"\nPoints disponibles · {ctx.hint_points}"
                 if ctx.stored_data and "_read_race_mode" in ctx.stored_data:
-                    text += "\nRace mode is enabled." \
-                        if ctx.stored_data["_read_race_mode"] else "\nRace mode is disabled."
+                    text += "\nMode course activé." if ctx.stored_data["_read_race_mode"] else "\nMode course désactivé."
             else:
-                text += f"\nYou are not authenticated yet."
+                text += "\nIdentification en cours…"
 
             return text
 
         else:
-            return "No current server connection. \nPlease connect to an Archipelago server."
+            return "Hors ligne. Saisissez l'adresse de votre serveur Archipelago."
 
 
 class MainLayout(MDGridLayout):
@@ -542,7 +544,15 @@ class MarkupDropdown(MDDropdownMenu):
             self.menu.data = self._items
 
 
-class AutocompleteHintInput(ResizableTextField):
+class ClientPrompt(ResizableTextField):
+    """Use a native inline hint in the compact fields, including during authentication."""
+
+    def _refresh_hint_text(self):
+        # MDTextField suppresses TextInput's hint in favor of a separate floating label.
+        TextInput._refresh_hint_text(self)
+
+
+class AutocompleteHintInput(ClientPrompt):
     min_chars = NumericProperty(3)
 
     def __init__(self, **kwargs):
@@ -636,7 +646,7 @@ class HintLabel(RecycleDataViewBehavior, MDBoxLayout):
         self.dropdown.bind(on_release=self.dropdown.dismiss)
 
     def set_height(self, instance, value):
-        self.height = max([child.texture_size[1] for child in self.children])
+        self.height = max(dp(42), max(child.texture_size[1] for child in self.children))
 
     def refresh_view_attrs(self, rv, index, data):
         self.index = index
@@ -667,10 +677,12 @@ class HintLabel(RecycleDataViewBehavior, MDBoxLayout):
                 elif self.selected:
                     self.parent.clear_selection()
                 else:
-                    text = "".join((self.receiving_text, "\'s ", self.item_text, " is at ", self.location_text, " in ",
-                                    self.finding_text, "\'s World", (" at " + self.entrance_text)
-                                    if self.entrance_text != "Vanilla"
-                                    else "", ". (", self.status_text.lower(), ")"))
+                    text = (
+                        f"Indice pour {self.receiving_text} · {self.item_text} se trouve à {self.location_text} "
+                        f"dans le monde de {self.finding_text}"
+                        + (f", par l'entrée {self.entrance_text}" if self.entrance_text != "Vanilla" else "")
+                        + f" ({self.status_text.lower()})."
+                    )
                     temp = MarkupLabel(text).markup
                     text = "".join(part for part in temp if not part.startswith("["))
                     Clipboard.copy(kv_unescape(text))
@@ -704,6 +716,26 @@ class HintLabel(RecycleDataViewBehavior, MDBoxLayout):
 
 
 class ConnectBarTextInput(ResizableTextField):
+    _room_link: str | None = None
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.bind(text=self._edited)
+
+    def _edited(self, *_):
+        # Never pass a previous room's credentials to a newly typed host.
+        self._room_link = None
+
+    def show_address(self, address: str):
+        # Room links include slot:password@host. Keep the original argument for
+        # reconnects, but only display the server address in the UI.
+        self.text = address.rsplit("@", 1)[-1]
+        self._room_link = address if "@" in address else None
+
+    @property
+    def connection_target(self) -> str:
+        return self._room_link or self.text
+
     def insert_text(self, substring, from_undo=False):
         s = substring.replace("\n", "").replace("\r", "")
         return super(ConnectBarTextInput, self).insert_text(s, from_undo=from_undo)
@@ -713,8 +745,9 @@ def is_command_input(string: str) -> bool:
     return len(string) > 0 and string[0] in "/!"
 
 
-class CommandPromptTextInput(ResizableTextField):
+class CommandPromptTextInput(ClientPrompt):
     MAXIMUM_HISTORY_MESSAGES = 50
+    awaiting_input = BooleanProperty(False)
 
     def __init__(self, **kwargs) -> None:
         super().__init__(**kwargs)
@@ -778,6 +811,19 @@ class MDNavigationItemBase(MDNavigationItem):
     text = StringProperty(None)
 
 
+class ClientNavigationBar(MDNavigationBar):
+    def set_active_item(self, item):
+        # KivyMD normally sends the label displayed on screen to on_switch_tabs.
+        # Add-ons must still receive the original screen name, e.g. "Hints".
+        if not isinstance(item, MDNavigationItemBase):
+            return super().set_active_item(item)
+        for widget in self.children:
+            if isinstance(widget, MDNavigationItem):
+                widget.active = widget == item
+        icons = item.ids.icon_container.children
+        self.dispatch("on_switch_tabs", item, icons[0].icon if icons else "", item.text)
+
+
 class ButtonsPrompt(MDDialog):
     def __init__(self, title: str, text: str, response: typing.Callable[[str], None],
                  *prompts: str, **kwargs) -> None:
@@ -819,7 +865,7 @@ class ButtonsPrompt(MDDialog):
 
 
 class MDScreenManagerBase(MDScreenManager):
-    current_tab: MDNavigationItemBase
+    current_tab: MDNavigationItemBase | None
     local_screen_names: list[str]
 
     def __init__(self, **kwargs):
@@ -848,22 +894,13 @@ class MDScreenManagerBase(MDScreenManager):
         self.current_tab = new_tab
 
 
-class CommandButton(MDButton, MDTooltip):
+class CommandButton(MDButton):
     def __init__(self, *args, manager: "GameManager", **kwargs):
         super().__init__(*args, **kwargs)
         self.manager = manager
-        self._tooltip = ToolTip(text="Test")
-
-    def on_enter(self):
-        self._tooltip.text = self.manager.commandprocessor.get_help_text()
-        self._tooltip.font_size = dp(20 - (len(self._tooltip.text) // 400))  # mostly guessing on the numbers here
-        self.display_tooltip()
-
-    def on_leave(self):
-        self.animation_tooltip_dismiss()
 
 
-class GameManager(ThemedApp):
+class GameManager(RandopolisWindow, ThemedApp):
     logging_pairs = [
         ("Client", "Archipelago"),
     ]
@@ -880,7 +917,7 @@ class GameManager(ThemedApp):
         self.title = self.base_title
         self.ctx = ctx
         self.commandprocessor = ctx.command_processor(ctx)
-        self.icon = r"data/icon.png"
+        self.icon = artwork("mark.png")
         self.json_to_kivy_parser = KivyJSONtoTextParser(ctx)
         self.log_panels: typing.Dict[str, Widget] = {}
 
@@ -904,57 +941,60 @@ class GameManager(ThemedApp):
 
     @property
     def tab_count(self):
-        if hasattr(self, "tabs"):
-            return max(1, len(self.tabs.children))
-        return 1
+        return len(self.screens.local_screen_names) if hasattr(self, "screens") else 1
 
-    def on_start(self):
-        def on_start(*args):
-            self.root.md_bg_color = self.theme_cls.backgroundColor
-        super().on_start()
-        Clock.schedule_once(on_start)
+    def _attach_client_frame(self, *_):
+        # A custom world may replace the whole view returned by super().build().
+        if self._client_header.get_root_window() is Window:
+            self._integrate_titlebar(self._client_header)
 
     def build(self) -> Layout:
-        self.set_colors()
-        self.container = ContainerLayout()
+        self.prepare_window()
+        from ClientUI import RPClientHeader, RPClientWelcome, action_button, client_title
 
-        self.grid = MainLayout()
-        self.grid.cols = 1
-        self.connect_layout = MDBoxLayout(orientation="horizontal", size_hint_y=None, height=dp(40),
-                                          spacing=5, padding=(5, 10))
+        self.set_colors()
+        self.container = ContainerLayout(md_bg_color="#100b20")
+
+        # Preserve the layouts, text fields and tab objects that APWorlds extend.
+        self.grid = MainLayout(cols=1)
+        self._client_header = RPClientHeader(caption=client_title(self.base_title))
+        self.grid.add_widget(self._client_header)
+        self.bind(on_start=self._attach_client_frame)
+        self.connect_layout = MDBoxLayout(orientation="horizontal", size_hint_y=None, height=dp(66),
+                                          spacing=dp(10), padding=(dp(16), 0), md_bg_color="#1a112e")
         # top part
-        server_label = ServerLabel(width=dp(75))
+        server_label = ServerLabel(width=dp(93), spacing=dp(4))
         self.connect_layout.add_widget(server_label)
-        self.server_connect_bar = ConnectBarTextInput(text=self.ctx.suggested_address or "archipelago.gg:",
-                                                      pos_hint={"center_x": 0.5, "center_y": 0.5})
+        self.server_connect_bar = ConnectBarTextInput()
+        self.server_connect_bar.show_address(self.ctx.suggested_address or "randopolis.fr:")
 
         def connect_bar_validate(sender):
             if not self.ctx.server:
                 self.connect_button_action(sender)
 
-        self.server_connect_bar.height = dp(30)
         self.server_connect_bar.bind(on_text_validate=connect_bar_validate)
         self.connect_layout.add_widget(self.server_connect_bar)
-        self.server_connect_button = MDButton(MDButtonText(text="Connect"), style="filled", size=(dp(100), dp(70)),
-                                              size_hint_x=None, size_hint_y=None, radius=5, pos_hint={"center_y": 0.55})
+        self.server_connect_button = action_button("Connexion", primary=True)
         self.server_connect_button.bind(on_press=self.connect_button_action)
         self.server_connect_button.height = self.server_connect_bar.height
         self.connect_layout.add_widget(self.server_connect_button)
         self.grid.add_widget(self.connect_layout)
-        self.progressbar = MDLinearProgressIndicator(size_hint_y=None, height=3)
+        self.progressbar = MDLinearProgressIndicator(size_hint_y=None, height=dp(3), track_color="#3c2954",
+                                                    indicator_color="#ffd678")
         self.grid.add_widget(self.progressbar)
 
         # middle part
         self.screens = MDScreenManagerBase(pos_hint={"center_x": 0.5})
-        self.tabs = MDNavigationBar(orientation="horizontal", size_hint_y=None, height=dp(40), set_bars_color=True)
+        self.tabs = ClientNavigationBar(orientation="horizontal", size_hint_y=None, height=dp(45),
+                                        theme_bg_color="Custom", md_bg_color="#211637")
         # bind the method to the bar for back compatibility
         self.tabs.remove_tab = self.remove_client_tab
-        self.screens.current_tab = self.add_client_tab(
+        first_tab = self.add_client_tab(
             "All" if len(self.logging_pairs) > 1 else "Archipelago",
             UILog(*(logging.getLogger(logger_name) for logger_name, name in self.logging_pairs)),
         )
-        self.log_panels["All"] = self.screens.current_tab.content
-        self.screens.current_tab.active = True
+        self.log_panels["All"] = first_tab.content
+        self.screens.current_screen.add_widget(RPClientWelcome(feed=self.log_panels["All"]), index=1)
 
         for logger_name, display_name in self.logging_pairs:
             bridge_logger = logging.getLogger(logger_name)
@@ -966,8 +1006,9 @@ class GameManager(ThemedApp):
         hint_panel = self.add_client_tab("Hints", HintLayout(self.hint_log))
         self.log_panels["Hints"] = hint_panel.content
 
-        self.main_area_container = MDGridLayout(size_hint_y=1, rows=1)
-        tab_container = MDGridLayout(size_hint_y=1, cols=1)
+        self.main_area_container = MDGridLayout(size_hint_y=1, rows=1, padding=(dp(14), dp(12), dp(14), 0),
+                                               spacing=dp(12))
+        tab_container = MDGridLayout(size_hint_y=1, cols=1, md_bg_color="#19112b", radius=dp(12))
         tab_container.add_widget(self.tabs)
         tab_container.add_widget(self.screens)
         self.main_area_container.add_widget(tab_container)
@@ -975,10 +1016,9 @@ class GameManager(ThemedApp):
         self.grid.add_widget(self.main_area_container)
 
         # bottom part
-        bottom_layout = MDBoxLayout(orientation="horizontal", size_hint_y=None, height=dp(40), spacing=5, padding=(5, 10))
-        info_button = CommandButton(MDButtonText(text="Command:", halign="left"), manager=self, radius=5,
-                                    style="filled", size=(dp(100), dp(70)), size_hint_x=None, size_hint_y=None,
-                                    pos_hint={"center_y": 0.575})
+        bottom_layout = MDBoxLayout(orientation="horizontal", size_hint_y=None, height=dp(68),
+                                     spacing=dp(10), padding=(dp(14), 0))
+        info_button = action_button("Commandes", button_type=CommandButton, manager=self)
         info_button.bind(on_release=self.command_button_action)
         bottom_layout.add_widget(info_button)
         self.textinput = CommandPromptTextInput(size_hint_y=None, multiline=False, write_tab=False)
@@ -986,24 +1026,20 @@ class GameManager(ThemedApp):
         info_button.height = self.textinput.height
         self.textinput.text_validate_unfocus = False
         bottom_layout.add_widget(self.textinput)
+        send_button = action_button("Envoyer", primary=True)
+        send_button.bind(on_release=lambda *_: self.on_message(self.textinput))
+        bottom_layout.add_widget(send_button)
         self.grid.add_widget(bottom_layout)
-        self.commandprocessor("/help")
-        Clock.schedule_interval(self.update_texts, 1 / 30)
+        self._client_updates = Clock.schedule_interval(self.update_texts, 1 / 30)
         self.container.add_widget(self.grid)
 
         # If the address contains a port, select it; otherwise, select the host.
         s = self.server_connect_bar.text
-        host_start = s.find("@") + 1
+        host_start = s.find("://") + 3 if "://" in s else 0
         ipv6_end = s.find("]", host_start) + 1
         port_start = s.find(":", ipv6_end if ipv6_end > 0 else host_start) + 1
         self.server_connect_bar.focus = True
         self.server_connect_bar.select_text(port_start if port_start > 0 else host_start, len(s))
-
-        # Uncomment to enable the kivy live editor console
-        # Press Ctrl-E (with numlock/capslock) disabled to open
-        # from kivy.core.window import Window
-        # from kivy.modules import console
-        # console.create_console(Window, self.container)
 
         return self.container
 
@@ -1019,19 +1055,23 @@ class GameManager(ThemedApp):
 
         :return: The new tab.
         """
-        if self.tabs.children:
-            self.tabs.add_widget(MDDivider(orientation="vertical"))
         new_tab = MDNavigationItemBase(text=title)
         new_tab.content = content
         new_screen = MDScreen(name=title)
         new_screen.add_widget(content)
-        if -1 < index <= len(self.tabs.children):
-            remapped_index = len(self.tabs.children) - index
-            self.tabs.add_widget(new_tab, index=remapped_index)
-            self.screens.add_widget(new_screen, index=index)
-        else:
-            self.tabs.add_widget(new_tab)
-            self.screens.add_widget(new_screen)
+        # Kivy stores children in reverse order, with a divider between tabs.
+        count = self.tab_count
+        if not 0 <= index < count:
+            index = count
+        position = 2 * (count - index)
+        if count:
+            divider = MDDivider(orientation="vertical", color="#493660")
+            self.tabs.add_widget(divider, index=max(0, position - 1))
+        self.tabs.add_widget(new_tab, index=position)
+        self.screens.add_widget(new_screen, index=index)
+        if not count:
+            self.screens.current_tab = new_tab
+            new_tab.active = True
         return new_tab
 
     def remove_client_tab(self, tab: MDNavigationItemBase) -> None:
@@ -1041,47 +1081,45 @@ class GameManager(ThemedApp):
         :param tab: The tab to remove.
         """
         tab_index = self.tabs.children.index(tab)
-        # if the tab is currently active we need to swap before removing it
-        if tab == self.screens.current_tab:
-            if not tab_index:
-                # account for the divider
-                swap_index = tab_index + 2
-            else:
-                swap_index = tab_index - 2
-            self.tabs.children[swap_index].on_release()
-            # self.screens.switch_screens(self.tabs.children[swap_index])
-        # get the divider to the left if we can
-        if not tab_index:
-            divider_index = tab_index + 1
+        if self.tab_count > 1:
+            direction = -1 if tab_index else 1
+            if tab == self.screens.current_tab:
+                self.tabs.children[tab_index + 2 * direction].dispatch("on_release")
+            self.tabs.remove_widget(self.tabs.children[tab_index + direction])
         else:
-            divider_index = tab_index - 1
-        self.tabs.remove_widget(self.tabs.children[divider_index])
+            self.screens.current_tab = None
         self.tabs.remove_widget(tab)
         self.screens.remove_widget(self.screens.get_screen(tab.text))
+        self.screens.local_screen_names.remove(tab.text)
 
     def update_texts(self, dt):
-        if hasattr(self.screens.current_tab.content, "fix_heights"):
-            getattr(self.screens.current_tab.content, "fix_heights")()
+        tab = self.screens.current_tab
+        if tab and hasattr(tab.content, "fix_heights"):
+            tab.content.fix_heights()
+        checked = len(self.ctx.checked_locations) if self.ctx.server else 0
+        total = checked + len(self.ctx.missing_locations) if self.ctx.server else 0
+        self._client_header.update_status(self.ctx, checked, total)
+        self.textinput.awaiting_input = bool(self.ctx.input_requests)
         if self.ctx.server:
             self.title = self.base_title + " " + Utils.__version__ + \
-                         f" | Connected to: {self.ctx.server_address} " \
+                         f" | {self.server_connect_bar.text.rsplit('@', 1)[-1]} " \
                          f"{'.'.join(str(e) for e in self.ctx.server_version)}"
-            self.server_connect_button._button_text.text = "Disconnect"
+            self.server_connect_button._button_text.text = "Déconnexion"
             self.server_connect_bar.readonly = True
-            self.progressbar.max = len(self.ctx.checked_locations) + len(self.ctx.missing_locations)
-            self.progressbar.value = len(self.ctx.checked_locations)
+            self.progressbar.max = total
+            self.progressbar.value = checked
         else:
-            self.server_connect_button._button_text.text = "Connect"
+            self.server_connect_button._button_text.text = "Connexion"
             self.server_connect_bar.readonly = False
             self.title = self.base_title + " " + Utils.__version__
             self.progressbar.value = 0
 
     def command_button_action(self, button):
-        if self.ctx.server:
-            logging.getLogger("Client").info("/help for client commands and !help for server commands.")
+        if self.ctx.input_requests:
+            self.focus_textinput()
         else:
-            logging.getLogger("Client").info("/help for client commands and once you are connected, "
-                                             "!help for server commands.")
+            from ClientUI import RPClientCommands
+            RPClientCommands(self.commandprocessor).open()
 
     def connect_button_action(self, button):
         self.ctx.username = None
@@ -1089,9 +1127,11 @@ class GameManager(ThemedApp):
         if self.ctx.server:
             async_start(self.ctx.disconnect())
         else:
-            async_start(self.ctx.connect(self.server_connect_bar.text.replace("/connect ", "")))
+            async_start(self.ctx.connect(self.server_connect_bar.connection_target.replace("/connect ", "")))
 
     def on_stop(self):
+        if hasattr(self, "_client_updates"):
+            self._client_updates.cancel()
         # "kill" input tasks
         for x in range(self.ctx.input_requests):
             self.ctx.input_queue.put_nowait("")
@@ -1128,13 +1168,13 @@ class GameManager(ThemedApp):
 
     def update_address_bar(self, text: str):
         if hasattr(self, "server_connect_bar"):
-            self.server_connect_bar.text = text
+            self.server_connect_bar.show_address(text)
         else:
             logging.getLogger("Client").info("Could not update address bar as the GUI is not yet initialized.")
 
     def enable_energy_link(self):
         if not hasattr(self, "energy_link_label"):
-            self.energy_link_label = MDLabel(text="Energy Link: Standby",
+            self.energy_link_label = MDLabel(text="Energy Link en attente",
                                            size_hint_x=None, width=150, halign="center")
             self.connect_layout.add_widget(self.energy_link_label)
 
@@ -1174,10 +1214,25 @@ class UILog(MDRecycleView):
     def __init__(self, *loggers_to_handle, **kwargs):
         super(UILog, self).__init__(**kwargs)
         self.data = []
+        self._handlers = []
         for logger in loggers_to_handle:
-            logger.addHandler(LogtoUI(self.on_log))
+            handler = LogtoUI(self.on_log)
+            logger.addHandler(handler)
+            self._handlers.append((logger, handler))
+        MDApp.get_running_app().bind(on_stop=self._detach)
+
+    def _detach(self, *_):
+        # A final disconnect log can arrive after KivyMD has destroyed the app.
+        for logger, handler in self._handlers:
+            logger.removeHandler(handler)
+            handler.close()
+        self._handlers.clear()
+        self._refresh_trigger.cancel()
 
     def on_log(self, record: str) -> None:
+        if record.startswith("Connecting to Archipelago server at "):
+            address = record.removeprefix("Connecting to Archipelago server at ").rsplit("@", 1)[-1]
+            record = f"Connexion au serveur {address}"
         self.data.append({"text": escape_markup(record)})
         self.clean_old()
 
@@ -1201,9 +1256,27 @@ class HintLayout(MDBoxLayout):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        boxlayout = MDBoxLayout(orientation="horizontal", size_hint_y=None, height=dp(40))
-        boxlayout.add_widget(MDLabel(text="New Hint:", size_hint_x=None, size_hint_y=None,
-                                     height=dp(40), width=dp(75), halign="center", valign="center"))
+        boxlayout = MDBoxLayout(
+            orientation="horizontal",
+            size_hint_y=None,
+            height=dp(58),
+            spacing=dp(12),
+            padding=(dp(12), dp(8), dp(12), dp(8)),
+        )
+        boxlayout.add_widget(MDLabel(
+            text="Nouvel indice",
+            size_hint=(None, None),
+            height=dp(42),
+            width=dp(130),
+            halign="left",
+            valign="center",
+            font_name="LexendMedium",
+            font_size=sp(14),
+            theme_font_name="Custom",
+            theme_font_size="Custom",
+            theme_text_color="Custom",
+            text_color=(1, 0.8392, 0.4706, 1),
+        ))
         boxlayout.add_widget(AutocompleteHintInput())
         self.add_widget(boxlayout)
 
@@ -1215,11 +1288,11 @@ class HintLayout(MDBoxLayout):
 
 
 status_names: typing.Dict[HintStatus, str] = {
-    HintStatus.HINT_FOUND: "Found",
-    HintStatus.HINT_UNSPECIFIED: "Unspecified",
-    HintStatus.HINT_NO_PRIORITY: "No Priority",
-    HintStatus.HINT_AVOID: "Avoid",
-    HintStatus.HINT_PRIORITY: "Priority",
+    HintStatus.HINT_FOUND: "Trouvé",
+    HintStatus.HINT_UNSPECIFIED: "Non défini",
+    HintStatus.HINT_NO_PRIORITY: "Sans priorité",
+    HintStatus.HINT_AVOID: "À éviter",
+    HintStatus.HINT_PRIORITY: "Prioritaire",
 }
 status_colors: typing.Dict[HintStatus, str] = {
     HintStatus.HINT_FOUND: "green",
@@ -1238,12 +1311,12 @@ status_sort_weights: dict[HintStatus, int] = {
 
 class HintLog(MDRecycleView):
     header = {
-        "receiving": {"text": "[u]Receiving Player[/u]"},
-        "item": {"text": "[u]Item[/u]"},
-        "finding": {"text": "[u]Finding Player[/u]"},
-        "location": {"text": "[u]Location[/u]"},
-        "entrance": {"text": "[u]Entrance[/u]"},
-        "status": {"text": "[u]Status[/u]",
+        "receiving": {"text": "[color=FFD678][b][u]Destinataire[/u][/b][/color]"},
+        "item": {"text": "[color=FFD678][b][u]Objet[/u][/b][/color]"},
+        "finding": {"text": "[color=FFD678][b][u]Trouvé par[/u][/b][/color]"},
+        "location": {"text": "[color=FFD678][b][u]Emplacement[/u][/b][/color]"},
+        "entrance": {"text": "[color=FFD678][b][u]Entrée[/u][/b][/color]"},
+        "status": {"text": "[color=FFD678][b][u]Statut[/u][/b][/color]",
                    "hint": {"receiving_player": -1, "location": -1, "finding_player": -1, "status": ""}},
         "striped": True,
     }
@@ -1266,7 +1339,7 @@ class HintLog(MDRecycleView):
                 hint["status"] = HintStatus.HINT_FOUND if hint["found"] else HintStatus.HINT_UNSPECIFIED
             hint_status_node = self.parser.handle_node({"type": "color",
                                                         "color": status_colors.get(hint["status"], "red"),
-                                                        "text": status_names.get(hint["status"], "Unknown")})
+                                                        "text": status_names.get(hint["status"], "Inconnu")})
             if hint["status"] != HintStatus.HINT_FOUND and ctx.slot_concerns_self(hint["receiving_player"]):
                 hint_status_node = f"[u]{hint_status_node}[/u]"
             data.append({
@@ -1306,7 +1379,7 @@ class HintLog(MDRecycleView):
         """Workaround fix for divergent texture and layout heights"""
         for element in self.children[0].children:
             max_height = max(child.texture_size[1] for child in element.children)
-            element.height = max_height
+            element.height = max(dp(42), max_height)
 
 
 class ApAsyncImage(AsyncImage):
@@ -1439,7 +1512,7 @@ class KivyJSONtoTextParser(JSONtoTextParser):
 
 ExceptionManager.add_handler(E())
 
-Builder.load_file(Utils.local_path("data", "client.kv"))
+Builder.load_file(Utils.local_path("data", "client.kv"), encoding="utf-8")
 user_file = Utils.user_path("data", "user.kv")
 if os.path.exists(user_file):
     logging.info("Loading user.kv into builder.")

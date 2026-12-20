@@ -1,191 +1,879 @@
-#:import Utils Utils
-<LauncherCard>:
-    id: main
-    style: "filled"
-    padding: "4dp"
-    size_hint: 1, None
-    height: "75dp"
-    context_button: context
-    focus_behavior: False
+#:kivy 2.3.0
+#:import rgb kivy.utils.get_color_from_hex
+#:import Window kivy.core.window.Window
+#:import NoTransition kivy.uix.screenmanager.NoTransition
+#:set ivory rgb("#f6f1ff")
+#:set muted rgb("#c0b4d7")
+#:set gold rgb("#ffd678")
+#:set pink rgb("#ffa4d6")
+#:set line rgb("#493660")
+#:set ink rgb("#170e2b")
+#:set clear (0, 0, 0, 0)
 
-    MDRelativeLayout:
-        ApAsyncImage:
-            source: main.image
-            size: (48, 48)
-            size_hint: None, None
-            pos_hint: {"center_x": 0.1, "center_y": 0.5}
+<KioskField@BoxLayout>:
+    active: False
+    size_hint_y: None
+    height: dp(46)
+    spacing: "9dp"
+    padding: dp(13), 0, dp(9), 0
+    canvas.before:
+        Color:
+            rgba: rgb("#160f2b")
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(10)]
+        Color:
+            rgba: gold if self.active else rgb("#665180")
+        Line:
+            rounded_rectangle: self.x, self.y, self.width, self.height, dp(10)
 
-        MDLabel:
-            text: main.component.display_name
-            pos_hint:{"center_x": 0.5, "center_y": 0.75 if main.component.description else 0.65}
-            halign: "center"
-            font_style: "Title"
-            role: "medium"
-            theme_text_color: "Custom"
-            text_color: app.theme_cls.primaryColor
+<KioskInput>:
+    font_name: "Lexend"
+    font_size: "15sp"
+    multiline: False
+    write_tab: False
+    background_normal: ""
+    background_active: ""
+    background_color: clear
+    foreground_color: ivory
+    hint_text_color: muted
+    cursor_color: gold
+    selection_color: .56, .36, .86, .65
+    padding: 0, (self.height - self.line_height) / 2
 
-        MDLabel:
-            text: main.component.description
-            pos_hint: {"center_x": 0.5, "center_y": 0.35}
-            halign: "center"
-            role: "small"
-            theme_text_color: "Custom"
-            text_color: app.theme_cls.primaryColor
+<KioskAction>:
+    size_hint: (1 if self.variant == "row" else None), (1 if self.variant == "nav" else None)
+    width: self.minimum_width if self.visible else 0
+    opacity: 1 if self.visible else 0
+    disabled: not self.visible
+    height: dp(48) if self.variant in ("primary", "secondary", "row") else dp(38)
+    spacing: dp(7) if self.caption and self.glyph else 0
+    padding: (dp(12 if app.small else 19) if self.variant in ("primary", "secondary", "row") else dp(7 if app.compact else 13)), 0
+    selected: self.variant == "primary" or (self.variant == "filter" and self.active)
+    foreground: ink if self.selected else gold if self.active or self.hot or self.variant == "link" else ivory if self.variant in ("secondary", "row") else muted
+    canvas.before:
+        Color:
+            rgba: rgb("#ffe6a4") if self.selected and self.hot else gold if self.selected else rgb("#422765") if self.hot else rgb("#25173ef5") if self.variant in ("secondary", "filter", "row") else clear
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(9)]
+        Color:
+            rgba: gold if self.hot else rgb("#a58bc7") if self.variant == "secondary" else line if self.variant in ("filter", "row") and not self.active else clear
+        Line:
+            rounded_rectangle: self.x, self.y, self.width, self.height, dp(9)
+        Color:
+            rgba: gold if self.variant == "nav" and self.active else clear
+        Rectangle:
+            pos: self.x + dp(8), self.y
+            size: self.width - dp(16), dp(3)
+    RPGlyph:
+        text: app.icons.get(root.glyph, "")
+        color: root.foreground
+        font_size: "19sp" if root.variant in ("nav", "filter", "link", "footer") else "22sp"
+        width: self.font_size + dp(1) if root.glyph else 0
+    RPText:
+        text: root.caption
+        text_size: (self.width, self.height) if root.variant == "row" else (None, None)
+        shorten: root.variant == "row"
+        shorten_from: "right"
+        size_hint_x: 1 if root.variant == "row" else None
+        width: self.texture_size[0] if root.variant != "row" else dp(1)
+        font_name: "LexendMedium"
+        font_size: sp(13 if root.variant in ("footer", "link", "filter") or app.small else 15)
+        color: root.foreground
 
-        MDIconButton:
-            component: main.component
-            icon: "star" if self.component.display_name in app.favorites else "star-outline"
-            style: "standard"
-            pos_hint:{"center_x": 0.85, "center_y": 0.8}
-            theme_text_color: "Custom"
-            text_color: app.theme_cls.primaryColor
-            detect_visible: False
-            on_release: app.set_favorite(self)
-
-        MDIconButton:
-            id: context
-            icon: "menu"
-            style: "standard"
-            pos_hint:{"center_x": 0.95, "center_y": 0.8}
-            theme_text_color: "Custom"
-            text_color: app.theme_cls.primaryColor
-            detect_visible: False
-
-        MDButton:
-            pos_hint:{"center_x": 0.9, "center_y": 0.25}
+<ArtTile>:
+    on_release: app.open_builtin(self.action)
+    padding: dp(12 if app.small else 19), dp(10 if app.compact else 15)
+    canvas.before:
+        Color:
+            rgba: (1, 1, 1, 1)
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            source: app.art(self.picture + ".jpg") if self.picture else ""
+            radius: [dp(14)]
+        Color:
+            rgba: (1, 1, 1, .9 if self.hot else 1)
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            texture: app.tile_fade
+            radius: [dp(14)]
+        Color:
+            rgba: self.accent[:3] + [1 if self.hot else .55]
+        Line:
+            rounded_rectangle: self.x, self.y, self.width, self.height, dp(14)
+            width: dp(1.7 if self.hot else .8)
+    BoxLayout:
+        orientation: "vertical"
+        Widget:
+        RPText:
+            text: root.caption
+            color: root.accent if root.hot else ivory
+            font_name: "LexendMedium"
+            font_size: sp(max(15, min(30, root.width / dp(15))))
+            text_size: self.width, None
             size_hint_y: None
-            height: "25dp"
-            component: main.component
-            on_release: app.component_action(self)
-            detect_visible: False
-            MDButtonText:
-                text: "Open"
+            height: self.texture_size[1] + dp(3)
+        RPText:
+            text: root.subtitle if not app.small else ""
+            color: rgb("#e3d6fa")
+            font_size: sp(13 if app.compact else 15)
+            size_hint_y: None
+            height: dp(23) if self.text else 0
+            text_size: self.size
+    RPGlyph:
+        text: app.icons["arrow-right"]
+        color: root.accent
+        size_hint_y: None
+        height: dp(26 if app.small else 36)
+        font_size: sp(19 if app.small else 25)
+        canvas.before:
+            Color:
+                rgba: root.accent[:3] + [.22 if root.hot else .11]
+            Ellipse:
+                pos: self.center_x - self.height / 2, self.y
+                size: self.height, self.height
 
+<ComponentTile>:
+    on_release: app.open_component(self.component)
+    padding: dp(12), dp(6), dp(5), dp(6)
+    spacing: dp(9 if app.compact else 12)
+    canvas.before:
+        Color:
+            rgba: rgb("#32204e") if self.hot else rgb("#211636")
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(12)]
+        Color:
+            rgba: rgb("#b28be6") if self.hot else line
+        Line:
+            rounded_rectangle: self.x, self.y, self.width, self.height, dp(12)
+    FloatLayout:
+        size_hint: None, None
+        size: (dp(39), dp(39)) if app.compact else (dp(46), dp(46))
+        pos_hint: {"center_y": .5}
+        canvas.before:
+            Color:
+                rgba: root.accent[:3] + [.13]
+            RoundedRectangle:
+                pos: self.pos
+                size: self.size
+                radius: [dp(11)]
+        RPGlyph:
+            pos_hint: {"center_x": .5, "center_y": .5}
+            color: root.accent
+            font_size: "26sp"
+            text: app.icons.get(root.glyph, "") if not root.picture else ""
+        ApAsyncImage:
+            source: root.picture
+            fit_mode: "contain"
+            size_hint: .8, .8
+            pos_hint: {"center_x": .5, "center_y": .5}
+            opacity: 1 if root.picture else 0
+            on_error: root.picture = ""
+    BoxLayout:
+        orientation: "vertical"
+        size_hint_y: None
+        height: self.minimum_height
+        pos_hint: {"center_y": .5}
+        RPText:
+            text: root.caption
+            font_name: "LexendMedium"
+            font_size: sp(14 if app.compact else 16)
+            size_hint_y: None
+            height: min(dp(44), self.texture_size[1])
+            text_size: self.width, None
+            max_lines: 2
+        RPText:
+            text: root.subtitle
+            text_size: self.size
+            color: muted
+            size_hint_y: None
+            font_size: "12sp"
+            height: dp(21) if self.text else 0
+            shorten: True
+            shorten_from: "right"
+    KioskAction:
+        glyph: "star" if self.active else "star-outline"
+        active: bool(root.component and root.component.display_name in app.favorites)
+        hint: "Retirer des favoris" if self.active else "Ajouter aux favoris"
+        pos_hint: {"center_y": .5}
+        padding: dp(7), 0
+        on_release: app.toggle_favorite(root.component)
+    KioskAction:
+        glyph: "" if root.compact else "dots-horizontal"
+        hint: "Détails et raccourci"
+        pos_hint: {"center_y": .5}
+        padding: (0 if root.compact else dp(5)), 0
+        visible: not root.compact
+        on_release: app.show_details(root.component)
 
-MDFloatLayout:
-    id: top_screen
+<RPScroll@ScrollView>:
+    do_scroll_x: False
+    scroll_type: ["bars", "content"]
+    scroll_wheel_distance: "90dp"
+    bar_width: "6dp"
+    bar_color: rgb("#b190db")
+    bar_inactive_color: rgb("#71559499")
+    always_overscroll: False
 
-    MDGridLayout:
-        id: grid
-        cols: 2
-        spacing: "5dp"
-        padding: "10dp"
+<ToolCover>:
+    art_right: self.right - max(0, app.margin - dp(144))
+    fade_width: min(self.height * .56, (self.right - self.art_right) * 4)
+    size_hint_y: None
+    height: dp(134 if app.small else 163 if app.dense else 215)
+    canvas.before:
+        Color:
+            rgba: rgb("#211040")
+        Rectangle:
+            pos: self.pos
+            size: self.size
+        Color:
+            rgba: 1, 1, 1, 1
+        Rectangle:
+            source: app.art(self.picture) if self.picture else ""
+            pos: self.art_right - self.height * 3, self.y
+            size: self.height * 3, self.height
+        Rectangle:
+            texture: app.hero_fade
+            pos: self.art_right - self.height * 3, self.y
+            size: self.height * 3, self.height
+        Rectangle:
+            texture: app.hero_edge
+            pos: self.art_right - self.fade_width, self.y
+            size: self.fade_width, self.height
+        Color:
+            rgba: rgb("#765294")
+        Rectangle:
+            pos: self.pos
+            size: self.width, 1
 
-        MDGridLayout:
+<RPSection@BoxLayout>:
+    caption: ""
+    size_hint_y: None
+    height: dp(45 if app.dense else 52)
+    spacing: "10dp"
+    RPGlyph:
+        text: app.icons["star-four-points"]
+        font_size: "17sp"
+    RPText:
+        text: root.caption
+        size_hint_x: None
+        width: self.texture_size[0]
+        text_size: None, None
+        font_name: "Randopolis"
+        font_size: sp(18 if app.compact else 21)
+    Widget:
+        canvas:
+            Color:
+                rgba: line
+            Rectangle:
+                pos: self.x, self.center_y
+                size: self.width, 1
+
+<KioskDialog>:
+    size_hint: None, None
+    width: min(app.root.width - dp(48), dp(570))
+    height: min(app.root.height - dp(62), contents.minimum_height + dp(42))
+    background: ""
+    background_color: 0, 0, 0, 0
+    overlay_color: .035, .015, .09, .78
+    BoxLayout:
+        orientation: "vertical"
+        padding: "22dp", "21dp"
+        canvas.before:
+            Color:
+                rgba: rgb("#201435")
+            RoundedRectangle:
+                pos: self.pos
+                size: self.size
+                radius: [dp(17)]
+            Color:
+                rgba: rgb("#906da6")
+            Line:
+                rounded_rectangle: self.x, self.y, self.width, self.height, dp(17)
+        RPScroll:
+            BoxLayout:
+                id: contents
+                size_hint_y: None
+                height: self.minimum_height
+                orientation: "vertical"
+                spacing: "10dp"
+                padding: "4dp", "0dp"
+                BoxLayout:
+                    size_hint_y: None
+                    height: max(dp(42), heading.texture_size[1])
+                    RPText:
+                        id: heading
+                        text: root.heading
+                        text_size: self.width, None
+                        font_name: "LexendMedium"
+                        color: gold
+                        font_size: "22sp"
+                    KioskAction:
+                        glyph: "close"
+                        on_release: root.dismiss()
+                RPText:
+                    text: root.body
+                    font_size: "15sp"
+                    size_hint_y: None
+                    height: self.texture_size[1] + dp(10) if self.text else 0
+                    text_size: self.width, None
+                    color: muted
+                BoxLayout:
+                    id: actions
+                    size_hint_y: None
+                    height: self.minimum_height
+                    orientation: "vertical"
+                    spacing: "8dp"
+
+FloatLayout:
+    on_size: app.resize(*self.size)
+    canvas.before:
+        Color:
+            rgba: 1, 1, 1, 1
+        Rectangle:
+            pos: self.pos
+            size: self.size
+            texture: app.backdrop
+    BoxLayout:
+        id: main
+        orientation: "vertical"
+        disabled: not app.ready
+        TitleBar:
             id: navigation
-            cols: 1
-            size_hint_x: 0.25
-
-            MDButton:
-                id: all
-                style: "text"
-                type: ("CLIENT", "TOOL", "ADJUSTER", "MISC")
-                on_release: app.filter_clients_by_type(self)
-
-                MDButtonIcon:
-                    icon: "asterisk"
-                MDButtonText:
-                    text: "All"
-            MDButton:
-                id: client
-                style: "text"
-                type: ("CLIENT", )
-                on_release: app.filter_clients_by_type(self)
-
-                MDButtonIcon:
-                    icon: "controller"
-                MDButtonText:
-                    text: "Client"
-            MDButton:
-                id: Tool
-                style: "text"
-                type: ("TOOL", )
-                on_release: app.filter_clients_by_type(self)
-
-                MDButtonIcon:
-                    icon: "desktop-classic"
-                MDButtonText:
-                    text: "Tool"
-            MDButton:
-                id: adjuster
-                style: "text"
-                type: ("ADJUSTER", )
-                on_release: app.filter_clients_by_type(self)
-
-                MDButtonIcon:
-                    icon: "wrench"
-                MDButtonText:
-                    text: "Adjuster"
-            MDButton:
-                id: misc
-                style: "text"
-                type: ("MISC", )
-                on_release: app.filter_clients_by_type(self)
-
-                MDButtonIcon:
-                    icon: "dots-horizontal-circle-outline"
-                MDButtonText:
-                    text: "Misc"
-
-            MDButton:
-                id: favorites
-                style: "text"
-                type: ("favorites", )
-                on_release: app.filter_clients_by_type(self)
-
-                MDButtonIcon:
-                    icon: "star"
-                MDButtonText:
-                    text: "Favorites"
-
-            MDNavigationDrawerDivider:
-
-            MDBoxLayout:
-                orientation: "horizontal"
-                MDIconButton:
-                    icon: "alert" if app.failed_worlds else ""
-                    theme_text_color: "Custom"
-                    text_color: "D23C42"
-                    disabled: not app.failed_worlds
-                    on_release: app.display_failed()
-
-
-        MDGridLayout:
-            id: main_layout
-            cols: 1
-            spacing: "10dp"
-
-            MDTextField:
-                id: search_box
-                mode: "outlined"
-                set_text: app.filter_clients_by_name
-
-                MDTextFieldLeadingIcon:
-                    icon: "magnify"
-
-                MDTextFieldHintText:
-                    text: "Search"
-
-            ScrollBox:
-                id: button_layout
-
-
-<LoadingScreen>:
-    label: label
-    md_bg_color: self.theme_cls.backgroundColor
-    ApAsyncImage:
-        source: Utils.local_path("data/icon.png")
-        pos_hint: {"center_x": 0.5, "center_y": 0.5}
-        size_hint: None, None
-        size: 512, 512
-        opacity: 0.5
-    MDCircularProgressIndicator:
-        pos_hint: {"center_x": 0.5, "center_y": 0.5}
-        size: 550, 550
-        size_hint: None, None
-    MDLabel:
-        id: label
-        text: "Loading..."
+            size_hint_y: None
+            height: dp(64 if app.dense else 76)
+            padding: app.margin, 0, max(app.margin, window_buttons.width + dp(19)), 0
+            spacing: dp(6 if app.compact else 12)
+            canvas.before:
+                Color:
+                    rgba: rgb("#130b24")
+                Rectangle:
+                    pos: self.pos
+                    size: self.size
+                Color:
+                    rgba: line
+                Rectangle:
+                    pos: self.pos
+                    size: self.width, 1
+            Image:
+                source: app.art("mark.png")
+                size_hint_x: None
+                width: dp(38 if app.compact else 46)
+                fit_mode: "contain"
+                mipmap: True
+            RPText:
+                text: "Randopolis" if not app.small else ""
+                font_name: "Randopolis"
+                font_size: sp(20 if app.compact else 24)
+                color: gold
+                text_size: None, None
+                size_hint_x: None
+                width: self.texture_size[0] + dp(22 if not app.compact else 7)
+            KioskAction:
+                id: home_nav
+                variant: "nav"
+                caption: "Accueil"
+                glyph: "" if app.small else "home-variant-outline"
+                active: app.page == "home"
+                on_release: app.navigate("home")
+            KioskAction:
+                id: library_nav
+                variant: "nav"
+                caption: "Bibliothèque"
+                glyph: "" if app.small else "view-grid-outline"
+                active: app.page == "library"
+                on_release: app.navigate("library")
+            KioskAction:
+                id: favorites_nav
+                variant: "nav"
+                caption: "Favoris"
+                glyph: "" if app.small else "star-outline"
+                active: app.page == "favorites"
+                on_release: app.navigate("favorites")
+            AnchorLayout:
+                anchor_x: "right"
+                anchor_y: "center"
+                KioskAction:
+                    caption: "Options Creator" if app.page == "creator" else "Générer"
+                    variant: "nav"
+                    visible: app.page in ("creator", "players")
+                    glyph: "book-open-page-variant" if app.page == "creator" else "dice-multiple"
+                    active: True
+                    hint: "Revenir à la page précédente"
+                    on_release: app.tools[app.page].back()
+                BoxLayout:
+                    id: quick_search
+                    size_hint: None, None
+                    disabled: app.page in ("creator", "players")
+                    opacity: 0 if self.disabled else 1
+                    width: 0 if self.disabled else min(self.parent.width, dp(175 if app.small else 310), navigation.width * .255) if self.parent else 0
+                    height: dp(40)
+                    search_active: search.focus
+                    pos_hint: {"center_y": .5}
+                    padding: dp(11), 0, dp(7), 0
+                    spacing: dp(7)
+                    canvas.before:
+                        Color:
+                            rgba: rgb("#231838")
+                        RoundedRectangle:
+                            pos: self.pos
+                            size: self.size
+                            radius: [dp(10)]
+                        Color:
+                            rgba: gold if self.search_active else line
+                        Line:
+                            rounded_rectangle: self.x, self.y, self.width, self.height, dp(10)
+                    RPGlyph:
+                        text: app.icons["magnify"]
+                        color: gold if search.focus else muted
+                        font_size: "21sp"
+                    SearchBox:
+                        id: search
+                        hint_text: "Rechercher…"
+                        hint_text_color: rgb("#b2a7c7")
+                        foreground_color: ivory
+                        background_normal: ""
+                        background_active: ""
+                        background_color: clear
+                        cursor_color: gold
+                        selection_color: .56, .36, .86, .65
+                        padding: 0, (self.height - self.line_height) / 2
+                        font_name: "Lexend"
+                        font_size: "14sp"
+                        multiline: False
+                        write_tab: False
+                        on_text: app.search(self.text)
+                        on_text_validate: app.submit_search()
+                    RPText:
+                        text: "Ctrl K"
+                        size_hint: None, None
+                        width: dp(46) if self.opacity else 0
+                        height: dp(24)
+                        pos_hint: {"center_y": .5}
+                        opacity: 0 if app.compact or search.text or search.focus else 1
+                        color: muted
+                        font_size: "11sp"
+                        halign: "center"
+                        canvas.before:
+                            Color:
+                                rgba: rgb("#38294e")
+                            RoundedRectangle:
+                                pos: self.pos
+                                size: self.size
+                                radius: [dp(5)]
+                    KioskAction:
+                        glyph: "close"
+                        hint: "Effacer la recherche"
+                        visible: bool(search.text)
+                        padding: 0, 0
+                        on_release: search.text = ""
+            KioskAction:
+                id: fullscreen
+                glyph: "fullscreen-exit" if Window.fullscreen else "fullscreen"
+                hint: "Quitter le plein écran (F11)" if Window.fullscreen else "Plein écran (F11)"
+                pos_hint: {"center_y": .5}
+                on_release: app.fullscreen()
+        ScreenManager:
+            id: pages
+            transition: NoTransition()
+            Screen:
+                name: "home"
+                RPScroll:
+                    id: home_scroll
+                    BoxLayout:
+                        orientation: "vertical"
+                        size_hint_y: None
+                        height: max(self.minimum_height, home_scroll.height)
+                        ToolCover:
+                            id: welcome
+                            picture: "welcome.jpg"
+                            height: round(max(dp(198 if app.small else 214 if app.dense else 260), min(self.width * .28, home_scroll.height - dashboard.height, dp(680))))
+                            BoxLayout:
+                                size_hint: None, None
+                                width: welcome.width - app.margin * 2
+                                height: self.minimum_height
+                                pos_hint: {"center_y": .5}
+                                x: welcome.x + app.margin
+                                orientation: "vertical"
+                                spacing: dp(4 if app.dense else 8)
+                                BoxLayout:
+                                    size_hint_y: None
+                                    height: dp(20)
+                                    spacing: dp(8)
+                                    RPGlyph:
+                                        text: app.icons["creation"]
+                                        font_size: "19sp"
+                                    RPText:
+                                        text: "LANCEUR ARCHIPELAGO"
+                                        text_size: None, None
+                                        size_hint_x: None
+                                        width: self.texture_size[0]
+                                        font_name: "LexendMedium"
+                                        color: gold
+                                        font_size: sp(11 if app.compact else 13)
+                                    Widget:
+                                        canvas:
+                                            Color:
+                                                rgba: rgb("#ffda8177")
+                                            Rectangle:
+                                                pos: self.x, self.center_y
+                                                size: dp(44), 1
+                                RPText:
+                                    id: headline
+                                    text: "Prêt à jouer ?"
+                                    size_hint_y: None
+                                    height: self.texture_size[1]
+                                    text_size: None, None
+                                    size_hint_x: None
+                                    width: self.texture_size[0]
+                                    font_name: "Randopolis"
+                                    font_size: sp(max(29, min(48 if app.dense else 62, welcome.width / dp(23))))
+                                    color: rgb("#fff6e3")
+                                RPText:
+                                    id: introduction
+                                    text: "Glissez un patch ou un APWorld ici." if app.small else "Glissez un patch ou un APWorld dans la fenêtre."
+                                    size_hint: None, None
+                                    text_size: None, None
+                                    size: self.texture_size
+                                    line_height: 1.22
+                                    font_size: sp(max(13, min(18, welcome.width / dp(78))))
+                                    color: rgb("#ece3ff")
+                                Widget:
+                                    size_hint_y: None
+                                    height: dp(7 if app.dense else 14)
+                                BoxLayout:
+                                    size_hint_y: None
+                                    height: dp(46)
+                                    spacing: dp(12)
+                                    KioskAction:
+                                        id: patch
+                                        caption: "Ouvrir un patch"
+                                        glyph: "puzzle-outline"
+                                        variant: "secondary"
+                                        on_release: app.open_builtin("Open Patch")
+                                    KioskAction:
+                                        id: install
+                                        caption: "Installer un APWorld"
+                                        glyph: "earth"
+                                        variant: "secondary"
+                                        on_release: app.open_builtin("Install APWorld")
+                        BoxLayout:
+                            id: dashboard
+                            orientation: "vertical"
+                            size_hint_y: None
+                            height: self.minimum_height
+                            padding: app.margin, dp(6 if app.dense else 14), app.margin, dp(13 if app.dense else 20)
+                            RPSection:
+                                caption: "Préparer une partie"
+                                KioskAction:
+                                    id: players
+                                    variant: "link"
+                                    caption: "Dossier joueurs"
+                                    glyph: "folder-open-outline"
+                                    pos_hint: {"center_y": .5}
+                                    on_release: app.open_folder("players")
+                            GridLayout:
+                                id: quick
+                                cols: 3
+                                spacing: dp(12 if app.compact else 18)
+                                size_hint_y: None
+                                height: max(dp(100), round((self.width - 2 * self.spacing[0]) / 6))
+                                ArtTile:
+                                    id: generate
+                                    picture: "generate"
+                                    caption: "Générer"
+                                    subtitle: "Créer une seed multimonde"
+                                    action: "Generate"
+                                    accent: gold
+                                ArtTile:
+                                    id: host
+                                    picture: "host"
+                                    caption: "Héberger"
+                                    subtitle: "Lancer un serveur local"
+                                    action: "Host"
+                                    accent: pink
+                                ArtTile:
+                                    id: options
+                                    picture: "options"
+                                    caption: "Options Creator"
+                                    subtitle: "Créer un fichier YAML"
+                                    action: "Options Creator"
+                                    accent: rgb("#a7c7ff")
+                            Widget:
+                                size_hint_y: None
+                                height: dp(8 if app.dense else 16)
+                            RPSection:
+                                caption: "Clients de jeu"
+                                KioskAction:
+                                    id: all_clients
+                                    variant: "link"
+                                    caption: "Tous les clients"
+                                    glyph: "arrow-right"
+                                    padding: 0, 0
+                                    pos_hint: {"center_y": .5}
+                                    on_release: app.navigate("library", "CLIENT")
+                            GridLayout:
+                                id: clients
+                                cols: 2 if app.small else 4
+                                spacing: quick.spacing
+                                size_hint_y: None
+                                height: self.minimum_height
+                                row_default_height: dp(70 if app.dense else 82)
+                                row_force_default: True
+                        Widget:
+            Screen:
+                name: "library"
+                BoxLayout:
+                    orientation: "vertical"
+                    padding: app.margin, dp(18), app.margin, dp(12)
+                    spacing: dp(14)
+                    BoxLayout:
+                        size_hint_y: None
+                        height: dp(46)
+                        RPText:
+                            text_size: self.size
+                            text: "Mes favoris" if app.page == "favorites" else "Bibliothèque"
+                            font_name: "Randopolis"
+                            font_size: sp(25 if app.small else 30)
+                            color: gold
+                        RPText:
+                            size_hint_x: None
+                            width: self.texture_size[0]
+                            text_size: None, None
+                            text: str(app.match_count) + (" résultats" if app.match_count > 1 else " résultat")
+                            color: muted
+                            font_size: "14sp"
+                    BoxLayout:
+                        id: categories
+                        size_hint_y: None
+                        height: dp(40) if app.page != "favorites" else 0
+                        opacity: 0 if self.disabled else 1
+                        disabled: app.page == "favorites"
+                        spacing: dp(10)
+                        KioskAction:
+                            variant: "filter"
+                            caption: "Tout"
+                            active: app.category == "all"
+                            on_release: app.select_category("all")
+                        KioskAction:
+                            variant: "filter"
+                            caption: "Clients"
+                            glyph: "gamepad-variant-outline"
+                            active: app.category == "CLIENT"
+                            on_release: app.select_category("CLIENT")
+                        KioskAction:
+                            variant: "filter"
+                            caption: "Outils"
+                            glyph: "tools"
+                            active: app.category == "TOOL"
+                            on_release: app.select_category("TOOL")
+                        KioskAction:
+                            variant: "filter"
+                            caption: "Ajusteurs"
+                            glyph: "tune-variant"
+                            active: app.category == "ADJUSTER"
+                            on_release: app.select_category("ADJUSTER")
+                        KioskAction:
+                            variant: "filter"
+                            caption: "Divers"
+                            glyph: "dots-horizontal"
+                            active: app.category == "MISC"
+                            on_release: app.select_category("MISC")
+                    FloatLayout:
+                        RPScroll:
+                            id: library_scroll
+                            pos_hint: {"x": 0, "y": 0}
+                            GridLayout:
+                                id: results
+                                cols: max(1, min(4, int(self.width / dp(333))))
+                                row_default_height: dp(94)
+                                row_force_default: True
+                                size_hint_y: None
+                                height: self.minimum_height
+                                padding: dp(2), dp(2), dp(10), dp(10)
+                                spacing: dp(12)
+                        BoxLayout:
+                            orientation: "vertical"
+                            opacity: 0 if app.match_count else 1
+                            disabled: bool(app.match_count)
+                            spacing: dp(12)
+                            size_hint_y: None
+                            height: self.minimum_height
+                            pos_hint: {"center_x": .5, "center_y": .53}
+                            RPGlyph:
+                                size_hint: 1, None
+                                height: dp(62)
+                                font_size: "55sp"
+                                text: app.icons["star-outline" if app.page == "favorites" and not search.text else "magnify"]
+                            RPText:
+                                text: "Aucun favori" if app.page == "favorites" and not search.text else "Aucun résultat"
+                                font_name: "LexendMedium"
+                                font_size: "23sp"
+                                size_hint_y: None
+                                height: dp(34)
+                                halign: "center"
+                            RPText:
+                                text: "Utilisez l’étoile d’un composant pour le retrouver ici." if app.page == "favorites" and not search.text else "Essayez un autre nom ou élargissez votre recherche."
+                                color: muted
+                                size_hint_y: None
+                                height: dp(32)
+                                halign: "center"
+                            KioskAction:
+                                variant: "secondary"
+                                caption: "Voir la bibliothèque"
+                                glyph: "view-grid-outline"
+                                pos_hint: {"center_x": .5}
+                                on_release: app.navigate("library", "all")
+        BoxLayout:
+            id: status
+            size_hint_y: None
+            height: dp(50)
+            padding: app.margin, 0
+            spacing: dp(8)
+            canvas.before:
+                Color:
+                    rgba: rgb("#130c24")
+                Rectangle:
+                    pos: self.pos
+                    size: self.size
+                Color:
+                    rgba: line
+                Rectangle:
+                    pos: self.x, self.top
+                    size: self.width, 1
+            Widget:
+                size_hint_x: None
+                width: dp(9)
+                canvas:
+                    Color:
+                        rgba: pink if app.failure_count else rgb("#80e0bd")
+                    Ellipse:
+                        size: dp(8), dp(8)
+                        pos: self.x, self.center_y - dp(4)
+            RPText:
+                text: str(app.world_count) + " mondes chargés"
+                size_hint_x: None
+                text_size: None, None
+                width: self.texture_size[0]
+                color: muted
+                font_size: "13sp"
+            KioskAction:
+                id: failures
+                glyph: "alert-outline"
+                caption: (str(app.failure_count) + " en erreur") if app.failure_count else ""
+                variant: "footer"
+                active: True
+                visible: bool(app.failure_count)
+                pos_hint: {"center_y": .5}
+                on_release: app.show_failures()
+            Widget:
+            KioskAction:
+                id: files
+                variant: "footer"
+                caption: "Mes fichiers"
+                glyph: "folder-outline"
+                on_release: app.show_files()
+                pos_hint: {"center_y": .5}
+            KioskAction:
+                id: config
+                variant: "footer"
+                caption: "Paramètres"
+                glyph: "cog-outline"
+                on_release: app.open_builtin("Open host.yaml")
+                pos_hint: {"center_y": .5}
+            RPText:
+                text: "Archipelago " + app.version if not app.small else ""
+                size_hint_x: None
+                width: self.texture_size[0] + dp(12)
+                text_size: None, None
+                color: rgb("#ac9ac3")
+                font_size: "12sp"
+    FloatLayout:
+        id: splash
+        canvas.before:
+            Color:
+                rgba: 1, 1, 1, 1
+            Rectangle:
+                pos: self.pos
+                size: self.size
+                texture: app.backdrop
+        BoxLayout:
+            orientation: "vertical"
+            size_hint: .84, None
+            height: self.minimum_height
+            pos_hint: {"center_x": .5, "center_y": .5}
+            spacing: "13dp"
+            Image:
+                source: app.art("mark.png")
+                mipmap: True
+                size_hint_y: None
+                height: dp(98)
+            RPText:
+                text: "Randopolis"
+                font_name: "Randopolis"
+                font_size: "36sp"
+                halign: "center"
+                color: gold
+                size_hint_y: None
+                height: dp(55)
+            RPText:
+                text: "Impossible de charger les mondes." if app.loading_error else "Chargement des mondes…"
+                halign: "center"
+                color: muted
+                size_hint_y: None
+                height: dp(26)
+            KioskAction:
+                variant: "secondary"
+                caption: "Afficher le diagnostic"
+                glyph: "alert-outline"
+                pos_hint: {"center_x": .5}
+                visible: bool(app.loading_error)
+                height: dp(48) if app.loading_error else 0
+                on_release: app.show_error("Erreur de chargement", app.loading_error)
+    RPWindowControls:
+        id: window_buttons
+        height: navigation.height
+        x: root.right - self.width - dp(10)
+        y: root.top - self.height
+    RPText:
+        id: toast
+        text: app.notice
+        text_size: min(dp(560), self.parent.width - dp(90)) if self.parent else dp(200), None
         halign: "center"
-        pos_hint: {"center_x": 0.5, "center_y": 0.5}
-        theme_text_color: "Primary"
+        opacity: 1 if app.notice else 0
+        size_hint: None, None
+        pos_hint: {"center_x": .5}
+        y: dp(146 if app.page == "players" else 62)
+        width: self.texture_size[0] + dp(25)
+        height: self.texture_size[1] + dp(22)
+        canvas.before:
+            Color:
+                rgba: rgb("#382351")
+            RoundedRectangle:
+                pos: self.pos
+                size: self.size
+                radius: [dp(12)]
+            Color:
+                rgba: rgb("#b28be6")
+            Line:
+                rounded_rectangle: self.x, self.y, self.width, self.height, dp(12)
+    RPText:
+        id: tooltip
+        font_size: "13sp"
+        size_hint: None, None
+        size: self.texture_size[0] + dp(20), self.texture_size[1] + dp(13)
+        opacity: 1 if self.text else 0
+        canvas.before:
+            Color:
+                rgba: rgb("#493066")
+            RoundedRectangle:
+                pos: self.pos
+                size: self.size
+                radius: [dp(7)]

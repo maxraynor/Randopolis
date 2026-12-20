@@ -1,0 +1,290 @@
+#:kivy 2.3.0
+#:import rgb kivy.utils.get_color_from_hex
+
+<PlayerTile>:
+    spacing: dp(9 if app.small else 14)
+    padding: dp(10 if app.small else 15), 0
+    canvas.before:
+        Color:
+            rgba: rgb("#3c285a") if self.hot else rgb("#302047") if self.chosen else rgb("#241938")
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(11)]
+        Color:
+            rgba: gold if self.hot else rgb("#754466") if self.invalid else rgb("#5b4278") if self.chosen else line
+        Line:
+            rounded_rectangle: self.x, self.y, self.width, self.height, dp(11)
+    RPGlyph:
+        font_size: sp(20 if app.small else 24)
+        width: dp(30 if app.small else 42)
+        text: app.icons["alert-outline" if root.invalid else "check" if root.chosen else "account-outline"]
+        color: pink if root.invalid else gold if root.chosen else rgb("#cda7ff")
+        canvas.before:
+            Color:
+                rgba: self.color[:3] + [.12]
+            RoundedRectangle:
+                pos: self.x, self.center_y - self.width / 2
+                size: self.width, self.width
+                radius: [dp(11)]
+    BoxLayout:
+        orientation: "vertical"
+        size_hint_y: None
+        height: self.minimum_height
+        pos_hint: {"center_y": .5}
+        BoxLayout:
+            height: dp(25)
+            size_hint_y: None
+            spacing: dp(8)
+            RPText:
+                text: root.player
+                font_name: "LexendMedium"
+                font_size: sp(14 if app.compact else 17)
+                text_size: self.size
+                color: pink if root.invalid else ivory
+                shorten: True
+                shorten_from: "right"
+            RPText:
+                text: "" if app.small or root.invalid else root.filename
+                color: muted
+                font_size: sp(12 if app.compact else 13)
+                size_hint_x: .9 if self.text else None
+                width: dp(1) if self.text else 0
+                text_size: self.size
+                halign: "right"
+                shorten: True
+                shorten_from: "center"
+        RPText:
+            text: root.game
+            color: pink if root.invalid else gold if root.chosen else rgb("#d1bcf8")
+            font_size: sp(13 if app.compact else 14)
+            size_hint_y: None
+            height: dp(21)
+            text_size: self.size
+            shorten: True
+            shorten_from: "right"
+        RPText:
+            text: root.filename if app.small and not root.invalid else ""
+            font_size: "11sp"
+            size_hint_y: None
+            height: dp(16) if self.text else 0
+            color: muted
+            text_size: self.size
+            shorten: True
+            shorten_from: "center"
+    RPGlyph:
+        text: app.icons["chevron-right" if root.invalid else "minus" if root.chosen else "plus"]
+        color: pink if root.invalid else gold if root.hot else muted
+        font_size: "21sp"
+
+<PlayerColumn>:
+    orientation: "vertical"
+    padding: dp(8 if app.small else 13), 0, dp(8 if app.small else 13), dp(10)
+    canvas.before:
+        Color:
+            rgba: rgb("#201533") if self.chosen else rgb("#19102b")
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(15)]
+        Color:
+            rgba: rgb("#886746") if self.chosen else line
+        Line:
+            rounded_rectangle: self.x, self.y, self.width, self.height, dp(15)
+    BoxLayout:
+        size_hint_y: None
+        height: dp(46 if app.small else 57 if app.dense else 67)
+        spacing: dp(4 if app.small else 9)
+        padding: dp(5), 0, 0, 0
+        RPText:
+            text: "Sélection" if root.chosen else "Disponibles" if app.small else "YAML disponibles"
+            font_name: "LexendMedium"
+            font_size: sp(14 if app.small else 17 if app.compact else 20)
+            color: gold if root.chosen else ivory
+            size_hint_x: None
+            width: self.texture_size[0]
+        RPText:
+            text: str(root.count)
+            color: gold if root.chosen else muted
+            font_name: "LexendMedium"
+            font_size: "13sp"
+            size_hint: None, None
+            height: dp(24)
+            width: max(dp(27), self.texture_size[0] + dp(11))
+            pos_hint: {"center_y": .5}
+            canvas.before:
+                Color:
+                    rgba: self.color[:3] + [.13]
+                RoundedRectangle:
+                    pos: self.pos
+                    size: self.size
+                    radius: [dp(8)]
+        Widget:
+        KioskAction:
+            id: bulk
+            caption: "Tout retirer" if root.chosen else "Tout ajouter"
+            variant: "link"
+            visible: root.can_change
+            pos_hint: {"center_y": .5}
+            on_release: root.bulk_action()
+    FloatLayout:
+        RecycleView:
+            id: rows
+            pos_hint: {"x": 0, "y": 0}
+            viewclass: "PlayerTile"
+            do_scroll_x: False
+            scroll_type: ["bars", "content"]
+            scroll_wheel_distance: "90dp"
+            bar_width: "5dp"
+            bar_color: rgb("#b190db")
+            bar_inactive_color: rgb("#71559499")
+            always_overscroll: False
+            RecycleBoxLayout:
+                default_size: None, dp(76 if app.small else 69 if app.dense else 80)
+                default_size_hint: 1, None
+                size_hint_y: None
+                height: self.minimum_height
+                padding: dp(1), dp(1), dp(6), dp(2)
+                spacing: dp(8)
+                orientation: "vertical"
+        BoxLayout:
+            orientation: "vertical"
+            size_hint: .92, None
+            height: self.minimum_height
+            pos_hint: {"center_x": .5, "center_y": .5}
+            opacity: 0 if root.count else 1
+            spacing: dp(12)
+            RPGlyph:
+                text: app.icons["playlist-plus" if root.chosen else "file-document-outline"]
+                font_size: sp(34 if app.compact else 49)
+                size_hint_y: None
+                height: self.font_size + dp(3)
+                color: rgb("#9881ba")
+                pos_hint: {"center_x": .5}
+            RPText:
+                text: root.empty
+                color: muted
+                size_hint_y: None
+                text_size: self.width, None
+                font_size: sp(13 if app.small else 15)
+                height: self.texture_size[1]
+                halign: "center"
+
+PlayersView:
+    orientation: "vertical"
+    ToolCover:
+        id: cover
+        picture: "players.jpg"
+        BoxLayout:
+            orientation: "vertical"
+            spacing: dp(4 if app.dense else 8)
+            size_hint: None, None
+            width: min(cover.width * .49, dp(570))
+            height: self.minimum_height
+            pos_hint: {"center_y": .5}
+            x: cover.x + app.margin
+            KioskAction:
+                id: back_home
+                caption: "Retour"
+                variant: "link"
+                glyph: "arrow-left"
+                on_release: root.back()
+            RPText:
+                text: "Générer une seed"
+                font_name: "Randopolis"
+                font_size: sp(25 if app.small else 33 if app.dense else 42)
+                size_hint_y: None
+                height: self.texture_size[1]
+                text_size: self.width, None
+                color: rgb("#fff6e3")
+            KioskField:
+                active: player_search.focus
+                RPGlyph:
+                    text: app.icons["magnify"]
+                    color: gold if player_search.focus else muted
+                KioskInput:
+                    id: player_search
+                    hint_text: "Pseudo, jeu ou fichier…"
+                    on_text: root.render(searching=True)
+                    on_text_validate: root.submit()
+                KioskAction:
+                    glyph: "close"
+                    visible: bool(player_search.text)
+                    hint: "Effacer la recherche"
+                    pos_hint: {"center_y": .5}
+                    on_release: player_search.text = ""
+                RPText:
+                    text: "Ctrl K"
+                    font_size: "12sp"
+                    color: muted
+                    size_hint_x: None
+                    width: dp(48) if self.opacity else 0
+                    opacity: 0 if app.small or player_search.focus or player_search.text else 1
+    BoxLayout:
+        padding: app.margin, dp(9 if app.small else 18 if app.dense else 26), app.margin, 0
+        spacing: dp(12 if app.small else 20)
+        disabled: root.scanning or root.running
+        PlayerColumn:
+            id: available
+        PlayerColumn:
+            id: chosen
+            chosen: True
+            empty: "Ajoute les YAML à utiliser depuis la colonne de gauche."
+    BoxLayout:
+        height: dp(65 if app.small else 77 if app.dense else 92)
+        size_hint_y: None
+        padding: app.margin, 0
+        spacing: dp(4 if app.small else 8)
+        KioskAction:
+            id: create
+            caption: "Créer" if app.small else "Créer un YAML"
+            glyph: "file-document-edit-outline"
+            hint: "Ouvrir Options Creator"
+            variant: "secondary"
+            pos_hint: {"center_y": .5}
+            on_release: app.open_tool("creator")
+        KioskAction:
+            glyph: "folder-open-outline"
+            caption: "" if app.compact else "Dossier des joueurs"
+            hint: "Ouvrir le dossier des joueurs"
+            pos_hint: {"center_y": .5}
+            on_release: app.open_folder("players")
+        KioskAction:
+            id: refresh
+            glyph: "refresh"
+            hint: "Actualiser les YAML"
+            disabled: root.running or root.scanning
+            pos_hint: {"center_y": .5}
+            on_release: root.refresh()
+        KioskAction:
+            id: other
+            glyph: "dots-horizontal"
+            hint: "Génération classique"
+            disabled: root.running
+            pos_hint: {"center_y": .5}
+            on_release: root.show_actions()
+        KioskAction:
+            id: result
+            glyph: "check-circle-outline" if root.success else "alert-outline"
+            caption: "" if app.compact else "Dernier résultat"
+            variant: "link"
+            hint: "Dernier résultat"
+            visible: root.has_result
+            pos_hint: {"center_y": .5}
+            on_release: root.show_result()
+        RPText:
+            text: "Lecture des YAML…" if root.scanning else str(root.player_count) + (" joueurs" if root.player_count > 1 else " joueur")
+            text_size: self.size
+            font_size: sp(13 if app.small else 16)
+            color: gold if root.player_count else muted
+            halign: "right"
+            padding: dp(8), 0
+        KioskAction:
+            id: generate
+            caption: "En cours…" if root.running else "Générer" if app.small else "Générer la seed"
+            glyph: "timer-sand" if root.running else "dice-multiple"
+            variant: "primary"
+            pos_hint: {"center_y": .5}
+            disabled: root.running or root.scanning or root.player_count == 0
+            opacity: .48 if self.disabled and not root.running else 1
+            on_release: root.generate()

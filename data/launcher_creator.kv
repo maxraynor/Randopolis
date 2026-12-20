@@ -1,0 +1,571 @@
+#:kivy 2.3.0
+#:import rgb kivy.utils.get_color_from_hex
+#:import NoTransition kivy.uix.screenmanager.NoTransition
+
+<GameTile>:
+    padding: (dp(12 if app.compact else 16), dp(6))
+    spacing: dp(11 if app.compact else 14)
+    canvas.before:
+        Color:
+            rgba: rgb("#352350") if self.hot else rgb("#231838")
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(13)]
+        Color:
+            rgba: self.accent if self.hot else line
+        Line:
+            rounded_rectangle: self.x, self.y, self.width, self.height, dp(13)
+    FloatLayout:
+        size_hint: None, None
+        size: [dp(44 if app.compact else 54)] * 2
+        pos_hint: {"center_y": .5}
+        canvas.before:
+            Color:
+                rgba: root.accent[:3] + [.14]
+            RoundedRectangle:
+                pos: self.pos
+                size: self.size
+                radius: [dp(14)]
+        RPGlyph:
+            pos_hint: {"center_x": .5, "center_y": .5}
+            font_size: sp(26 if app.compact else 31)
+            text: "" if root.picture else app.icons.get(root.glyph, app.icons["gamepad-variant-outline"])
+            color: root.accent
+        ApAsyncImage:
+            source: root.picture
+            opacity: 1 if root.picture else 0
+            fit_mode: "contain"
+            size_hint: .8, .8
+            pos_hint: {"center_x": .5, "center_y": .5}
+            on_error: root.picture = ""
+    BoxLayout:
+        orientation: "vertical"
+        size_hint_y: None
+        height: self.minimum_height
+        pos_hint: {"center_y": .5}
+        RPText:
+            text: root.game
+            font_name: "LexendMedium"
+            font_size: sp(15 if app.compact else 17)
+            text_size: self.width, None
+            size_hint_y: None
+            height: self.texture_size[1]
+            max_lines: 3
+            color: gold if root.hot else ivory
+        RPText:
+            text: "En cours" if root.draft else root.badge
+            color: gold if root.draft else root.accent
+            font_size: "12sp"
+            text_size: self.size
+            size_hint_y: None
+            height: dp(20) if self.text else 0
+    RPGlyph:
+        font_size: "18sp"
+        color: root.accent if root.hot else rgb("#9384ac")
+        text: app.icons["open-in-new" if root.external else "chevron-right"]
+
+<GroupButton>:
+    padding: "13dp", "6dp"
+    spacing: "7dp"
+    size_hint_y: None
+    height: max(dp(48), section_title.texture_size[1] + dp(16))
+    canvas.before:
+        Color:
+            rgba: rgb("#482c63") if self.active else rgb("#2e2043") if self.hot else clear
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(9)]
+        Color:
+            rgba: gold if self.active else clear
+        RoundedRectangle:
+            pos: self.x, self.y + dp(9)
+            size: dp(3), self.height - dp(18)
+            radius: [dp(2)]
+    RPText:
+        id: section_title
+        text: root.caption
+        text_size: self.width, None
+        font_name: "LexendMedium"
+        font_size: sp(13 if app.compact else 14)
+        color: gold if root.active else ivory
+    RPText:
+        size_hint_x: None
+        width: dp(29)
+        text: str(root.count)
+        font_size: "13sp"
+        color: gold if root.active else muted
+        halign: "right"
+
+<OptionRow>:
+    on_release: self.edit()
+    size_hint_y: None
+    height: max(dp(58), setting_title.texture_size[1] + dp(18))
+    padding: dp(12 if app.small else 17), dp(5), dp(8), dp(5)
+    spacing: dp(7 if app.small else 12)
+    canvas.before:
+        Color:
+            rgba: rgb("#35234e") if self.hot else rgb("#231837")
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(11)]
+        Color:
+            rgba: gold if self.hot else rgb("#76569e") if self.modified else line
+        Line:
+            rounded_rectangle: self.x, self.y, self.width, self.height, dp(11)
+    RPText:
+        id: setting_title
+        text: root.caption
+        text_size: self.width, None
+        font_size: sp(14 if app.compact else 15)
+        color: gold if root.modified else ivory
+    KioskAction:
+        glyph: "help-circle-outline"
+        hint: "Description et valeur par défaut"
+        padding: dp(7), 0
+        pos_hint: {"center_y": .5}
+        on_release: root.help()
+    BoxLayout:
+        size_hint: None, None
+        width: min(dp(320), root.width * .35)
+        height: dp(38)
+        pos_hint: {"center_y": .5}
+        padding: "11dp", 0
+        spacing: "6dp"
+        canvas.before:
+            Color:
+                rgba: rgb("#493061") if root.random else rgb("#18102a")
+            RoundedRectangle:
+                pos: self.pos
+                size: self.size
+                radius: [dp(8)]
+        RPText:
+            text: root.display
+            text_size: self.size
+            color: gold if root.random else ivory
+            font_size: sp(13 if app.compact else 14)
+            shorten: True
+            shorten_from: "right"
+        RPGlyph:
+            text: app.icons.get(root.symbol, "")
+            color: rgb("#88e5bd") if root.symbol == "toggle-switch" else gold if root.random else muted
+            font_size: sp(27 if root.symbol.startswith("toggle") else 20)
+    BoxLayout:
+        size_hint_x: None
+        width: dp(40)
+        KioskAction:
+            glyph: "dice-multiple"
+            visible: root.can_randomize
+            active: root.random
+            hint: "Désactiver le choix aléatoire" if root.random else "Choisir aléatoirement à la génération"
+            padding: dp(8), 0
+            pos_hint: {"center_y": .5}
+            on_release: root.randomize()
+
+<ValueDialog>:
+    size_hint: None, None
+    width: min(app.root.width - dp(50), dp(550))
+    height: min(app.root.height - dp(48), value_content.minimum_height + choices.minimum_height)
+    background: ""
+    background_color: clear
+    overlay_color: .035, .015, .09, .78
+    BoxLayout:
+        id: value_content
+        orientation: "vertical"
+        padding: "22dp", "15dp", "22dp", "22dp"
+        spacing: "9dp"
+        canvas.before:
+            Color:
+                rgba: rgb("#211536")
+            RoundedRectangle:
+                pos: self.pos
+                size: self.size
+                radius: [dp(17)]
+            Color:
+                rgba: rgb("#906da6")
+            Line:
+                rounded_rectangle: self.x, self.y, self.width, self.height, dp(17)
+        BoxLayout:
+            size_hint_y: None
+            height: max(dp(46), dialog_title.texture_size[1])
+            RPText:
+                id: dialog_title
+                text: root.heading
+                font_name: "LexendMedium"
+                font_size: "20sp"
+                text_size: self.width, None
+                color: gold
+            KioskAction:
+                glyph: "close"
+                pos_hint: {"center_y": .5}
+                on_release: root.dismiss()
+        BoxLayout:
+            size_hint_y: None
+            height: dp(40) if root.numeric else 0
+            opacity: 1 if root.numeric else 0
+            disabled: not root.numeric
+            Slider:
+                id: range_slider
+                step: 1
+                padding: dp(14)
+                background_width: 0
+                cursor_size: 0, 0
+                canvas.after:
+                    Color:
+                        rgba: rgb("#5b4875")
+                    RoundedRectangle:
+                        pos: self.x + self.padding, self.center_y - dp(3)
+                        size: self.width - self.padding * 2, dp(6)
+                        radius: [dp(3)]
+                    Color:
+                        rgba: gold
+                    RoundedRectangle:
+                        pos: self.x + self.padding, self.center_y - dp(3)
+                        size: self.value_pos[0] - self.x - self.padding, dp(6)
+                        radius: [dp(3)]
+                    Ellipse:
+                        pos: self.value_pos[0] - dp(10), self.center_y - dp(10)
+                        size: dp(20), dp(20)
+                    Color:
+                        rgba: rgb("#392354")
+                    Ellipse:
+                        pos: self.value_pos[0] - dp(4), self.center_y - dp(4)
+                        size: dp(8), dp(8)
+        BoxLayout:
+            size_hint_y: None
+            height: dp(48) if root.editable else 0
+            opacity: 1 if root.editable else 0
+            disabled: not root.editable
+            spacing: "9dp"
+            KioskField:
+                active: entry.focus
+                KioskInput:
+                    id: entry
+                    hint_text: "Valeur personnalisée"
+                    on_text_validate: root.apply_text()
+            KioskAction:
+                caption: "Appliquer"
+                variant: "primary"
+                glyph: "check"
+                on_release: root.apply_text()
+        RPText:
+            size_hint_y: None
+            height: dp(24) if self.text else 0
+            text: root.error or root.bounds
+            color: pink if root.error else muted
+            font_size: "13sp"
+            text_size: self.size
+        BoxLayout:
+            size_hint_y: None
+            height: dp(46) if root.searchable else 0
+            opacity: 1 if root.searchable else 0
+            disabled: not root.searchable
+            KioskField:
+                active: choice_search.focus
+                RPGlyph:
+                    text: app.icons["magnify"]
+                    color: muted
+                KioskInput:
+                    id: choice_search
+                    hint_text: "Rechercher une valeur…"
+                    on_text: root.filter_choices(self.text)
+        RPScroll:
+            id: list_scroll
+            BoxLayout:
+                id: choices
+                size_hint_y: None
+                height: self.minimum_height
+                orientation: "vertical"
+                spacing: "7dp"
+                padding: dp(2), dp(2), dp(11), dp(2)
+
+CreatorView:
+    transition: NoTransition()
+    Screen:
+        name: "picker"
+        BoxLayout:
+            orientation: "vertical"
+            ToolCover:
+                id: cover
+                picture: "creator.jpg"
+                BoxLayout:
+                    orientation: "vertical"
+                    spacing: dp(4 if app.dense else 8)
+                    size_hint: None, None
+                    width: min(cover.width * .49, dp(570))
+                    height: self.minimum_height
+                    pos_hint: {"center_y": .5}
+                    x: cover.x + app.margin
+                    KioskAction:
+                        id: back_home
+                        caption: "Retour"
+                        variant: "link"
+                        glyph: "arrow-left"
+                        on_release: root.back()
+                    RPText:
+                        text: "Options Creator"
+                        font_name: "Randopolis"
+                        font_size: sp(26 if app.small else 33 if app.dense else 42)
+                        size_hint_y: None
+                        height: self.texture_size[1]
+                        text_size: self.width, None
+                        color: rgb("#fff6e3")
+                    KioskField:
+                        active: game_search.focus
+                        RPGlyph:
+                            text: app.icons["magnify"]
+                            color: gold if game_search.focus else muted
+                        KioskInput:
+                            id: game_search
+                            hint_text: "Rechercher un jeu…"
+                            on_text: root.filter_games()
+                            on_text_validate: root.submit()
+                        KioskAction:
+                            glyph: "close"
+                            visible: bool(game_search.text)
+                            hint: "Effacer la recherche"
+                            pos_hint: {"center_y": .5}
+                            on_release: game_search.text = ""
+                        RPText:
+                            text: "Ctrl K"
+                            font_size: "12sp"
+                            color: muted
+                            size_hint_x: None
+                            width: dp(48) if self.opacity else 0
+                            opacity: 0 if app.small or game_search.focus or game_search.text else 1
+            BoxLayout:
+                padding: app.margin, 0
+                height: dp(59 if app.dense else 72)
+                size_hint_y: None
+                spacing: dp(8)
+                KioskAction:
+                    caption: "Tous les jeux"
+                    variant: "filter"
+                    active: root.mode == "all"
+                    glyph: "view-grid-outline"
+                    pos_hint: {"center_y": .5}
+                    on_release: root.filter_games("all")
+                KioskAction:
+                    id: added_games
+                    caption: "APWorlds ajoutés"
+                    variant: "filter"
+                    active: root.mode == "added"
+                    visible: root.added_count > 0
+                    glyph: "earth"
+                    pos_hint: {"center_y": .5}
+                    on_release: root.filter_games("added")
+                KioskAction:
+                    id: drafts
+                    caption: "En cours"
+                    variant: "filter"
+                    active: root.mode == "drafts"
+                    glyph: "pencil-outline"
+                    visible: root.draft_count > 0
+                    pos_hint: {"center_y": .5}
+                    on_release: root.filter_games("drafts")
+                Widget:
+                RPText:
+                    text: str(root.game_count) + (" jeux" if root.game_count > 1 else " jeu")
+                    color: muted
+                    font_size: "14sp"
+                    size_hint_x: None
+                    width: self.texture_size[0]
+            FloatLayout:
+                RPScroll:
+                    id: game_scroll
+                    size_hint_x: None
+                    width: self.parent.width - app.margin * 2 + dp(12) if self.parent else dp(200)
+                    x: app.margin
+                    pos_hint: {"y": 0}
+                    GridLayout:
+                        id: games
+                        size_hint_y: None
+                        height: self.minimum_height
+                        cols: max(2, min(5, int(self.width / dp(267))))
+                        spacing: dp(12 if app.compact else 16)
+                        padding: dp(2), dp(2), dp(13), dp(18)
+                        row_force_default: True
+                        row_default_height: dp(96 if app.compact else 112)
+                BoxLayout:
+                    size_hint_y: None
+                    height: self.minimum_height
+                    pos_hint: {"center_x": .5, "center_y": .55}
+                    disabled: root.game_count > 0
+                    opacity: 0 if self.disabled else 1
+                    orientation: "vertical"
+                    spacing: dp(12)
+                    RPText:
+                        text: "Aucun jeu trouvé"
+                        font_name: "LexendMedium"
+                        font_size: "21sp"
+                        size_hint_y: None
+                        height: dp(38)
+                    KioskAction:
+                        caption: "Voir tous les jeux"
+                        variant: "secondary"
+                        glyph: "view-grid-outline"
+                        pos_hint: {"center_x": .5}
+                        on_release:
+                            game_search.text = ""
+                            root.filter_games("all")
+    Screen:
+        name: "form"
+        BoxLayout:
+            orientation: "vertical"
+            padding: app.margin, dp(12 if app.dense else 19), app.margin, dp(10)
+            spacing: dp(11 if app.dense else 16)
+            GridLayout:
+                size_hint_y: None
+                height: self.minimum_height
+                cols: 1 if app.small else 2
+                row_default_height: dp(50)
+                row_force_default: True
+                spacing: dp(12)
+                BoxLayout:
+                    spacing: dp(12)
+                    KioskAction:
+                        id: back_games
+                        caption: "Jeux"
+                        glyph: "arrow-left"
+                        variant: "secondary"
+                        pos_hint: {"center_y": .5}
+                        on_release: root.back()
+                    RPText:
+                        text: root.game
+                        font_name: "LexendMedium"
+                        color: gold
+                        font_size: sp(20 if app.compact else 24)
+                        text_size: self.size
+                        shorten: True
+                        shorten_from: "right"
+                BoxLayout:
+                    size_hint_x: None
+                    width: self.parent.width if app.small and self.parent else dp(440 if app.compact else 475)
+                    spacing: "13dp"
+                    KioskField:
+                        pos_hint: {"center_y": .5}
+                        active: player.focus
+                        RPGlyph:
+                            text: app.icons["account-outline"]
+                            color: muted
+                        KioskInput:
+                            id: player
+                            hint_text: "Nom du joueur"
+                            font_size: sp(13 if app.compact else 15)
+                            on_text: root.player_changed(self.text)
+                        RPText:
+                            text: str(len(player.text)) + "/16"
+                            size_hint_x: None
+                            width: dp(39)
+                            font_size: "12sp"
+                            color: pink if len(player.text) > 16 else muted
+                    KioskAction:
+                        id: export_yaml
+                        variant: "primary"
+                        caption: "Exporter le YAML"
+                        glyph: "file-download-outline"
+                        pos_hint: {"center_y": .5}
+                        disabled: root.saving
+                        on_release: root.export()
+            BoxLayout:
+                size_hint_y: None
+                height: dp(48)
+                spacing: dp(12)
+                KioskField:
+                    active: option_search.focus
+                    pos_hint: {"center_y": .5}
+                    RPGlyph:
+                        text: app.icons["magnify"]
+                        color: gold if option_search.focus else muted
+                    KioskInput:
+                        id: option_search
+                        hint_text: "Rechercher une option…"
+                        font_size: sp(13 if app.small else 15)
+                        on_text: root.search_options(self.text)
+                        on_text_validate: root.submit()
+                    KioskAction:
+                        glyph: "close"
+                        visible: bool(option_search.text)
+                        pos_hint: {"center_y": .5}
+                        hint: "Effacer la recherche"
+                        on_release: option_search.text = ""
+                KioskAction:
+                    glyph: "view-list-outline"
+                    caption: "Catégories"
+                    visible: app.small
+                    pos_hint: {"center_y": .5}
+                    variant: "filter"
+                    on_release: root.choose_group()
+                Widget:
+                    size_hint_x: None
+                    width: self.parent.width * .28 if not app.small and self.parent else 0
+                KioskAction:
+                    id: reset_values
+                    variant: "link"
+                    caption: "Réinitialiser"
+                    glyph: "restore"
+                    pos_hint: {"center_y": .5}
+                    on_release: root.reset()
+            BoxLayout:
+                spacing: dp(10 if app.small else 22)
+                BoxLayout:
+                    orientation: "vertical"
+                    size_hint_x: None
+                    width: 0 if app.small else dp(220 if app.compact else 270)
+                    opacity: 0 if app.small else 1
+                    disabled: app.small
+                    RPText:
+                        text: "Catégories"
+                        font_name: "Randopolis"
+                        font_size: "18sp"
+                        size_hint_y: None
+                        height: dp(41)
+                        text_size: self.size
+                    RPScroll:
+                        id: group_scroll
+                        BoxLayout:
+                            id: groups
+                            size_hint_y: None
+                            height: self.minimum_height
+                            orientation: "vertical"
+                            spacing: dp(4)
+                            padding: dp(2), dp(2), dp(10), dp(2)
+                BoxLayout:
+                    orientation: "vertical"
+                    BoxLayout:
+                        size_hint_y: None
+                        height: dp(41)
+                        spacing: dp(12)
+                        RPGlyph:
+                            text: app.icons["star-four-points"]
+                            font_size: "17sp"
+                        RPText:
+                            text: root.group_label
+                            font_name: "LexendMedium"
+                            font_size: "17sp"
+                            text_size: self.size
+                            shorten: True
+                            shorten_from: "right"
+                        RPText:
+                            size_hint_x: None
+                            width: self.texture_size[0] + dp(9)
+                            text: str(root.option_count) + (" options" if root.option_count > 1 else " option")
+                            color: muted
+                            font_size: "13sp"
+                    FloatLayout:
+                        RPScroll:
+                            id: option_scroll
+                            pos_hint: {"x": 0, "y": 0}
+                            BoxLayout:
+                                id: options
+                                size_hint_y: None
+                                height: self.minimum_height
+                                orientation: "vertical"
+                                spacing: dp(8)
+                                padding: dp(2), dp(2), dp(11), dp(12)
+                        RPText:
+                            text: "" if root.option_count else "Aucune option trouvée"
+                            color: muted
+                            pos_hint: {"center_x": .5, "center_y": .5}

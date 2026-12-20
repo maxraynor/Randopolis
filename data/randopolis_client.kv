@@ -1,0 +1,256 @@
+#:kivy 2.3.0
+#:import Window kivy.core.window.Window
+#:import rp_rgb kivy.utils.get_color_from_hex
+
+<RPClientHeader>:
+    size_hint_y: None
+    height: dp(56)
+    padding: dp(18), 0, dp(9), 0
+    spacing: dp(12)
+    canvas.before:
+        Color:
+            rgba: rp_rgb("#130b24")
+        Rectangle:
+            pos: self.pos
+            size: self.size
+        Color:
+            rgba: rp_line
+        Rectangle:
+            pos: self.pos
+            size: self.width, 1
+    Image:
+        source: app.art("mark.png")
+        size_hint_x: None
+        width: dp(34)
+        fit_mode: "contain"
+        mipmap: True
+    RPText:
+        text: "Randopolis" if root.width >= dp(735) else ""
+        font_name: "Randopolis"
+        font_size: "20sp"
+        color: rp_gold
+        size_hint_x: None
+        width: self.texture_size[0]
+    RPText:
+        text: root.caption
+        text_size: self.size
+        font_name: "LexendMedium"
+        shorten: True
+        shorten_from: "right"
+        font_size: "16sp"
+    RPText:
+        text: root.progress
+        color: rp_gold
+        size_hint_x: None
+        width: self.texture_size[0]
+        font_size: "13sp"
+    Widget:
+        size_hint_x: None
+        width: dp(4)
+        canvas:
+            Color:
+                rgba: rp_rgb("#80e0bd" if root.active else "#af91d9")
+            Ellipse:
+                size: dp(8), dp(8)
+                pos: self.x, self.center_y - dp(4)
+    RPText:
+        text: root.connection
+        font_size: "13sp"
+        color: rp_ivory if root.active else rp_muted
+        size_hint_x: None
+        text_size: (dp(150), self.height) if len(self.text) > 14 else (None, None)
+        shorten: True
+        shorten_from: "right"
+        width: self.texture_size[0] + dp(8)
+    RPWindowControls:
+        id: controls
+        height: root.height
+
+<RPClientWelcome>:
+    opacity: 1 if self.feed and not self.feed.data else 0
+    size_hint: None, None
+    width: max(dp(1), min(self.parent.width - dp(32), dp(900))) if self.parent else 0
+    height: max(0, min(self.parent.height - dp(24), self.width / 3, dp(236))) if self.parent else 0
+    pos_hint: {"center_x": .5, "center_y": .5}
+    canvas.before:
+        Color:
+            rgba: rp_rgb("#211040")
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(14)]
+        Color:
+            rgba: 1, 1, 1, 1
+        RoundedRectangle:
+            pos: self.right - self.height * 3, self.y
+            size: self.height * 3, self.height
+            radius: [dp(14)]
+            source: app.art("players.jpg")
+        RoundedRectangle:
+            pos: self.right - self.height * 3, self.y
+            size: self.height * 3, self.height
+            radius: [dp(14)]
+            texture: self.fade
+        Color:
+            rgba: rp_rgb("#644584")
+        Line:
+            rounded_rectangle: self.x, self.y, self.width, self.height, dp(14)
+    BoxLayout:
+        size_hint: None, None
+        width: max(1, root.width - root.height * 1.65 - dp(28))
+        orientation: "vertical"
+        height: self.minimum_height
+        x: root.x + dp(22)
+        spacing: dp(7)
+        pos_hint: {"center_y": .5}
+        BoxLayout:
+            height: dp(21)
+            size_hint_y: None
+            spacing: dp(7)
+            RPGlyph:
+                text: app.icons["creation"]
+                font_size: "18sp"
+            RPText:
+                text: "BIENVENUE"
+                text_size: self.size
+                color: rp_gold
+                font_name: "LexendMedium"
+                font_size: "12sp"
+        RPText:
+            text: "Rejoindre une partie"
+            font_name: "Randopolis"
+            font_size: sp(max(16, min(29, root.width / dp(32))))
+            size_hint_y: None
+            text_size: self.width, None
+            height: self.texture_size[1]
+        RPText:
+            text: "Entrez l’adresse du serveur, puis cliquez sur « Connexion »."
+            font_size: sp(13 if root.width < dp(740) else 15)
+            line_height: 1.18
+            color: rp_rgb("#eee2ff")
+            size_hint_y: None
+            text_size: self.width, None
+            height: self.texture_size[1]
+
+<RPCommandChoice>:
+    size_hint_y: None
+    height: max(dp(52), command_info.texture_size[1] + dp(18))
+    padding: dp(14), 0
+    spacing: dp(13)
+    hovered: self.parent is not None and self.y >= 0 and self.collide_point(*self.to_widget(*Window.mouse_pos))
+    canvas.before:
+        Color:
+            rgba: rp_rgb("#392454") if self.hot else rp_rgb("#281b40")
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(9)]
+    RPText:
+        text: root.command
+        color: rp_gold
+        size_hint_x: None
+        width: min(dp(185), root.width * .32)
+        font_name: "LexendMedium"
+        font_size: "14sp"
+        text_size: self.size
+        shorten: True
+        shorten_from: "right"
+    RPText:
+        id: command_info
+        text: root.summary
+        text_size: self.width, None
+        font_size: "13sp"
+    RPGlyph:
+        text: app.icons["chevron-right"]
+        color: rp_gold if root.hot else rp_muted
+        font_size: "20sp"
+
+<RPClientCommands>:
+    size_hint: None, None
+    size: min(Window.width - dp(44), dp(720)), min(Window.height - dp(44), dp(660))
+    background: ""
+    background_color: rp_clear
+    overlay_color: .035, .015, .09, .78
+    canvas.before:
+        Color:
+            rgba: rp_rgb("#1a112b")
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(16)]
+        Color:
+            rgba: rp_rgb("#715296")
+        Line:
+            rounded_rectangle: self.x, self.y, self.width, self.height, dp(16)
+    BoxLayout:
+        orientation: "vertical"
+        spacing: dp(10)
+        padding: dp(20)
+        BoxLayout:
+            size_hint_y: None
+            height: dp(36)
+            RPText:
+                text: "Commandes"
+                font_name: "Randopolis"
+                font_size: "24sp"
+                color: rp_gold
+            WindowButton:
+                glyph: "window-close"
+                size_hint_x: None
+                width: dp(38)
+                on_release: root.dismiss()
+        RPText:
+            text: "Choisissez une commande pour la préparer dans le chat."
+            color: rp_muted
+            font_size: "14sp"
+            size_hint_y: None
+            height: dp(26)
+        TextInput:
+            id: search
+            hint_text: "Rechercher une commande…"
+            size_hint_y: None
+            height: dp(42)
+            padding: dp(13), (self.height - self.line_height) / 2
+            multiline: False
+            write_tab: False
+            font_name: "Lexend"
+            font_size: "15sp"
+            background_normal: ""
+            background_active: ""
+            background_color: rp_clear
+            foreground_color: rp_ivory
+            hint_text_color: rp_muted
+            cursor_color: rp_gold
+            on_text: root.filter_commands(self.text)
+            on_text_validate: root.choose_match()
+            text_validate_unfocus: False
+            canvas.before:
+                Color:
+                    rgba: rp_rgb("#110c20")
+                RoundedRectangle:
+                    pos: self.pos
+                    size: self.size
+                    radius: [dp(9)]
+                Color:
+                    rgba: rp_gold if self.focus else rp_line
+                Line:
+                    rounded_rectangle: self.x, self.y, self.width, self.height, dp(9)
+        ScrollView:
+            id: scroll
+            do_scroll_x: False
+            scroll_type: ["bars", "content"]
+            bar_width: "6dp"
+            bar_color: rp_gold
+            bar_inactive_color: rp_line
+            BoxLayout:
+                id: commands
+                orientation: "vertical"
+                padding: dp(2), dp(2), dp(10), dp(2)
+                spacing: dp(7)
+                size_hint_y: None
+                height: self.minimum_height
+        RPText:
+            text: "Aucune commande trouvée." if not commands.children else ""
+            size_hint_y: None
+            height: dp(32) if self.text else 0
+            color: rp_muted
