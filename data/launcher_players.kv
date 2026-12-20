@@ -1,25 +1,53 @@
 #:kivy 2.3.0
 #:import rgb kivy.utils.get_color_from_hex
 
+<CommentEditor>:
+    orientation: "vertical"
+    size_hint_y: None
+    height: self.minimum_height
+    spacing: dp(6)
+    KioskField:
+        height: dp(112 if app.dense else 146)
+        active: comment_field.focus
+        KioskInput:
+            id: comment_field
+            multiline: True
+            hint_text: "Un détail à retenir pour la prochaine partie…"
+            on_text: root.error = ""
+    BoxLayout:
+        size_hint_y: None
+        height: dp(24)
+        RPText:
+            text: root.error or "Conservé localement, en dehors du YAML."
+            color: pink if root.error else muted
+            font_size: "13sp"
+        RPText:
+            text: str(len(comment_field.text)) + " / " + str(root.limit)
+            font_size: "13sp"
+            color: pink if len(comment_field.text) > root.limit else muted
+            text_size: None, None
+            size_hint_x: None
+            width: self.texture_size[0]
+
 <PlayerTile>:
-    spacing: dp(9 if app.small else 14)
-    padding: dp(10 if app.small else 15), 0
+    spacing: dp(7 if app.small else 11)
+    padding: dp(8 if app.small else 12) + min(root.depth * dp(14), self.width * .16), 0, dp(9), 0
     canvas.before:
         Color:
-            rgba: rgb("#3c285a") if self.hot else rgb("#302047") if self.chosen else rgb("#241938")
+            rgba: rgb("#342447") if root.is_folder and self.hot else rgb("#29203a") if root.is_folder else rgb("#3c285a") if self.hot else rgb("#302047") if self.chosen else rgb("#241938")
         RoundedRectangle:
             pos: self.pos
             size: self.size
             radius: [dp(11)]
         Color:
-            rgba: gold if self.hot else rgb("#754466") if self.invalid else rgb("#5b4278") if self.chosen else line
+            rgba: gold if self.hot else rgb("#8e7349") if root.is_folder else rgb("#754466") if self.invalid else rgb("#5b4278") if self.chosen else line
         Line:
             rounded_rectangle: self.x, self.y, self.width, self.height, dp(11)
     RPGlyph:
         font_size: sp(20 if app.small else 24)
-        width: dp(30 if app.small else 42)
-        text: app.icons["alert-outline" if root.invalid else "check" if root.chosen else "account-outline"]
-        color: pink if root.invalid else gold if root.chosen else rgb("#cda7ff")
+        width: dp(26 if app.small else 34)
+        text: app.icons.get("folder-open-outline" if root.is_folder and root.expanded else "folder-outline", "") if root.is_folder else app.icons["alert-outline" if root.invalid else "check" if root.chosen else "account-outline"]
+        color: gold if root.is_folder or root.chosen else pink if root.invalid else rgb("#cda7ff")
         canvas.before:
             Color:
                 rgba: self.color[:3] + [.12]
@@ -41,30 +69,30 @@
                 font_name: "LexendMedium"
                 font_size: sp(14 if app.compact else 17)
                 text_size: self.size
-                color: pink if root.invalid else ivory
+                color: gold if root.is_folder else pink if root.invalid else ivory
                 shorten: True
                 shorten_from: "right"
             RPText:
-                text: "" if app.small or root.invalid else root.filename
+                text: (root.game.partition(" ")[0] if app.small else root.game) if root.is_folder else "" if app.small or root.invalid else root.filename
                 color: muted
                 font_size: sp(12 if app.compact else 13)
-                size_hint_x: .9 if self.text else None
-                width: dp(1) if self.text else 0
+                size_hint_x: None
+                width: dp(32 if app.small else 68) if root.is_folder else self.parent.width * .44 if self.parent and self.text else 0
                 text_size: self.size
                 halign: "right"
                 shorten: True
                 shorten_from: "center"
         RPText:
-            text: root.game
+            text: "" if root.is_folder else root.game
             color: pink if root.invalid else gold if root.chosen else rgb("#d1bcf8")
             font_size: sp(13 if app.compact else 14)
             size_hint_y: None
-            height: dp(21)
+            height: 0 if root.is_folder else dp(21)
             text_size: self.size
             shorten: True
             shorten_from: "right"
         RPText:
-            text: root.filename if app.small and not root.invalid else ""
+            text: root.filename if app.small and not root.invalid and not root.is_folder else ""
             font_size: "11sp"
             size_hint_y: None
             height: dp(16) if self.text else 0
@@ -72,9 +100,25 @@
             text_size: self.size
             shorten: True
             shorten_from: "center"
+        RPText:
+            text: root.comment
+            font_size: sp(11 if app.small else 13)
+            size_hint_y: None
+            height: dp(18) if self.text else 0
+            color: rgb("#d8c99e")
+            text_size: self.size
+            shorten: True
+            shorten_from: "right"
+    KioskAction:
+        glyph: "playlist-plus" if root.is_folder else "comment-text-outline" if root.comment else "comment-edit-outline"
+        pos_hint: {"center_y": .5}
+        variant: "link"
+        hint: "Ajouter les YAML de ce dossier" if root.is_folder else "Modifier le commentaire" if root.comment else "Ajouter un commentaire"
+        padding: dp(5), 0
+        on_release: root.secondary_action()
     RPGlyph:
-        text: app.icons["chevron-right" if root.invalid else "minus" if root.chosen else "plus"]
-        color: pink if root.invalid else gold if root.hot else muted
+        text: app.icons.get("chevron-down" if root.expanded else "chevron-right", "") if root.is_folder else app.icons["chevron-right" if root.invalid else "minus" if root.chosen else "plus"]
+        color: gold if root.is_folder or root.hot else pink if root.invalid else muted
         font_size: "21sp"
 
 <PlayerColumn>:
@@ -140,7 +184,7 @@
             bar_inactive_color: rgb("#71559499")
             always_overscroll: False
             RecycleBoxLayout:
-                default_size: None, dp(76 if app.small else 69 if app.dense else 80)
+                default_size: None, dp(92 if app.small else 75 if app.dense else 82)
                 default_size_hint: 1, None
                 size_hint_y: None
                 height: self.minimum_height
@@ -204,7 +248,7 @@ PlayersView:
                     color: gold if player_search.focus else muted
                 KioskInput:
                     id: player_search
-                    hint_text: "Pseudo, jeu ou fichier…"
+                    hint_text: "Nom, jeu, dossier ou commentaire…"
                     on_text: root.render(searching=True)
                     on_text_validate: root.submit()
                 KioskAction:
@@ -229,9 +273,61 @@ PlayersView:
         PlayerColumn:
             id: chosen
             chosen: True
-            empty: "Ajoute les YAML à utiliser depuis la colonne de gauche."
+            empty: "Ajoutez les YAML à utiliser depuis la colonne de gauche."
     BoxLayout:
-        height: dp(65 if app.small else 77 if app.dense else 92)
+        id: generation_progress
+        height: dp(65 if app.small else 77 if app.dense else 92) if root.running else 0
+        opacity: 1 if root.running else 0
+        size_hint_y: None
+        padding: app.margin, 0
+        spacing: dp(14)
+        RPGlyph:
+            text: app.icons["dice-multiple"]
+            color: gold
+            width: dp(38)
+            font_size: sp(30)
+        BoxLayout:
+            orientation: "vertical"
+            pos_hint: {"center_y": .5}
+            size_hint_y: None
+            height: dp(46)
+            spacing: dp(8)
+            BoxLayout:
+                RPText:
+                    id: current_step
+                    text: root.step_label
+                    font_name: "LexendMedium"
+                    font_size: sp(14 if app.small else 17)
+                    text_size: self.size
+                    shorten: True
+                    shorten_from: "right"
+                RPText:
+                    text: "Étape " + str(root.step) + " sur " + str(root.step_count)
+                    color: gold
+                    font_size: sp(13 if app.small else 15)
+                    size_hint_x: None
+                    text_size: None, None
+                    width: self.texture_size[0] + dp(5)
+            Widget:
+                size_hint_y: None
+                height: dp(7)
+                canvas:
+                    Color:
+                        rgba: rgb("#493660")
+                    RoundedRectangle:
+                        pos: self.pos
+                        size: self.size
+                        radius: [self.height / 2]
+                    Color:
+                        rgba: gold
+                    RoundedRectangle:
+                        pos: self.pos
+                        size: self.width * root.step / root.step_count, self.height
+                        radius: [self.height / 2]
+    KioskEmptyState:
+        height: dp(65 if app.small else 77 if app.dense else 92) if not root.running else 0
+        opacity: 0 if root.running else 1
+        disabled: root.running
         size_hint_y: None
         padding: app.margin, 0
         spacing: dp(4 if app.small else 8)
@@ -260,7 +356,7 @@ PlayersView:
             id: other
             glyph: "dots-horizontal"
             hint: "Génération classique"
-            disabled: root.running
+            disabled: root.running or root.scanning
             pos_hint: {"center_y": .5}
             on_release: root.show_actions()
         KioskAction:
@@ -281,8 +377,8 @@ PlayersView:
             padding: dp(8), 0
         KioskAction:
             id: generate
-            caption: "En cours…" if root.running else "Générer" if app.small else "Générer la seed"
-            glyph: "timer-sand" if root.running else "dice-multiple"
+            caption: "Générer" if app.small else "Générer la seed"
+            glyph: "dice-multiple"
             variant: "primary"
             pos_hint: {"center_y": .5}
             disabled: root.running or root.scanning or root.player_count == 0

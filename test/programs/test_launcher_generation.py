@@ -10,7 +10,16 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from LauncherGeneration import PlayerFile, player_output_path, scan_players, staged_selection
+from LauncherGeneration import (
+    COMMENT_FILE_NAME,
+    PlayerFile,
+    generation_order,
+    load_comments,
+    player_output_path,
+    save_comments,
+    scan_players,
+    staged_selection,
+)
 
 
 def make_generator(
@@ -145,9 +154,94 @@ class TestScanPlayers(unittest.TestCase):
 
             records = scan_players(make_generator(folder, weights_file_path="weights.yaml", meta_file_path="META.YML"))
 
-            self.assertEqual([item.path.name for item in records], ["A first.YML", "z last.yaml"])
+            self.assertEqual([item.relative_path for item in records], [
+                "A first.YML", "nested/not-flat.yaml", "z last.yaml"
+            ])
             # A user can deliberately point host.yaml at another directory with that name.
             self.assertEqual(len(scan_players(make_generator(folder / "Templates"))), 1)
+
+    def test_nested_files_are_sorted_and_hidden_templates_and_reserved_paths_are_skipped(self):
+        with TemporaryDirectory(prefix="launcher-nested-discovery-") as temp:
+            folder = Path(temp)
+            (folder / "z folder").mkdir()
+            (folder / "A folder" / "nested").mkdir(parents=True)
+            (folder / ".hidden").mkdir()
+            (folder / "Templates").mkdir()
+            (folder / "A folder" / "Templates").mkdir()
+            (folder / "z folder" / "same.yaml").write_text(option_file("Zed"), encoding="utf-8")
+            (folder / "A folder" / "nested" / "same.yaml").write_text(option_file("Alpha"), encoding="utf-8")
+            (folder / "A folder" / "weights.yaml").write_text("description: reserved\n", encoding="utf-8")
+            (folder / ".hidden" / "hidden.yaml").write_text(option_file(), encoding="utf-8")
+            (folder / "Templates" / "template.yaml").write_text(option_file(), encoding="utf-8")
+            (folder / "A folder" / "Templates" / "also-template.yaml").write_text(option_file(), encoding="utf-8")
+
+            records = scan_players(make_generator(folder, weights_file_path="A folder/weights.yaml"))
+
+            self.assertEqual([item.relative_path for item in records], [
+                "A folder/nested/same.yaml", "z folder/same.yaml"
+            ])
+            self.assertEqual([item.names for item in records], [("Alpha",), ("Zed",)])
+
+    def test_outside_directory_symlink_is_skipped(self):
+        with TemporaryDirectory(prefix="launcher-link-escape-") as temp:
+            root = Path(temp)
+            folder = root / "players"
+            outside = root / "outside"
+            folder.mkdir()
+            outside.mkdir()
+            (outside / "escape.yaml").write_text(option_file("Outside"), encoding="utf-8")
+            link = folder / "outside-link"
+            try:
+                link.symlink_to(outside, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("directory symlinks are unavailable")
+
+            self.assertEqual(scan_players(make_generator(folder)), [])
+
+    def test_comments_are_persistent_plain_text_and_keyed_by_relative_path(self):
+        with TemporaryDirectory(prefix="launcher-comments-") as temp:
+            folder = Path(temp)
+            (folder / "one").mkdir()
+            (folder / "two").mkdir()
+            first = folder / "one" / "same.yaml"
+            second = folder / "two" / "same.yaml"
+            first.write_text(option_file("Alice"), encoding="utf-8")
+            second.write_text(option_file("Bob"), encoding="utf-8")
+            generator = make_generator(folder)
+            original_hashes = {first: digest(first), second: digest(second)}
+
+            save_comments(generator, {
+                "one/same.yaml": "garder pour le tournoi",
+                "two/same.yaml": "[color=red]texte brut[/color]",
+            })
+
+            self.assertEqual(load_comments(generator), {
+                "one/same.yaml": "garder pour le tournoi",
+                "two/same.yaml": "[color=red]texte brut[/color]",
+            })
+            self.assertTrue((folder / COMMENT_FILE_NAME).is_file())
+            self.assertEqual({path: digest(path) for path in original_hashes}, original_hashes)
+            self.assertEqual(
+                [item.relative_path for item in scan_players(generator)],
+                ["one/same.yaml", "two/same.yaml"],
+            )
+
+            save_comments(generator, {"two/same.yaml": ""})
+            self.assertEqual(load_comments(generator), {})
+            self.assertFalse((folder / COMMENT_FILE_NAME).exists())
+
+    def test_invalid_comment_metadata_is_not_overwritten_and_unsafe_keys_fail(self):
+        with TemporaryDirectory(prefix="launcher-comment-corrupt-") as temp:
+            folder = Path(temp)
+            generator = make_generator(folder)
+            sidecar = folder / COMMENT_FILE_NAME
+            sidecar.write_text("{broken", encoding="utf-8")
+
+            with self.assertRaisesRegex(ValueError, "illisible"):
+                load_comments(generator)
+            with self.assertRaisesRegex(ValueError, "chemin"):
+                save_comments(generator, {"../outside.yaml": "unsafe"})
+            self.assertEqual(sidecar.read_text(encoding="utf-8"), "{broken")
 
     def test_default_export_uses_configured_folder_and_preserves_reserved_files(self):
         with TemporaryDirectory(prefix="launcher export ") as temp:
@@ -275,6 +369,44 @@ class TestStagedSelection(unittest.TestCase):
                     raise RuntimeError("caller failure")
             self.assertIsNotNone(stage_root)
             self.assertFalse(stage_root.exists())
+
+    def test_duplicate_nested_basenames_stage_without_overwrite_and_keep_default_names(self):
+        with TemporaryDirectory(prefix="launcher-collision-stage-") as temp:
+            folder = Path(temp)
+            (folder / "groupe A").mkdir()
+            (folder / "groupe B").mkdir()
+            (folder / "groupe C").mkdir()
+            first = folder / "groupe A" / "same.yaml"
+            second = folder / "groupe B" / "same.yaml"
+            defaulted = folder / "groupe C" / "same.yaml"
+            first.write_text(option_file("Alice"), encoding="utf-8")
+            second.write_text(option_file("Bob"), encoding="utf-8")
+            defaulted.write_text("game: APQuest\nAPQuest: {}\n", encoding="utf-8")
+            original_hashes = {path: digest(path) for path in (first, second, defaulted)}
+            generator = make_generator(folder)
+            selected = scan_players(generator)
+            snapshots = []
+            order = generation_order(selected[::-1])
+            self.assertEqual([item.path for item, name in order], [first, second, defaulted])
+
+            for _ in range(2):
+                with staged_selection(generator, selected) as arguments:
+                    player_dir = Path(arguments[arguments.index("--player_files_path") + 1])
+                    staged = sorted(path.name for path in player_dir.iterdir())
+                    snapshots.append(staged)
+                    self.assertEqual(len(staged), 3)
+                    self.assertEqual(len({name.casefold() for name in staged}), 3)
+                    self.assertEqual(staged, [name for item, name in order])
+                    self.assertEqual((player_dir / staged[0]).read_bytes(), first.read_bytes())
+                    self.assertEqual((player_dir / staged[1]).read_bytes(), second.read_bytes())
+                    staged_records = scan_players(make_generator(player_dir))
+                    self.assertEqual({name for item in staged_records for name in item.names}, {
+                        "Alice", "Bob", "same"
+                    })
+                    self.assertTrue(all(not item.error for item in staged_records))
+
+            self.assertEqual(snapshots[0], snapshots[1])
+            self.assertEqual({path: digest(path) for path in original_hashes}, original_hashes)
 
     def test_allow_quantity_flag_and_actual_generate_control_run(self):
         with TemporaryDirectory(prefix="launcher generate contrôle-") as temp:
