@@ -699,7 +699,7 @@ FloatLayout:
                                 height: self.minimum_height
                                 padding: dp(2), dp(2), dp(10), dp(10)
                                 spacing: dp(12)
-                        BoxLayout:
+                        KioskEmptyState:
                             orientation: "vertical"
                             opacity: 0 if app.match_count else 1
                             disabled: bool(app.match_count)

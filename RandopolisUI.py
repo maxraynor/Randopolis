@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from functools import cache
 
+from kivy.clock import Clock
 from kivy.core.text import LabelBase
 from kivy.core.window import Window
 from kivy.graphics.texture import Texture
@@ -14,6 +15,7 @@ from kivy.properties import BooleanProperty, StringProperty
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.boxlayout import BoxLayout
 from kivy.utils import get_color_from_hex
+from kivy.weakmethod import WeakMethod
 from kivymd.icon_definitions import md_icons
 
 import Utils
@@ -54,6 +56,10 @@ def register_brand():
     Builder.load_file(Utils.local_path("data", "randopolis.kv"), encoding="utf-8")
 
 
+# Kivy polls SDL input once per frame. Use a short higher cap only during native moves.
+_MOVE_FPS = 144
+
+
 class RandopolisWindow:
     """Common behavior for Kivy apps using the Randopolis title bar."""
 
@@ -82,11 +88,37 @@ class RandopolisWindow:
         except (AttributeError, NotImplementedError, RuntimeError):
             logging.warning("The window provider does not support a custom title bar", exc_info=True)
         if self.window_controls:
-            Window.bind(on_maximize=self._maximized, on_restore=self._restored)
+            # SDL has already moved the window. Kivy 2.3 also queues a frame rebuild
+            # for top/left notifications. Keep the real resize and fullscreen bindings.
+            trigger = Window.trigger_create_window
+            observer = WeakMethod(trigger)
+            self._position_bindings = {
+                name: trigger for name in ("left", "top") if observer in Window.get_property_observers(name)
+            }
+            Window.unbind(**self._position_bindings)
+            self._idle_fps = None
+            self._move_end = Clock.create_trigger(self._restore_frame_rate, .12)
+            Window.bind(on_move=self._window_moved, on_maximize=self._maximized, on_restore=self._restored)
             self.bind(on_stop=self._release_frame)
         else:
             Window.custom_titlebar = False
             Window.trigger_create_window()
+
+    def _window_moved(self, *_):
+        # Kivy 2.3 has no public runtime setter. Leave custom limits and config.ini alone.
+        if self._idle_fps is None:
+            fps = getattr(Clock, "_max_fps", None)
+            if fps != 60:
+                return
+            self._idle_fps = fps
+            Clock._max_fps = _MOVE_FPS
+        self._move_end.cancel()
+        self._move_end()
+
+    def _restore_frame_rate(self, *_):
+        if self._idle_fps is not None and Clock._max_fps == _MOVE_FPS:
+            Clock._max_fps = self._idle_fps
+        self._idle_fps = None
 
     def _maximized(self, *_):
         self.maximized = True
@@ -111,4 +143,8 @@ class RandopolisWindow:
         Window.fullscreen = False if Window.fullscreen else "auto"
 
     def _release_frame(self, *_):
-        Window.unbind(on_maximize=self._maximized, on_restore=self._restored)
+        Window.unbind(on_move=self._window_moved, on_maximize=self._maximized, on_restore=self._restored)
+        self._move_end.cancel()
+        self._restore_frame_rate()
+        Window.bind(**self._position_bindings)
+        self._position_bindings.clear()

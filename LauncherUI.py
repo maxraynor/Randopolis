@@ -61,6 +61,16 @@ class ToolCover(FloatLayout):
     fade_width = NumericProperty(0)
 
 
+class KioskEmptyState(BoxLayout):
+    """Let touches reach the list when its empty state is hidden."""
+
+    def on_touch_down(self, touch):
+        # Kivy consumes touches inside disabled widgets even at zero opacity.
+        if self.disabled or not self.opacity:
+            return False
+        return super().on_touch_down(touch)
+
+
 class TitleBar(BoxLayout):
     """SDL2 uses this hit test for native window dragging and double-clicks."""
 
