@@ -82,7 +82,7 @@ def test_open_uri_always_opens_client_chooser_with_text_client_alone_or_compatib
         game.func.assert_not_called()
 
 
-@pytest.mark.parametrize("filename", ["RandopolisLauncher.exe", "ArchipelagoLauncher.exe"])
+@pytest.mark.parametrize("filename", ["Randopolis.exe", "RandopolisLauncher.exe", "ArchipelagoLauncher.exe"])
 def test_open_uri_sets_launcher_working_directory_before_module_updates(tmp_path, monkeypatch, filename):
     launcher_path = str(Path(Launcher.__file__).resolve())
     install_dir = tmp_path / "launcher"
@@ -101,6 +101,25 @@ def test_open_uri_sets_launcher_working_directory_before_module_updates(tmp_path
     monkeypatch.setattr(sys, "argv", [launcher_path, "--open-uri", "archipelago://localhost:4184"])
     with pytest.raises(RuntimeError, match="ModuleUpdate stub reached"):
         runpy.run_path(launcher_path, run_name="__main__")
+
+
+def test_frozen_launcher_routing(monkeypatch):
+    monkeypatch.setattr(LauncherComponents, "is_frozen", lambda: True)
+    monkeypatch.setattr(LauncherComponents, "local_path", lambda name: name)
+    expected = "Randopolis.exe" if LauncherComponents.is_windows else "ArchipelagoLauncher"
+    for name in ("Launcher", "ArchipelagoLauncher.exe", expected):
+        assert LauncherComponents.get_exe(name) == [expected]
+
+    # Custom clients with only a Python callback reopen the launcher for a patch.
+    launcher = next(c for c in LauncherComponents.components if c.script_name == "Launcher")
+    client = Component("Custom Client", func=Mock(), file_identifier=SuffixIdentifier(".apdemo"))
+    with (
+        patch.object(LauncherComponents, "components", [launcher, client]),
+        patch.object(LauncherComponents, "open_filename", return_value="Player One.apdemo"),
+        patch.object(LauncherComponents, "launch_exe") as launch,
+    ):
+        LauncherComponents.open_patch()
+        launch.assert_called_once_with([expected, "Player One.apdemo"], False)
 
 
 def test_custom_client_handles_patch_and_cli_without_opening_the_kiosk():

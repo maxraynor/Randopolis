@@ -261,7 +261,7 @@ def get_exe(component: str | Component) -> Sequence[str] | None:
         if not name:
             return None
         for c in components:
-            if c.script_name == name or c.frozen_name == f"Archipelago{name}":
+            if c.script_name == name or c.frozen_name in (name, f"Archipelago{name}"):
                 component = c
                 break
         if not component:
@@ -344,7 +344,7 @@ def open_folder(folder_path):
 
 components: list[Component] = [
     # Launcher
-    Component('Launcher', 'Launcher', component_type=Type.HIDDEN),
+    Component("Launcher", "Launcher", frozen_name="Randopolis" if is_windows else None, component_type=Type.HIDDEN),
     # Core
     Component('Host', 'MultiServer', 'ArchipelagoServer', cli=True,
               file_identifier=SuffixIdentifier('.archipelago', '.zip'),

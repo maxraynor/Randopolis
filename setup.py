@@ -194,20 +194,22 @@ exes = [
 ]
 
 if is_windows:
-    # Keep the existing executable for compatibility while also shipping the
-    # Randopolis-branded GUI launcher as a separately frozen executable.
+    # Freeze both legacy names as real entry points for existing scripts
+    # and shortcuts. The Launcher component above builds Randopolis.exe.
     c = next(component for component in components if component.script_name == "Launcher")
-    exes.append(cx_Freeze.Executable(
-        script=f"{c.script_name}.py",
-        target_name="RandopolisLauncher.exe",
-        icon=launcher_icon,
-        base="gui",
-    ))
+    exes.extend(
+        cx_Freeze.Executable(
+            script=f"{c.script_name}.py",
+            target_name=launcher_name,
+            icon=launcher_icon,
+            base="gui",
+        ) for launcher_name in ("RandopolisLauncher.exe", "ArchipelagoLauncher.exe")
+    )
 
     # create a duplicate Launcher for Windows, which has a working stdout/stderr, for debugging and --help
     exes.append(cx_Freeze.Executable(
         script=f"{c.script_name}.py",
-        target_name=f"{c.frozen_name}Debug.exe",
+        target_name="ArchipelagoLauncherDebug.exe",
         icon=launcher_icon,
     ))
 
@@ -264,11 +266,11 @@ class BuildExeCommand(cx_Freeze.command.build_exe.build_exe):
         """Give each executable its own name in Task Manager."""
         from cx_Freeze.winversioninfo import VersionInfo
 
-        from LauncherCatalog import LAUNCHER_TITLE, title
+        from LauncherCatalog import title
 
         metadata = self.distribution.metadata
         descriptions = {c.script_name: f"Randopolis {title(c)}" for c in components if c.script_name and c.frozen_name}
-        descriptions.update(Launcher=LAUNCHER_TITLE, MultiServer="Randopolis Serveur", Generate="Randopolis Générateur")
+        descriptions.update(Launcher="Randopolis", MultiServer="Randopolis Serveur", Generate="Randopolis Générateur")
         for executable in self.distribution.executables:
             script = executable.main_script.stem
             description = descriptions[script]

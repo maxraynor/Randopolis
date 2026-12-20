@@ -64,6 +64,7 @@ var
 procedure RemoveOldLauncherShortcut(const FileName, AppDir: String);
 begin
   RemoveOldShortcut(FileName, AppDir + '\{#Launcher}', AppDir);
+  RemoveOldShortcut(FileName, AppDir + '\{#PreviousLauncher}', AppDir);
   RemoveOldShortcut(FileName, AppDir + '\{#LegacyLauncher}', AppDir);
 end;
 
