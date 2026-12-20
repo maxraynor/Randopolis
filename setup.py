@@ -194,22 +194,10 @@ exes = [
 ]
 
 if is_windows:
-    # Freeze both legacy names as real entry points for existing scripts
-    # and shortcuts. The Launcher component above builds Randopolis.exe.
-    c = next(component for component in components if component.script_name == "Launcher")
-    exes.extend(
-        cx_Freeze.Executable(
-            script=f"{c.script_name}.py",
-            target_name=launcher_name,
-            icon=launcher_icon,
-            base="gui",
-        ) for launcher_name in ("RandopolisLauncher.exe", "ArchipelagoLauncher.exe")
-    )
-
-    # create a duplicate Launcher for Windows, which has a working stdout/stderr, for debugging and --help
+    # Randopolis.exe is the GUI. Only the diagnostic entry point needs a console.
     exes.append(cx_Freeze.Executable(
-        script=f"{c.script_name}.py",
-        target_name="ArchipelagoLauncherDebug.exe",
+        script="Launcher.py",
+        target_name="RandopolisLauncherDebug.exe",
         icon=launcher_icon,
     ))
 

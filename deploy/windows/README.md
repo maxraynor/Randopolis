@@ -6,7 +6,11 @@ L’assistant installe le lanceur, les clients, le générateur et le serveur da
 
 Fermer le lanceur, ses clients et les éventuels serveurs locaux avant la mise à jour. Exécuter le nouvel installateur sans désinstaller l’ancien. L’assistant réutilise le dossier choisi précédemment, y compris les installations nommées `Randopolis Launcher V1` ou `Randopolis DEV`. Le même identifiant d’installation est conservé. Les fichiers personnels restent à leur emplacement.
 
-Le groupe du menu Démarrer et le raccourci facultatif du Bureau prennent le nom **Randopolis**. Le second raccourci du menu Démarrer ouvre le dossier de l’installation. L’assistant retire les anciens raccourcis de Randopolis Launcher V1 et Randopolis DEV seulement s’ils pointent vers le lanceur de cette installation sans arguments. Il laisse en place les liens personnalisés et les autres raccourcis. Le choix du raccourci facultatif du Bureau est conservé d’une mise à jour à l’autre. Windows peut conserver l’ancien nom sur une épingle créée manuellement.
+Le groupe du menu Démarrer et le raccourci facultatif du Bureau prennent le nom **Randopolis**. Le second raccourci du menu Démarrer ouvre le dossier de l’installation. L’assistant retire les anciens raccourcis de Randopolis Launcher V1 et Randopolis DEV seulement s’ils pointent vers le lanceur de cette installation sans arguments. Il laisse en place les liens personnalisés et les autres raccourcis. Le choix du raccourci facultatif du Bureau est conservé d’une mise à jour à l’autre.
+
+À la fin d’une mise à jour réussie, l’assistant vérifie les anciens exécutables dans le dossier d’installation enregistré. Il retire uniquement les fichiers dont le nom et l’empreinte SHA-256 correspondent à une version de Randopolis déjà distribuée. Il conserve les fichiers modifiés ou inconnus.
+
+Si une épingle ou un raccourci personnel visait un ancien exécutable, faites-le pointer vers `Randopolis.exe`. Pour recréer une épingle, désépinglez l’ancienne et épinglez **Randopolis** depuis le menu Démarrer.
 
 ## Construction
 
@@ -20,7 +24,7 @@ pwsh -File .\deploy\windows\build-installer.ps1 -Archive .\Randopolis-win-x64.zi
 
 Utiliser `-Compiler` pour indiquer le chemin de `ISCC.exe` si nécessaire et `-OutputDir` pour choisir le dossier de sortie. Par défaut, le script écrit `Randopolis-Setup-win-x64.exe` et son fichier `.sha256` dans `setups`.
 
-Le paquet doit contenir `Randopolis.exe`, l’exécutable principal, et les deux exécutables de compatibilité `RandopolisLauncher.exe` et `ArchipelagoLauncher.exe`, recompilés depuis le code courant. Le processus Windows, le produit, les métadonnées de l’installateur et les raccourcis affichent **Randopolis**. Le dossier d’installation par défaut reste `Randopolis`. Le script vérifie que les trois exécutables et `python3.dll` sont des binaires x64. La version d’Archipelago provient de `Randopolis.exe`. Cette étape ne signe pas le paquet.
+Le paquet doit contenir en x64 le lanceur graphique `Randopolis.exe`, la console de diagnostic `RandopolisLauncherDebug.exe` et `python3.dll`. Le script refuse les anciens fichiers `RandopolisLauncher.exe`, `ArchipelagoLauncher.exe` et `ArchipelagoLauncherDebug.exe` à la racine de l’archive. La version d’Archipelago provient de `Randopolis.exe`. Le script ne signe pas le paquet.
 
 ## Liens de partie
 

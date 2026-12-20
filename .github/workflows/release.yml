@@ -91,8 +91,8 @@ jobs:
         uses: actions/attest@v4.1.0
         with:
           subject-path: |
-            build/exe.*/ArchipelagoLauncher.exe
-            build/exe.*/ArchipelagoLauncherDebug.exe
+            build/exe.*/Randopolis.exe
+            build/exe.*/RandopolisLauncherDebug.exe
             build/exe.*/ArchipelagoGenerate.exe
             build/exe.*/ArchipelagoServer.exe
             setups/*

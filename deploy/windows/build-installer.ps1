@@ -105,6 +105,10 @@ try {
             $name = [IO.Path]::GetFileName($path)
             $ext = [IO.Path]::GetExtension($name).ToLowerInvariant()
             $parts = $path.Split('/')
+            if (($parts.Count -eq 1) -and $files.Contains($path) -and
+                $name -in @('RandopolisLauncher.exe', 'ArchipelagoLauncher.exe', 'ArchipelagoLauncherDebug.exe')) {
+                throw "Portable archive still contains a retired root launcher: $name"
+            }
             if ($parts[0] -in @('output', 'uploads') -or $parts -contains 'custom_worlds' -or
                 $parts -contains 'logs' -or $parts -contains '.archipelago' -or
                 $ext -in @('.log', '.archipelago', '.apsave', '.db3', '.sqlite', '.sqlite3')) {
@@ -131,7 +135,7 @@ try {
 
     [IO.Compression.ZipFile]::ExtractToDirectory($archivePath, $payload)
     foreach ($required in @(
-        'Randopolis.exe', 'RandopolisLauncher.exe', 'ArchipelagoLauncher.exe',
+        'Randopolis.exe', 'RandopolisLauncherDebug.exe',
         'ArchipelagoServer.exe', 'ArchipelagoGenerate.exe',
         'ArchipelagoOptionsCreator.exe', 'ArchipelagoTextClient.exe', 'lib/library.zip',
         'LICENSE', 'frozen_application_license.txt', 'manifest.json', 'python3.dll', 'data/settings_kivy.json',
@@ -143,10 +147,9 @@ try {
         }
     }
     if (-not (Test-X64Pe (Join-Path $payload 'Randopolis.exe')) -or
-        -not (Test-X64Pe (Join-Path $payload 'RandopolisLauncher.exe')) -or
-        -not (Test-X64Pe (Join-Path $payload 'ArchipelagoLauncher.exe')) -or
+        -not (Test-X64Pe (Join-Path $payload 'RandopolisLauncherDebug.exe')) -or
         -not (Test-X64Pe (Join-Path $payload 'python3.dll'))) {
-        throw 'Randopolis.exe, RandopolisLauncher.exe, ArchipelagoLauncher.exe, and python3.dll must be valid x64 Windows binaries.'
+        throw 'Randopolis.exe, RandopolisLauncherDebug.exe, and python3.dll must be valid x64 Windows binaries.'
     }
     try { $manifest = Get-Content -LiteralPath (Join-Path $payload 'manifest.json') -Raw | ConvertFrom-Json }
     catch { throw "Portable archive has an invalid manifest.json: $($_.Exception.Message)" }
