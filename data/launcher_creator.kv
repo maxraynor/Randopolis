@@ -234,20 +234,25 @@
                         pos: self.value_pos[0] - dp(4), self.center_y - dp(4)
                         size: dp(8), dp(8)
         BoxLayout:
+            id: entry_row
             size_hint_y: None
             height: dp(48) if root.editable else 0
             opacity: 1 if root.editable else 0
             disabled: not root.editable
             spacing: "9dp"
             KioskField:
+                size_hint_y: 1
+                padding: 0
                 active: entry.focus
                 KioskInput:
                     id: entry
+                    padding: dp(13), max(0, (self.height - self.line_height) / 2)
                     hint_text: "Valeur personnalisée"
                     on_text_validate: root.apply_text()
             KioskAction:
                 caption: "Appliquer"
                 variant: "primary"
+                height: entry_row.height
                 glyph: "check"
                 on_release: root.apply_text()
         RPText:
@@ -257,20 +262,19 @@
             color: pink if root.error else muted
             font_size: "13sp"
             text_size: self.size
-        BoxLayout:
-            size_hint_y: None
+        # Collapse the field itself so it cannot intercept clicks on the input and Apply button above.
+        KioskField:
             height: dp(46) if root.searchable else 0
             opacity: 1 if root.searchable else 0
             disabled: not root.searchable
-            KioskField:
-                active: choice_search.focus
-                RPGlyph:
-                    text: app.icons["magnify"]
-                    color: muted
-                KioskInput:
-                    id: choice_search
-                    hint_text: "Rechercher une valeur…"
-                    on_text: root.filter_choices(self.text)
+            active: choice_search.focus
+            RPGlyph:
+                text: app.icons["magnify"]
+                color: muted
+            KioskInput:
+                id: choice_search
+                hint_text: "Rechercher une valeur…"
+                on_text: root.filter_choices(self.text)
         RPScroll:
             id: list_scroll
             BoxLayout:
