@@ -1,6 +1,12 @@
-# Installateur Windows de Randopolis DEV
+# Installateur Windows de Randopolis Launcher V1
 
-L’assistant installe le lanceur, les clients, le générateur et le serveur dans le profil Windows courant. Il utilise un identifiant et un dossier propres à Randopolis DEV. L’installateur Archipelago d’origine reste indépendant.
+L’assistant installe le lanceur, les clients, le générateur et le serveur dans le profil Windows courant. Sur un nouveau poste, il propose `%LOCALAPPDATA%\Programs\Randopolis`. L’installation d’Archipelago d’origine reste indépendante.
+
+## Mise à jour de Randopolis DEV
+
+Fermer le lanceur, ses clients et les éventuels serveurs locaux avant la mise à jour. Exécuter le nouvel installateur sans désinstaller l’ancien. L’assistant réutilise le dossier choisi précédemment, même s’il porte encore le nom `Randopolis DEV`. Les fichiers personnels restent à leur emplacement.
+
+Le groupe du menu Démarrer et le raccourci facultatif du Bureau prennent le nom **Randopolis Launcher V1**. Le second raccourci du menu Démarrer ouvre le dossier de l’installation. L’assistant vérifie la cible et les arguments avant de retirer un ancien raccourci. Il laisse en place les liens personnalisés qui pointent ailleurs. Windows peut conserver l’ancien nom sur une épingle créée manuellement.
 
 ## Construction
 
@@ -12,18 +18,18 @@ Depuis la racine du dépôt, exécuter la commande suivante.
 pwsh -File .\deploy\windows\build-installer.ps1 -Archive .\Randopolis-DEV-win-x64.zip
 ```
 
-Utiliser `-Compiler` pour indiquer le chemin de `ISCC.exe` si nécessaire et `-OutputDir` pour choisir le dossier de sortie. Par défaut, le script écrit `Randopolis-DEV-Setup-win-x64.exe` et son fichier `.sha256` dans `setups`. La version de l’assistant provient de l’exécutable du lanceur. Cette étape ne signe pas le paquet.
+Utiliser `-Compiler` pour indiquer le chemin de `ISCC.exe` si nécessaire et `-OutputDir` pour choisir le dossier de sortie. Par défaut, le script écrit `Randopolis-Launcher-V1-Setup-win-x64.exe` et son fichier `.sha256` dans `setups`. Le nom du fichier est dérivé de `AppName` dans `randopolis.iss`. La version d’Archipelago provient de l’exécutable du lanceur. Cette étape ne signe pas le paquet.
 
 ## Liens de partie
 
 - Le raccourci du menu Démarrer ouvre le kiosque. L’activation d’un lien utilise `"ArchipelagoLauncher.exe" --open-uri "%1"` avec le chemin absolu de l’exécutable.
 - Le lanceur valide l’unique argument avant le chargement des mondes. Le sélecteur conserve le lien complet pour le client choisi, y compris les clients enregistrés par les APWorlds.
-- `protocol.iss` déclare le ProgID `Randopolis.DEV.Archipelago` dans le profil courant. Si la tâche est cochée et la clé utilisateur disponible, il enregistre aussi le gestionnaire direct. Les associations de fichiers et le choix protégé de Windows restent intacts.
+- Windows affiche **Randopolis Launcher V1** dans ses applications par défaut. L’identifiant interne `Randopolis.DEV.Archipelago` reste stable pour conserver les choix d’application existants. Si l’option est cochée et la clé du profil disponible, l’assistant enregistre aussi le gestionnaire direct. Les associations de fichiers et le choix protégé de Windows restent intacts.
 - Si une autre application a déjà été choisie, l’assistant propose les [paramètres des applications par défaut](https://learn.microsoft.com/en-us/windows/apps/develop/launch/launch-default-apps-settings). La désinstallation retire le gestionnaire direct uniquement si la commande enregistrée correspond encore à cette installation.
 
 ## Contrôle avant diffusion
 
-Dans un profil de test, vérifier une installation neuve, la présence préalable d’Archipelago, un choix d’application existant et la désactivation de la tâche. Tester également une mise à jour et une désinstallation avec des fichiers témoins dans `Players`, `output` et `custom_worlds`.
+Dans un profil de test, vérifier une installation neuve, la présence préalable d’Archipelago, un choix d’application existant et la désactivation de la tâche. Tester également une mise à jour et une désinstallation avec des fichiers témoins dans `Players`, `output` et `custom_worlds`. Vérifier les cibles des raccourcis du menu Démarrer et du Bureau, avec et sans l’option Bureau. Après une mise à jour, les raccourcis doivent toujours pointer vers le dossier d’origine. Réexécuter l’assistant en décochant le raccourci du Bureau et vérifier que ceux du menu Démarrer restent disponibles.
 
 Un lien de test local tel que `archipelago://Alice:None@127.0.0.1:38281?game=Starcraft%202&room=local` doit ouvrir le choix du client. Vérifier aussi un jeu inconnu et un APWorld doté de son propre client. Un serveur est nécessaire uniquement pour aller jusqu’à la connexion.
 

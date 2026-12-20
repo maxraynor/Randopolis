@@ -2,6 +2,8 @@
 #define ProgID "Randopolis.DEV.Archipelago"
 #define Capabilities "Software\Randopolis\DEV\Capabilities"
 #define Scheme "Software\Classes\archipelago"
+#define RegisteredApplications "Software\RegisteredApplications"
+#define AppNameUri StringChange(AppName, " ", "%20")
 
 [Registry]
 Root: HKCU; Subkey: "Software\Classes\{#ProgID}"; ValueType: string; ValueData: "URL:{#AppName}"; Flags: uninsdeletekey
@@ -15,7 +17,7 @@ Root: HKCU; Subkey: "{#Capabilities}"; ValueType: string; ValueName: "Applicatio
 Root: HKCU; Subkey: "{#Capabilities}"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Rejoindre une partie Archipelago avec Randopolis."
 Root: HKCU; Subkey: "{#Capabilities}"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: """{app}\{#Launcher}"",0"
 Root: HKCU; Subkey: "{#Capabilities}\URLAssociations"; ValueType: string; ValueName: "archipelago"; ValueData: "{#ProgID}"
-Root: HKCU; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "{#AppName}"; ValueData: "{#Capabilities}"; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "{#RegisteredApplications}"; ValueType: string; ValueName: "{#AppName}"; ValueData: "{#Capabilities}"; Check: CanRegisterApplication
 
 ; The shared protocol key is only created when free. It may have a different owner by uninstall time.
 Root: HKCU; Subkey: "{#Scheme}"; ValueType: string; ValueData: "URL:{#AppName}"; Check: RegisterScheme
@@ -27,6 +29,7 @@ Root: HKCU; Subkey: "{#Scheme}\shell\open\command"; ValueType: string; ValueData
 const
   SchemeKey = '{#Scheme}';
   CommandKey = '{#Scheme}\shell\open\command';
+  RegisteredApplicationsKey = '{#RegisteredApplications}';
   ChoiceKey = 'Software\Microsoft\Windows\Shell\Associations\UrlAssociations\archipelago\UserChoice';
 
 var
@@ -47,6 +50,12 @@ var
   Value: String;
 begin
   Result := RegQueryStringValue(HKCU, Key, Name, Value) and (CompareText(Value, Expected) = 0);
+end;
+
+function CanRegisterApplication: Boolean;
+begin
+  Result := not RegValueExists(HKCU, RegisteredApplicationsKey, '{#AppName}') or
+    MatchesValue(RegisteredApplicationsKey, '{#AppName}', '{#Capabilities}');
 end;
 
 function OwnsScheme: Boolean;
@@ -71,8 +80,21 @@ var
 begin
   GetWindowsVersionEx(Version);
   Result := 'ms-settings:defaultapps';
-  if Version.Build >= 22000 then
-    Result := Result + '?registeredAppUser=Randopolis%20DEV';
+  if (Version.Build >= 22000) and
+     MatchesValue(RegisteredApplicationsKey, '{#AppName}', '{#Capabilities}') then
+    Result := Result + '?registeredAppUser={#AppNameUri}';
+end;
+
+function IsOurSchemeDescription: Boolean;
+begin
+  Result := MatchesValue(SchemeKey, '', 'URL:{#AppName}') or
+    MatchesValue(SchemeKey, '', 'URL:{#LegacyAppName}');
+end;
+
+procedure RemoveOwnedRegisteredApplication(const Name: String);
+begin
+  if MatchesValue(RegisteredApplicationsKey, Name, '{#Capabilities}') then
+    RegDeleteValue(HKCU, RegisteredApplicationsKey, Name);
 end;
 
 procedure ReleaseScheme;
@@ -88,7 +110,7 @@ begin
     RegDeleteValue(HKCU, SchemeKey + '\DefaultIcon', '');
     RegDeleteKeyIfEmpty(HKCU, SchemeKey + '\DefaultIcon');
   end;
-  if MatchesValue(SchemeKey, '', 'URL:{#AppName}') then
+  if IsOurSchemeDescription then
   begin
     RegDeleteValue(HKCU, SchemeKey, '');
     if MatchesValue(SchemeKey, 'URL Protocol', '') then
@@ -102,12 +124,21 @@ begin
   if Step = ssInstall then
     CanRegisterScheme := WizardIsTaskSelected('protocol') and not OtherChoice and
       (not RegKeyExists(HKCU, SchemeKey) or OwnsScheme);
-  if (Step = ssPostInstall) and not WizardIsTaskSelected('protocol') then
-    ReleaseScheme;
+  if Step = ssPostInstall then
+  begin
+    if (CompareText('{#LegacyAppName}', '{#AppName}') <> 0) and
+       MatchesValue(RegisteredApplicationsKey, '{#AppName}', '{#Capabilities}') then
+      RemoveOwnedRegisteredApplication('{#LegacyAppName}');
+    if not WizardIsTaskSelected('protocol') then
+      ReleaseScheme;
+  end;
 end;
 
 procedure CurUninstallStepChanged(Step: TUninstallStep);
 begin
   if Step = usUninstall then
+  begin
     ReleaseScheme;
+    RemoveOwnedRegisteredApplication('{#AppName}');
+  end;
 end;

@@ -60,7 +60,6 @@ function Test-X64Pe([string] $Path) {
 $tempRoot = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).Path.TrimEnd([char[]]@('\', '/'))
 $buildRoot = Join-Path $tempRoot ("Randopolis Installer Build-{0}" -f [guid]::NewGuid().ToString('N'))
 $ownsBuildRoot = $false
-$installerName = 'Randopolis-DEV-Setup-win-x64'
 try {
     New-Item -ItemType Directory -Path $buildRoot | Out-Null
     $ownsBuildRoot = $true
@@ -151,18 +150,20 @@ try {
 
     $buildOutput = Join-Path $buildRoot 'out'
     New-Item -ItemType Directory -Path $buildOutput | Out-Null
-    $compilerArgs = @("/DPayloadDir=$payload", "/O$buildOutput", "/F$installerName", $installerSource)
+    $compilerArgs = @("/DPayloadDir=$payload", "/O$buildOutput", $installerSource)
     & $compilerPath @compilerArgs
     if ($LASTEXITCODE -ne 0) { throw "Inno Setup compiler failed with exit code $LASTEXITCODE." }
-    $builtExe = Join-Path $buildOutput "$installerName.exe"
-    if (-not (Test-Path -LiteralPath $builtExe -PathType Leaf) -or (Get-Item -LiteralPath $builtExe).Length -eq 0) {
-        throw "Inno Setup did not create the expected installer: $builtExe"
+    # Let the installer source define both the display name and the filename.
+    $installers = @(Get-ChildItem -LiteralPath $buildOutput -File -Filter 'Randopolis-*-Setup-win-x64.exe')
+    if ($installers.Count -ne 1 -or $installers[0].Length -eq 0) {
+        throw "Expected one Randopolis installer in $buildOutput."
     }
 
-    $outputExe = Join-Path $outputPath "$installerName.exe"
-    Copy-Item -LiteralPath $builtExe -Destination $outputExe -Force
+    $installer = $installers[0]
+    $outputExe = Join-Path $outputPath $installer.Name
+    Copy-Item -LiteralPath $installer.FullName -Destination $outputExe -Force
     $hash = (Get-FileHash -LiteralPath $outputExe -Algorithm SHA256).Hash.ToLowerInvariant()
-    [IO.File]::WriteAllText("$outputExe.sha256", "$hash  $installerName.exe`n", [Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText("$outputExe.sha256", "$hash  $($installer.Name)`n", [Text.UTF8Encoding]::new($false))
     Write-Output $outputExe
     Write-Output "$outputExe.sha256"
 }
