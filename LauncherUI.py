@@ -114,7 +114,7 @@ class ComponentTile(KioskButton):
         "Options Creator": ("file-document-edit-outline", "#89caff"),
         "Open Patch": ("puzzle-outline", "#c5a4ff"),
         "Browse Files": ("folder-open-outline", "#f7c857"),
-        "Archipelago Website": ("web", "#89caff"),
+        "Randopolis Website": ("web", "#89caff"),
         "Generate Template Options": ("file-multiple-outline", "#f7c857"),
         "Export Datapackage": ("file-export-outline", "#89caff"),
         "Build APWorlds": ("puzzle-plus-outline", "#c5a4ff"),

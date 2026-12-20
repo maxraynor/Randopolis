@@ -118,6 +118,27 @@ def test_filter_serialization_uses_legacy_combined_all_value():
         serialize_filter("unknown")
 
 
+def test_community_favorites_are_migrated_without_duplicate_or_retired_cards():
+    _, favorites = read_preferences({"favorites": [
+        "Discord Server", "Unrated/18+ Discord Server", "Third Party Client", "Archipelago Website",
+        "Randopolis Discord",
+    ]})
+    assert favorites == ["Randopolis Discord", "Third Party Client", "Randopolis Website"]
+
+
+def test_community_cards_open_randopolis(monkeypatch):
+    from worlds import LauncherComponents
+
+    opened = []
+    monkeypatch.setattr(LauncherComponents.webbrowser, "open", opened.append)
+    cards = filter_components(LauncherComponents.components, "MISC", "randopolis", [])
+    assert [title(card) for card in cards] == ["Discord Randopolis", "Site web Randopolis"]
+    for card in cards:
+        card.run()
+    assert opened == ["https://discord.com/invite/SM95hX9v5z", "https://randopolis.fr/"]
+    assert not filter_components(LauncherComponents.components, "MISC", "After Dark", [])
+
+
 def test_import_does_not_load_kivy_or_worlds():
     module_dir = Path(__file__).resolve().parents[1]
     env = os.environ.copy()

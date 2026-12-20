@@ -23,9 +23,8 @@ _TITLES = {
     "Open host.yaml": "Ouvrir host.yaml",
     "Open Patch": "Ouvrir un patch",
     "Generate Template Options": "Créer les modèles d'options",
-    "Archipelago Website": "Site web Archipelago",
-    "Discord Server": "Discord Archipelago",
-    "Unrated/18+ Discord Server": "Discord After Dark (18+)",
+    "Randopolis Website": "Site web Randopolis",
+    "Randopolis Discord": "Discord Randopolis",
     "Browse Files": "Parcourir les fichiers",
     "Export Datapackage": "Exporter le datapackage",
     "Build APWorlds": "Créer des APWorlds",
@@ -69,11 +68,8 @@ _DESCRIPTIONS = {
     "Open host.yaml": "Ouvrir host.yaml pour modifier les paramètres de génération, les jeux et d'autres options.",
     "Open Patch": "Ouvrir un fichier de patch téléchargé depuis la page du salon ou fourni par l'hôte.",
     "Generate Template Options": "Créer les modèles YAML des jeux installés.",
-    "Archipelago Website": "Ouvrir archipelago.gg dans le navigateur.",
-    "Discord Server": "Rejoindre le serveur Discord pour jouer, signaler un problème ou discuter.",
-    "Unrated/18+ Discord Server": (
-        "Trouver des parties sans classement, réservées aux adultes, sur le serveur After Dark."
-    ),
+    "Randopolis Website": "Ouvrir randopolis.fr dans le navigateur.",
+    "Randopolis Discord": "Rejoindre la communauté sur Discord.",
     "Browse Files": "Ouvrir le dossier des fichiers d'Archipelago.",
     "Export Datapackage": "Exporter les données d'objets et de lieux des jeux installés.",
     "Build APWorlds": "Créer des APWorlds à partir des dossiers de jeux du dépôt.",
@@ -153,7 +149,12 @@ def read_preferences(data: Mapping) -> tuple[str, list[str]]:
         favorite_values = stored_favorites
     else:
         favorite_values = ()
-    favorites = list(dict.fromkeys(value for value in favorite_values if isinstance(value, str) and value))
+    # Migrate only the discontinued built-in links. Unavailable APWorlds can come back later.
+    renamed = {"Archipelago Website": "Randopolis Website", "Discord Server": "Randopolis Discord"}
+    favorites = list(dict.fromkeys(
+        renamed.get(value, value) for value in favorite_values
+        if isinstance(value, str) and value and value != "Unrated/18+ Discord Server"
+    ))
 
     current = data.get("filter", "")
     if isinstance(current, str):
