@@ -158,9 +158,9 @@ try {
     & $compilerPath @compilerArgs
     if ($LASTEXITCODE -ne 0) { throw "Inno Setup compiler failed with exit code $LASTEXITCODE." }
     # Let the installer source define both the display name and the filename.
-    $installers = @(Get-ChildItem -LiteralPath $buildOutput -File -Filter 'Randopolis-*-Setup-win-x64.exe')
+    $installers = @(Get-ChildItem -LiteralPath $buildOutput -File -Filter 'Randopolis-Setup-win-x64.exe')
     if ($installers.Count -ne 1 -or $installers[0].Length -eq 0) {
-        throw "Expected one Randopolis installer in $buildOutput."
+        throw "Expected Randopolis-Setup-win-x64.exe in $buildOutput."
     }
 
     $installer = $installers[0]

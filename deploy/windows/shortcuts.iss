@@ -68,22 +68,32 @@ begin
   RemoveOldShortcut(FileName, AppDir + '\{#LegacyLauncher}', AppDir);
 end;
 
+procedure RemoveOldGroup(const GroupName, AppDir: String);
+var
+  GroupDir: String;
+begin
+  GroupDir := ExpandConstant('{userprograms}\' + GroupName);
+  RemoveOldLauncherShortcut(GroupDir + '\' + GroupName + '.lnk', AppDir);
+  RemoveOldShortcut(GroupDir + '\Fichiers de ' + GroupName + '.lnk', AppDir, '');
+  if GroupName = '{#LegacyAppName}' then
+    RemoveOldShortcut(GroupDir + '\Fichiers de Randopolis.lnk', AppDir, '');
+  RemoveDir(GroupDir);  { Only succeeds if the folder is empty. }
+end;
+
 <event('CurStepChanged')>
 procedure MigrateStartMenuAndDesktop(Step: TSetupStep);
 var
-  AppDir, OldGroup: String;
+  AppDir: String;
 begin
   if (Step <> ssPostInstall) or (PreviousShortcuts = '') then
     Exit;
   AppDir := ExpandConstant('{app}');
-  if PreviousShortcuts = 'legacy' then
-  begin
-    OldGroup := ExpandConstant('{userprograms}\{#LegacyAppName}');
-    RemoveOldLauncherShortcut(OldGroup + '\{#LegacyAppName}.lnk', AppDir);
-    RemoveOldShortcut(OldGroup + '\Fichiers de Randopolis.lnk', AppDir, '');
-    RemoveOldLauncherShortcut(ExpandConstant('{userdesktop}\{#LegacyAppName}.lnk'), AppDir);
-    RemoveDir(OldGroup);  { Only succeeds if the folder is empty. }
-  end
-  else if (PreviousShortcuts = 'start-and-desktop') and not WizardIsTaskSelected('desktopicon') then
+  RemoveOldGroup('{#PreviousAppName}', AppDir);
+  RemoveOldGroup('{#LegacyAppName}', AppDir);
+
+  { Migrate only known old launcher links, retaining custom or unrelated links. }
+  RemoveOldLauncherShortcut(ExpandConstant('{userdesktop}\{#PreviousAppName}.lnk'), AppDir);
+  RemoveOldLauncherShortcut(ExpandConstant('{userdesktop}\{#LegacyAppName}.lnk'), AppDir);
+  if (PreviousShortcuts = 'start-and-desktop') and not WizardIsTaskSelected('desktopicon') then
     RemoveOldLauncherShortcut(ExpandConstant('{userdesktop}\{#AppName}.lnk'), AppDir);
 end;

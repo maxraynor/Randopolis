@@ -26,12 +26,13 @@ if __name__ == "__main__":
 
     from kivy.tests.common import UnitTestTouch
 
-    from worlds.LauncherComponents import Component, Type
+    from worlds.LauncherComponents import Component, Type, components
 
     app = RandopolisLauncher()
     app.root = app.build()
+    app.ready = True
     launched = []
-    app.open_component = launched.append
+    app.open_component = lambda component, **kwargs: launched.append(component)
     first = ComponentTile(Component("Text Client"), compact=True)
     other = ComponentTile(Component("Custom", component_type=Type.CLIENT))
     tool = ComponentTile(Component("Tool", component_type=Type.TOOL))
@@ -68,3 +69,40 @@ if __name__ == "__main__":
     other.trigger_action(duration=0)
     click(tool, 11)
     assert launched == [other.component, other.component, tool.component]
+
+    def builtin(name):
+        return next(c for c in components if c.display_name == name)
+
+    for component in (builtin("Open Patch"), builtin("Randopolis Discord"), builtin("Randopolis Website"),
+                      Component("Game Adjuster", component_type=Type.ADJUSTER),
+                      Component("Game Patcher", component_type=Type.TOOL)):
+        launched.clear()
+        tile = ComponentTile(component)
+        click(tile, 12)
+        assert tile.key_focus and tile.hint and not launched
+        click(tile, 12.02, double=True)
+        assert launched == [component]
+
+    launched.clear()
+    # ButtonBehavior compares grab_current by identity, not to the KV weak proxy.
+    patch_button = app.root.ids.patch.__self__
+    patch_button.pos = (0, 0)
+    click(patch_button, 13, x=50)
+    assert not launched
+    click(patch_button, 13.02, double=True, x=50)
+    assert launched == [builtin("Open Patch")]
+
+    # Home and library use the same persistent names, including custom tools.
+    custom = Component("My Custom Tool", component_type=Type.TOOL)
+    components.append(custom)
+    home = app.root.ids.home_favorites
+    app.favorites = ["Unavailable World"]
+    app._show_home_favorites()
+    assert not home.children and app.root.ids.add_favorites.visible
+    app.toggle_favorite(custom)
+    app.toggle_favorite(builtin("Randopolis Website"))
+    assert {tile.component for tile in home.children} == {custom, builtin("Randopolis Website")}
+    assert all(tile.compact for tile in home.children) and not app.root.ids.add_favorites.visible
+    app.toggle_favorite(custom)
+    app.toggle_favorite(builtin("Randopolis Website"))
+    assert app.favorites == ["Unavailable World"] and not home.children

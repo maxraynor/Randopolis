@@ -92,6 +92,7 @@ end;
 function IsOurSchemeDescription: Boolean;
 begin
   Result := MatchesValue(SchemeKey, '', 'URL:{#AppName}') or
+    MatchesValue(SchemeKey, '', 'URL:{#PreviousAppName}') or
     MatchesValue(SchemeKey, '', 'URL:{#LegacyAppName}');
 end;
 
@@ -132,9 +133,11 @@ begin
       (OwnsScheme or (not OtherChoice and not RegKeyExists(HKCU, SchemeKey)));
   if Step = ssPostInstall then
   begin
-    if (CompareText('{#LegacyAppName}', '{#AppName}') <> 0) and
-       MatchesValue(RegisteredApplicationsKey, '{#AppName}', '{#Capabilities}') then
+    { Retire only old labels that still point at this install's capabilities. }
+    if CompareText('{#LegacyAppName}', '{#AppName}') <> 0 then
       RemoveOwnedRegisteredApplication('{#LegacyAppName}');
+    if CompareText('{#PreviousAppName}', '{#AppName}') <> 0 then
+      RemoveOwnedRegisteredApplication('{#PreviousAppName}');
     if not WizardIsTaskSelected('protocol') then
       ReleaseScheme;
   end;
@@ -146,5 +149,7 @@ begin
   begin
     ReleaseScheme;
     RemoveOwnedRegisteredApplication('{#AppName}');
+    RemoveOwnedRegisteredApplication('{#LegacyAppName}');
+    RemoveOwnedRegisteredApplication('{#PreviousAppName}');
   end;
 end;

@@ -40,7 +40,7 @@
     hint_text_color: muted
     cursor_color: gold
     selection_color: .56, .36, .86, .65
-    padding: 0, (self.height - self.line_height) / 2
+    padding: (dp(1), dp(10)) if self.multiline else (0, (self.height - self.line_height) / 2)
 
 <KioskAction>:
     size_hint: (1 if self.variant == "row" else None), (1 if self.variant == "nav" else None)
@@ -139,7 +139,6 @@
                 size: self.height, self.height
 
 <ComponentTile>:
-    hint: "Double-cliquez pour lancer ce client" if self.component and self.component.type == "CLIENT" else ""
     on_release: app.activate_tile(self)
     padding: dp(12), dp(6), dp(5), dp(6)
     spacing: dp(9 if app.compact else 12)
@@ -278,6 +277,7 @@
                 size: self.width, 1
 
 <KioskDialog>:
+    auto_dismiss: not self.busy
     size_hint: None, None
     width: min(app.root.width - dp(48), dp(570))
     height: min(app.root.height - dp(62), contents.minimum_height + dp(42))
@@ -318,6 +318,7 @@
                         font_size: "22sp"
                     KioskAction:
                         glyph: "close"
+                        visible: not root.busy
                         on_release: root.dismiss()
                 RPText:
                     text: root.body
@@ -512,7 +513,7 @@ FloatLayout:
                                         text: app.icons["creation"]
                                         font_size: "19sp"
                                     RPText:
-                                        text: "LANCEUR ARCHIPELAGO"
+                                        text: "LANCEUR RANDOPOLIS"
                                         text_size: None, None
                                         size_hint_x: None
                                         width: self.texture_size[0]
@@ -539,7 +540,7 @@ FloatLayout:
                                     color: rgb("#fff6e3")
                                 RPText:
                                     id: introduction
-                                    text: "Glissez un patch ou un APWorld ici." if app.small else "Glissez un patch ou un APWorld dans la fenêtre."
+                                    text: "Glissez un patch ou des APWorlds ici." if app.small else "Glissez un patch ou plusieurs APWorlds dans la fenêtre."
                                     size_hint: None, None
                                     text_size: None, None
                                     size: self.texture_size
@@ -558,10 +559,12 @@ FloatLayout:
                                         caption: "Ouvrir un patch"
                                         glyph: "puzzle-outline"
                                         variant: "secondary"
-                                        on_release: app.open_builtin("Open Patch")
+                                        hint: "Double-cliquez pour ouvrir un patch"
+                                        on_release: app.activate_patch(self)
                                     KioskAction:
                                         id: install
-                                        caption: "Installer un APWorld"
+                                        caption: "Installer des APWorlds"
+                                        hint: "Sélectionnez un ou plusieurs fichiers .apworld"
                                         glyph: "earth"
                                         variant: "secondary"
                                         on_release: app.open_builtin("Install APWorld")
@@ -611,7 +614,7 @@ FloatLayout:
                                 size_hint_y: None
                                 height: dp(8 if app.dense else 16)
                             RPSection:
-                                caption: "Clients de jeu"
+                                caption: "Mes favoris"
                                 KioskAction:
                                     id: all_clients
                                     variant: "link"
@@ -621,13 +624,22 @@ FloatLayout:
                                     pos_hint: {"center_y": .5}
                                     on_release: app.navigate("library", "CLIENT")
                             GridLayout:
-                                id: clients
-                                cols: 2 if app.small else 4
+                                id: home_favorites
+                                cols: 2 if app.small else 3 if app.compact else 4
                                 spacing: quick.spacing
                                 size_hint_y: None
                                 height: self.minimum_height
                                 row_default_height: dp(70 if app.dense else 82)
                                 row_force_default: True
+                            KioskAction:
+                                id: add_favorites
+                                variant: "row"
+                                glyph: "star-outline"
+                                caption: "Cliquez sur l’étoile d’une tuile dans la bibliothèque pour l’afficher ici."
+                                hint: "Parcourir la bibliothèque"
+                                visible: not home_favorites.children
+                                height: dp(60 if app.dense else 70) if self.visible else 0
+                                on_release: app.navigate("library", "all")
                         Widget:
             Screen:
                 name: "library"
@@ -776,16 +788,27 @@ FloatLayout:
                 on_release: app.show_failures()
             Widget:
             KioskAction:
+                id: generation_status
+                visible: bool(app.generation_status) and app.page != "players"
+                glyph: "timer-sand"
+                caption: app.generation_status
+                variant: "link"
+                hint: "Voir la progression de la génération"
+                pos_hint: {"center_y": .5}
+                on_release: app.open_tool("players")
+            KioskAction:
                 id: files
                 variant: "footer"
-                caption: "Mes fichiers"
+                caption: "" if app.small and generation_status.visible else "Mes fichiers"
+                hint: "Mes fichiers"
                 glyph: "folder-outline"
                 on_release: app.show_files()
                 pos_hint: {"center_y": .5}
             KioskAction:
                 id: config
                 variant: "footer"
-                caption: "Paramètres"
+                caption: "" if app.small and generation_status.visible else "Paramètres"
+                hint: "Paramètres"
                 glyph: "cog-outline"
                 on_release: app.open_builtin("Open host.yaml")
                 pos_hint: {"center_y": .5}
@@ -796,40 +819,131 @@ FloatLayout:
                 text_size: None, None
                 color: rgb("#ac9ac3")
                 font_size: "12sp"
-    FloatLayout:
+    WorldSplash:
         id: splash
         canvas.before:
             Color:
-                rgba: 1, 1, 1, 1
+                rgba: rgb("#110a21")
             Rectangle:
                 pos: self.pos
                 size: self.size
-                texture: app.backdrop
+        Widget:
+            id: skyline
+            size_hint: None, None
+            width: min(splash.width * 1.1, splash.height * 2.45)
+            height: self.width / 3
+            pos_hint: {"center_x": .5, "center_y": .5}
+            canvas:
+                Color:
+                    rgba: 1, 1, 1, 1
+                Rectangle:
+                    pos: self.pos
+                    size: self.size
+                    source: app.art("welcome.jpg")
+                Rectangle:
+                    pos: self.pos
+                    size: self.size
+                    texture: app.sky_sides
+                Rectangle:
+                    pos: self.pos
+                    size: self.size
+                    texture: app.sky_fade
         BoxLayout:
             orientation: "vertical"
-            size_hint: .84, None
+            size_hint: None, None
+            width: min(dp(560), skyline.width * .38)
             height: self.minimum_height
-            pos_hint: {"center_x": .5, "center_y": .5}
-            spacing: "13dp"
-            Image:
-                source: app.art("mark.png")
-                mipmap: True
-                size_hint_y: None
-                height: dp(98)
+            center_x: skyline.x + skyline.width * .29
+            pos_hint: {"center_y": .5}
+            spacing: dp(5 if app.small else 9)
+            FloatLayout:
+                id: orbit
+                size_hint: None, None
+                pos_hint: {"center_x": .5}
+                width: min(dp(160), max(dp(94), skyline.width * .109))
+                height: self.width
+                canvas.before:
+                    Color:
+                        rgba: rgb("#ffdc7f2e")
+                    Line:
+                        circle: self.center_x, self.center_y, self.width * .455
+                    PushMatrix:
+                    Rotate:
+                        origin: self.center
+                        angle: splash.angle
+                    Color:
+                        rgba: gold
+                    Line:
+                        circle: self.center_x, self.center_y, self.width * .455, 30, 118
+                        width: dp(1.05)
+                    Ellipse:
+                        size: dp(7), dp(7)
+                        pos: self.center_x + self.width * .455 - dp(3.5), self.center_y - dp(3.5)
+                    Color:
+                        rgba: pink
+                    Line:
+                        circle: self.center_x, self.center_y, self.width * .455, 210, 298
+                        width: dp(1.05)
+                    Ellipse:
+                        size: dp(7), dp(7)
+                        pos: self.center_x - self.width * .455 - dp(3.5), self.center_y - dp(3.5)
+                    PopMatrix:
+                Image:
+                    source: app.art("mark.png")
+                    mipmap: True
+                    size_hint: .66, .66
+                    pos_hint: {"center_x": .5, "center_y": .5}
             RPText:
                 text: "Randopolis"
                 font_name: "Randopolis"
-                font_size: "36sp"
+                font_size: min(dp(57), self.width * .128)
                 halign: "center"
                 color: gold
                 size_hint_y: None
-                height: dp(55)
-            RPText:
-                text: "Impossible de charger les mondes." if app.loading_error else "Chargement des mondes…"
-                halign: "center"
-                color: muted
+                height: self.texture_size[1] + dp(6)
+            Widget:
+                size_hint_y: None
+                height: dp(5 if app.small else 12)
+            BoxLayout:
                 size_hint_y: None
                 height: dp(26)
+                RPText:
+                    text: "Échec du chargement" if app.loading_error else "Chargement des APWorlds"
+                    color: pink if app.loading_error else ivory
+                    font_size: sp(13 if app.small else 16)
+                    font_name: "LexendMedium"
+                    text_size: self.width, None
+                RPText:
+                    text: splash.counter
+                    size_hint_x: None
+                    width: self.texture_size[0] + dp(4)
+                    font_size: sp(12 if app.small else 15)
+                    color: gold
+            Widget:
+                size_hint_y: None
+                height: dp(7)
+                canvas:
+                    Color:
+                        rgba: rgb("#5b4478")
+                    RoundedRectangle:
+                        pos: self.pos
+                        size: self.size
+                        radius: [self.height / 2]
+                    Color:
+                        rgba: gold
+                    RoundedRectangle:
+                        pos: self.pos
+                        size: self.width * splash.fraction, self.height
+                        radius: [self.height / 2]
+            RPText:
+                text: splash.current or ("Impossible de charger les mondes." if app.loading_error else "Préparation de la bibliothèque…")
+                text_size: self.size
+                font_size: sp(13 if app.small else 15)
+                shorten: True
+                shorten_from: "right"
+                color: rgb("#e3d6f5")
+                size_hint_y: None
+                height: dp(27)
             KioskAction:
                 variant: "secondary"
                 caption: "Afficher le diagnostic"

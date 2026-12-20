@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, ClassVar
 from kvui import ThemedApp
 
 # isort: split
+from kivy.animation import Animation
 from kivy.app import App
 from kivy.clock import Clock
 from kivy.core.clipboard import Clipboard
@@ -36,6 +37,7 @@ from LauncherCatalog import (
     LAUNCHER_TITLE,
     card_text,
     description,
+    double_click_hint,
     filter_components,
     read_preferences,
     serialize_filter,
@@ -47,7 +49,7 @@ if TYPE_CHECKING:
     from worlds.LauncherComponents import Component
 
 
-_QUICK_CLIENTS = {
+_SHORT_DESCRIPTIONS = {
     "Text Client": "Discussion",
     "BizHawk Client": "Émulation",
     "SNI Client": "SNES",
@@ -67,6 +69,46 @@ class ToolCover(FloatLayout):
     picture = StringProperty("")
     art_right = NumericProperty(0)
     fade_width = NumericProperty(0)
+
+
+class WorldSplash(FloatLayout):
+    """Render the latest import on the UI thread, even when imports arrive in bursts."""
+
+    angle = NumericProperty(0)
+    fraction = NumericProperty(0)
+    current = StringProperty("")
+    counter = StringProperty("")
+    latest = None
+
+    def observe(self, record):
+        # A logging filter runs on the importer thread. Don't touch Kivy there.
+        if progress := getattr(record, "world_progress", None):
+            self.latest = progress
+        return True
+
+    def start(self):
+        self._timer = Clock.schedule_interval(self._animate, 0)
+
+    def _animate(self, dt):
+        self.angle = (self.angle + 100 * dt) % 360
+        if self.latest:
+            index, total, name = self.latest
+            self.current = name
+            self.counter = f"{index} / {total}"
+            self.fraction += (index / total - self.fraction) * min(1, dt * 12)
+
+    def finish(self, *, failed=False):
+        self._timer.cancel()
+        if failed:
+            self.current = self.counter = ""
+            return
+        self.current = "Bibliothèque prête"
+        self.fraction = 1
+        if self.latest:
+            self.counter = f"{self.latest[1]} / {self.latest[1]}"
+        fade = Animation(opacity=0, duration=.22, t="in_quad")
+        fade.bind(on_complete=lambda *_: self.parent.remove_widget(self) if self.parent else None)
+        fade.start(self)
 
 
 class KioskEmptyState(BoxLayout):
@@ -157,10 +199,12 @@ class ComponentTile(KioskButton):
         picture = icon_paths.get(component.icon, "") if component.icon != "icon" else ""
         caption, subtitle = card_text(component)
         if compact:
-            subtitle = _QUICK_CLIENTS[name]
+            subtitle = _SHORT_DESCRIPTIONS.get(name, subtitle)
+        hint = double_click_hint(component)
+        self.double_click = bool(hint)
         super().__init__(component=component, caption=caption, subtitle=subtitle,
                          picture=picture or "", glyph=glyph, accent=get_color_from_hex(accent),
-                         compact=compact, **kwargs)
+                         compact=compact, hint=hint, **kwargs)
 
     @staticmethod
     def is_double_click(previous, touch):
@@ -181,11 +225,13 @@ class ComponentTile(KioskButton):
 class KioskDialog(ModalView):
     heading = StringProperty("")
     body = StringProperty("")
+    busy = BooleanProperty(False)
 
-    def add_action(self, label: str, icon: str, callback: Callable[[], None]) -> None:
+    def add_action(self, label: str, icon: str, callback: Callable[[], None] | None = None) -> None:
         def choose(button):
             self.dismiss(animation=False)
-            callback()
+            if callback:
+                callback()
 
         self.ids.actions.add_widget(KioskAction(caption=label, glyph=icon, variant="row", on_release=choose))
 
@@ -224,6 +270,7 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
     small = BooleanProperty(False)
     dense = BooleanProperty(False)
     notice = StringProperty("")
+    generation_status = StringProperty("")
 
     def __init__(self, launch_components: list[Component] | None = None, args: Sequence[str] = ()):
         super().__init__()
@@ -234,11 +281,13 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
         self.tools = {}
         self._history = []
         self._focused: KioskButton | None = None
-        self._client_click: tuple[float, float, float] | None = None
+        self._pending_click: tuple[float, float, float] | None = None
         self._hovered: KioskButton | None = None
         self._show_hint = Clock.create_trigger(self._show_tooltip, .5)
         self._reset_notice = Clock.create_trigger(self._hide_notice, 3)
         self._rebuild_catalog = Clock.create_trigger(self._show_results)
+        self._dropped_worlds: list[str] = []
+        self._collect_drops = Clock.create_trigger(self._install_drops, .12)
         self._stopped = False
 
     def build(self):
@@ -249,6 +298,12 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
         self.hero_edge = gradient("#21104000", "#21104027", "#211040ab", "#211040ff", horizontal=True)
         self.tile_fade = gradient("#17083600", "#17083600", "#13062c16", "#120725aa", "#100823f1", "#0d061cff")
         self.backdrop = gradient("#100b1f", "#1a1031")
+        # Fade the wide skyline at its edges, keeping the illustration's native aspect ratio.
+        self.sky_fade = gradient("#110a21", "#110a21aa", "#110a2133", "#110a2100",
+                                 "#110a2100", "#110a2100", "#110a2144", "#110a21")
+        self.sky_sides = gradient("#110a21", "#110a21de", "#110a21bd", "#110a21ab",
+                                  "#110a2199", "#110a2155", "#110a2100", "#110a2100",
+                                  "#110a2100", "#110a2100", "#110a2100", "#110a21", horizontal=True)
         return Builder.load_file(Utils.local_path("data", "launcher.kv"), encoding="utf-8")
 
     def on_start(self):
@@ -258,7 +313,9 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
         self._integrate_titlebar(self.root.ids.navigation)
         if not Window.fullscreen:
             Window.maximize()
-        threading.Thread(target=self._load_worlds, name="WorldLoading").start()
+        splash = self.root.ids.splash
+        splash.start()
+        threading.Thread(target=self._load_worlds, args=(splash.observe,), name="WorldLoading").start()
 
     def resize(self, width, height):
         # On ultrawide displays keep artwork, search and actions grouped in the
@@ -269,7 +326,9 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
         self.compact = width < dp(1160)
         self.dense = self.compact or height < dp(875)
 
-    def _load_worlds(self):
+    def _load_worlds(self, observe):
+        logger = logging.getLogger("Worlds")
+        logger.addFilter(observe)
         try:
             import worlds  # noqa: F401
             prefs = Utils.persistent_load().get("launcher", {})
@@ -279,10 +338,13 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
             Clock.schedule_once(partial(self._loading_failed, traceback.format_exc()))
         else:
             Clock.schedule_once(partial(self._finish_loading, category, favorites))
+        finally:
+            logger.removeFilter(observe)
 
     def _loading_failed(self, error, dt):
         if not self._stopped:
             self.loading_error = error
+            self.root.ids.splash.finish(failed=True)
 
     def _finish_loading(self, category, favorites, dt):
         if self._stopped:
@@ -291,7 +353,7 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
         self.favorites = favorites
         self.ready = True
         self.refresh_components()
-        self.root.remove_widget(self.root.ids.splash)
+        self.root.ids.splash.finish()
         if category == "favorites":
             self.navigate("favorites")
         if self.launch_components:
@@ -307,23 +369,25 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
         if not self.ready or self._stopped:
             return
         from worlds import AutoWorldRegister, failed_world_loads
-        from worlds.LauncherComponents import components
 
         self.world_count = len(AutoWorldRegister.world_types)
         self.failure_count = len(failed_world_loads)
         self._leave()
         self._set_focus(None)
         self._cards.clear()
-        clients = self.root.ids.clients
-        clients.clear_widgets()
-        for name in _QUICK_CLIENTS:
-            component = next((c for c in components if c.display_name == name and c.type == "CLIENT"), None)
-            if component:
-                clients.add_widget(ComponentTile(component, compact=True))
+        self._show_home_favorites()
         if "creator" in self.tools:
             self.tools["creator"].refresh_games()
         if self.page in ("library", "favorites"):
             self._rebuild_catalog()
+
+    def _show_home_favorites(self):
+        from worlds.LauncherComponents import components
+
+        grid = self.root.ids.home_favorites
+        grid.clear_widgets()
+        for component in filter_components(components, "favorites", "", self.favorites):
+            grid.add_widget(ComponentTile(component, compact=True))
 
     @property
     def search_box(self):
@@ -425,29 +489,41 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
             self.open_component(self.root.ids.results.children[-1].component)
 
     def toggle_favorite(self, component):
-        self._client_click = None
+        self._pending_click = None
         name = component.display_name
         if name in self.favorites:
             self.favorites.remove(name)
         else:
             self.favorites.append(name)
+        if self.page == "home":
+            self.clear_focus()
+        self._show_home_favorites()
         if self.page == "favorites":
             self._rebuild_catalog()
 
-    def activate_tile(self, tile: ComponentTile):
-        """Select a client on the first click and launch it on the second."""
-        touch = tile.last_touch
-        previous = self._client_click
-        self._client_click = None
+    def _accept_click(self, button: KioskButton, double: bool) -> bool:
+        """Select on first click without scrolling the button away from the pointer."""
+        touch = button.last_touch
+        previous = self._pending_click
+        self._pending_click = None
         # ButtonBehavior keeps last_touch even when activated by the keyboard.
-        if tile.component.type == "CLIENT" and touch is not None and touch.grab_current == tile:
-            if "button" in touch.profile and touch.button != "left":
-                return
-            if self._focused != tile or previous is None or not tile.is_double_click(previous, touch):
-                self._set_focus(tile, scroll=False)
-                self._client_click = (touch.time_start, touch.x, touch.y)
-                return
-        self.open_component(tile.component)
+        if not double or touch is None or touch.grab_current != button:
+            return True
+        if "button" in touch.profile and touch.button != "left":
+            return False
+        if self._focused == button and previous and ComponentTile.is_double_click(previous, touch):
+            return True
+        self._set_focus(button, scroll=False)
+        self._pending_click = (touch.time_start, touch.x, touch.y)
+        return False
+
+    def activate_tile(self, tile: ComponentTile):
+        if self._accept_click(tile, tile.double_click):
+            self.open_component(tile.component)
+
+    def activate_patch(self, button: KioskAction):
+        if self._accept_click(button, True):
+            self.open_builtin("Open Patch")
 
     def open_builtin(self, name, *, standalone=False):
         from worlds.LauncherComponents import components
@@ -461,6 +537,10 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
         from worlds.LauncherComponents import components, get_exe
 
         try:
+            if component.display_name == "Install APWorld":
+                from worlds.LauncherComponents import choose_apworlds
+                self._install_worlds(args or choose_apworlds())
+                return
             if not args and not standalone and not component.func:
                 if component.script_name == "OptionsCreator":
                     self.open_tool("creator")
@@ -471,7 +551,7 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
             if component.func:
                 before = tuple(components)
                 component.func(*args)
-                if component.display_name == "Install APWorld" or tuple(components) != before:
+                if tuple(components) != before:
                     self.refresh_components()
             else:
                 exe = get_exe(component)
@@ -491,11 +571,72 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
             return
         from worlds.LauncherComponents import identify
 
-        path, component = identify(os.fsdecode(filename))
+        filename = os.fsdecode(filename)
+        if filename.lower().endswith(".apworld"):
+            # SDL sends one event per file even for a single drop.
+            self._dropped_worlds.append(filename)
+            self._collect_drops.cancel()
+            self._collect_drops()
+            return
+        path, component = identify(filename)
         if path and component:
             self.open_component(component, path)
         else:
             self.notify("Aucun composant ne reconnaît ce fichier.")
+
+    def _install_drops(self, dt):
+        if not self._dialogs:
+            paths, self._dropped_worlds = self._dropped_worlds, []
+            self._install_worlds(paths)
+
+    def _install_worlds(self, paths: Sequence[str]):
+        from worlds.LauncherComponents import iter_install_apworlds
+
+        if not paths:
+            return
+        dialog = self.present(KioskDialog(heading="Installation des APWorlds", busy=True,
+                                          body="Vérification des fichiers…"))
+        batch = iter_install_apworlds(paths)
+        results = []
+
+        def advance(dt):
+            # Components register on the UI thread. Let Kivy draw between imports.
+            if self._stopped:
+                return
+            try:
+                result = next(batch, None)
+            except Exception as exc:
+                logging.exception("Could not finish installing APWorlds")
+                dialog.busy = False
+                dialog.heading = "Installation interrompue"
+                dialog.body = str(exc)
+                self.refresh_components()
+                return
+            if result is not None:
+                results.append(result)
+                dialog.body = f"{len(results)} / {len(paths)}    {os.path.basename(result.path)}"
+                Clock.schedule_once(advance)
+                return
+            self.refresh_components()
+            dialog.busy = False
+            if len(results) == 1 and results[0].status == "installed":
+                dialog.dismiss(animation=False)
+                self.notify(results[0].message)
+                return
+            dialog.heading = "Installation des APWorlds terminée"
+            labels = {"installed": "Chargés", "restart_required": "Redémarrage requis",
+                      "skipped": "Ignorés", "failed": "Échecs"}
+            counts = {key: sum(r.status == key for r in results) for key in labels}
+            summary = "   ·   ".join(f"{labels[key]} : {count}" for key, count in counts.items() if count)
+            details = [f"{os.path.basename(r.path)}\n{r.message}" for r in results if r.status != "installed"]
+            dialog.body = "\n\n".join([summary, *details[:12]])
+            if len(details) > 12:
+                dialog.body += "\n\nLes 12 premiers messages sont affichés."
+                report = "\n\n".join([summary, *details])
+                dialog.add_action("Copier le bilan complet", "content-copy", partial(self.copy_error, report))
+            dialog.add_action("Fermer", "close")
+
+        Clock.schedule_once(advance)
 
     def open_folder(self, kind):
         from settings import get_settings
@@ -522,7 +663,7 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
         for label, icon, key in (("Fichiers des joueurs", "account-group-outline", "players"),
                                  ("Seeds générées", "folder-zip-outline", "output"),
                                  ("Mondes personnalisés", "earth", "worlds"),
-                                 ("Dossier Archipelago", "folder-outline", "base")):
+                                 ("Dossier Randopolis", "folder-outline", "base")):
             dialog.add_action(label, icon, partial(self.open_folder, key))
 
     def show_details(self, component):
@@ -574,6 +715,8 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
         self._dialogs = None
         self._set_focus(None)
         self._leave()
+        if self._dropped_worlds and not self._stopped:
+            self._collect_drops()
 
     def notify(self, text):
         self.notice = text
@@ -589,7 +732,7 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
                 and not w.disabled and w.opacity and w.width > 0 and w.height > 0]
 
     def _set_focus(self, button, *, scroll=True):
-        self._client_click = None
+        self._pending_click = None
         if self._focused:
             self._focused.key_focus = False
         self._focused = button
@@ -623,6 +766,8 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
         if not self.ready and not self.loading_error:
             return False
         if self._dialogs and not isinstance(self._dialogs, KioskDialog):
+            return False
+        if self._dialogs and any(isinstance(w, TextInput) and w.focus for w in self._dialogs.walk(restrict=True)):
             return False
         search = self.search_box
         if not self._dialogs:
@@ -717,6 +862,9 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
 
     def on_stop(self):
         self._stopped = True
+        self._collect_drops.cancel()
+        if self.root and not self.ready and not self.loading_error:
+            self.root.ids.splash.finish(failed=True)
         self._show_hint.cancel()
         self._reset_notice.cancel()
         self._rebuild_catalog.cancel()

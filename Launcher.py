@@ -189,7 +189,7 @@ if __name__ == "__main__":
         launch_args = {"Patch|Game|Component|url": open_uri, "open_uri": True}
     else:
         parser = argparse.ArgumentParser(
-            description="Randopolis - Archipelago Launcher",
+            description="Randopolis",
             usage="%(prog)s [--update_settings] [Patch|Game|Component|url] [-- component args here]\n"
                   "       %(prog)s --open-uri URI",
             epilog="--open-uri URI opens an Archipelago room link in the client chooser."

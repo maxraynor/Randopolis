@@ -130,12 +130,15 @@ for folder in (folder for folder in (user_folder, local_folder) if folder):
 logger.info("Processing found worlds")
 world_sources.sort()
 apworlds: list[WorldSource] = []
-for world_source in world_sources:
+for index, world_source in enumerate(world_sources, 1):
     # load all loose files first:
     if world_source.is_zip:
         apworlds.append(world_source)
     else:
-        logger.info(world_source.name)
+        # Report actual imports separately from the manifest scan below.
+        logger.info(world_source.name, extra={
+            "world_progress": (index - len(apworlds), len(world_sources), world_source.name),
+        })
         world_source.load()
 
 from .AutoWorld import AutoWorldRegister
@@ -217,14 +220,17 @@ if apworlds:
             key=lambda element: element[1].world_version if element[1].world_version else Version(0, 0, 0),
             reverse=True)
 
-        for apworld_source, apworld in core_compatible:
+        first_archive = len(world_sources) - len(core_compatible) + 1
+        for index, (apworld_source, apworld) in enumerate(core_compatible, first_archive):
             if apworld.game and apworld.game in AutoWorldRegister.world_types:
                 fail_world(apworld.game,
                            f"Did not load {apworld_source.path} "
                            f"as its game {apworld.game} is already loaded.",
                            add_as_failed_to_load=False)
             else:
-                logger.info(apworld_source.name)
+                logger.info(apworld_source.name, extra={
+                    "world_progress": (index, len(world_sources), apworld.game or apworld_source.name),
+                })
                 add_apworld_spec(apworld_source, apworld)
 
                 apworld_source.load()

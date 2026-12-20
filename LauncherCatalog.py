@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from worlds.LauncherComponents import Component
 
 
-LAUNCHER_TITLE = "Randopolis Launcher V1"
+LAUNCHER_TITLE = "Randopolis"
 _ALL_TYPES = ("CLIENT", "TOOL", "ADJUSTER", "MISC")
 
 _TITLES = {
@@ -19,7 +19,7 @@ _TITLES = {
     "Host": "Héberger une partie",
     "Generate": "Générer une seed",
     "Options Creator": "Options Creator",
-    "Install APWorld": "Installer un APWorld",
+    "Install APWorld": "Installer des APWorlds",
     "Text Client": "Client texte",
     "Open host.yaml": "Ouvrir host.yaml",
     "Open Patch": "Ouvrir un patch",
@@ -61,7 +61,7 @@ _DESCRIPTIONS = {
     "Host": "Démarrer un serveur local à partir d'une seed déjà générée.",
     "Generate": "Générer une seed multimonde à partir du dossier des joueurs.",
     "Options Creator": "Créer un fichier YAML pour choisir les options de son jeu.",
-    "Install APWorld": "Installer un APWorld pour jouer à des jeux non inclus par défaut dans Archipelago.",
+    "Install APWorld": "Sélectionner un ou plusieurs fichiers .apworld pour ajouter des jeux et des clients.",
     "Text Client": "Rejoindre le chat d'une partie et envoyer des commandes.",
     "SNI Client": "Connecter une Super Nintendo via Super Nintendo Interface.",
     "BizHawk Client": "Jouer à des jeux émulés avec BizHawk.",
@@ -71,7 +71,7 @@ _DESCRIPTIONS = {
     "Generate Template Options": "Créer les modèles YAML des jeux installés.",
     "Randopolis Website": "Ouvrir randopolis.fr dans le navigateur.",
     "Randopolis Discord": "Rejoindre la communauté sur Discord.",
-    "Browse Files": "Ouvrir le dossier des fichiers d'Archipelago.",
+    "Browse Files": "Ouvrir le dossier du lanceur et des fichiers de jeu.",
     "Export Datapackage": "Exporter les données d'objets et de lieux des jeux installés.",
     "Build APWorlds": "Créer des APWorlds à partir des dossiers de jeux du dépôt.",
 }
@@ -87,6 +87,21 @@ def title(component: Component) -> str:
 def description(component: Component) -> str:
     """Return a translated built-in description or the component's own text."""
     return _DESCRIPTIONS.get(component.display_name, component.description) or ""
+
+
+def double_click_hint(component: Component) -> str:
+    """Only these tiles need a second pointer click. APWorld patchers can also be tools."""
+    if component.type == "CLIENT":
+        return "Double-cliquez pour lancer ce client"
+    if component.type == "ADJUSTER":
+        return "Double-cliquez pour ouvrir cet ajusteur"
+    if component.display_name in ("Randopolis Website", "Randopolis Discord"):
+        return "Double-cliquez pour ouvrir ce lien"
+    if component.display_name == "Open Patch":
+        return "Double-cliquez pour ouvrir un patch"
+    if re.search(r"\bpatcher\b", component.display_name, re.IGNORECASE) or component.display_name.endswith("Patcher"):
+        return "Double-cliquez pour lancer ce patcher"
+    return ""
 
 
 def card_text(component: Component) -> tuple[str, str]:

@@ -3,8 +3,9 @@
   #error Pass the clean launcher distribution with /DPayloadDir=<path>
 #endif
 
-#define AppName "Randopolis Launcher V1"
+#define AppName "Randopolis"
 #define LegacyAppName "Randopolis DEV"
+#define PreviousAppName "Randopolis Launcher V1"
 #define Launcher "Randopolis.exe"
 #define PreviousLauncher "RandopolisLauncher.exe"
 #define LegacyLauncher "ArchipelagoLauncher.exe"
