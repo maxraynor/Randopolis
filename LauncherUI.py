@@ -32,7 +32,15 @@ from kivy.utils import get_color_from_hex
 
 import Utils
 from Launcher import create_shortcut, launch
-from LauncherCatalog import card_text, description, filter_components, read_preferences, serialize_filter, title
+from LauncherCatalog import (
+    LAUNCHER_TITLE,
+    card_text,
+    description,
+    filter_components,
+    read_preferences,
+    serialize_filter,
+    title,
+)
 from RandopolisUI import KioskButton, RandopolisWindow, artwork, gradient
 
 if TYPE_CHECKING:
@@ -184,7 +192,7 @@ class SearchBox(TextInput):
 
 
 class RandopolisLauncher(RandopolisWindow, ThemedApp):
-    title = "Randopolis"
+    title = LAUNCHER_TITLE
     icon = artwork("mark.png")
     version = Utils.__version__
 

@@ -194,8 +194,17 @@ exes = [
 ]
 
 if is_windows:
-    # create a duplicate Launcher for Windows, which has a working stdout/stderr, for debugging and --help
+    # Keep the existing executable for compatibility while also shipping the
+    # Randopolis-branded GUI launcher as a separately frozen executable.
     c = next(component for component in components if component.script_name == "Launcher")
+    exes.append(cx_Freeze.Executable(
+        script=f"{c.script_name}.py",
+        target_name="RandopolisLauncher.exe",
+        icon=launcher_icon,
+        base="gui",
+    ))
+
+    # create a duplicate Launcher for Windows, which has a working stdout/stderr, for debugging and --help
     exes.append(cx_Freeze.Executable(
         script=f"{c.script_name}.py",
         target_name=f"{c.frozen_name}Debug.exe",
@@ -250,6 +259,32 @@ class BuildExeCommand(cx_Freeze.command.build_exe.build_exe):
     libfolder: Path
     library: Path
     buildtime: datetime.datetime
+
+    def stamp_windows_executables(self) -> None:
+        """Give each executable its own name in Task Manager."""
+        from cx_Freeze.winversioninfo import VersionInfo
+
+        from LauncherCatalog import LAUNCHER_TITLE, title
+
+        metadata = self.distribution.metadata
+        descriptions = {c.script_name: f"Randopolis {title(c)}" for c in components if c.script_name and c.frozen_name}
+        descriptions.update(Launcher=LAUNCHER_TITLE, MultiServer="Randopolis Serveur", Generate="Randopolis Générateur")
+        for executable in self.distribution.executables:
+            script = executable.main_script.stem
+            description = descriptions[script]
+            if script == "Launcher" and executable.app_type == "console":
+                description += " (débogage)"
+            version = VersionInfo(
+                metadata.version,
+                comments=metadata.long_description,
+                description=description,
+                company=metadata.author,
+                copyright=executable.copyright,
+                trademarks=executable.trademarks,
+                product="Randopolis",
+                verbose=False,
+            )
+            version.stamp(self.buildfolder / executable.target_name)
 
     def initialize_options(self) -> None:
         super().initialize_options()
@@ -330,6 +365,11 @@ class BuildExeCommand(cx_Freeze.command.build_exe.build_exe):
         # regular cx build
         self.buildtime = datetime.datetime.now(datetime.timezone.utc)
         super().run()
+
+        # cx_Freeze stamps all binaries with the same distribution description.
+        # Restamp after resource creation, but before signing and manifest creation.
+        if is_windows:
+            self.stamp_windows_executables()
 
         # manually copy built modules to lib folder. cx_Freeze does not know they exist.
         for src in build_ext.get_outputs():

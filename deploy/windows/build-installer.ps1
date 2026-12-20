@@ -131,7 +131,7 @@ try {
 
     [IO.Compression.ZipFile]::ExtractToDirectory($archivePath, $payload)
     foreach ($required in @(
-        'ArchipelagoLauncher.exe', 'ArchipelagoServer.exe', 'ArchipelagoGenerate.exe',
+        'RandopolisLauncher.exe', 'ArchipelagoLauncher.exe', 'ArchipelagoServer.exe', 'ArchipelagoGenerate.exe',
         'ArchipelagoOptionsCreator.exe', 'ArchipelagoTextClient.exe', 'lib/library.zip',
         'LICENSE', 'frozen_application_license.txt', 'manifest.json', 'python3.dll', 'data/settings_kivy.json',
         'data/randopolis/mark.ico', 'data/randopolis/mark.png', 'data/randopolis/welcome.jpg'
@@ -141,8 +141,10 @@ try {
             throw "Portable archive is missing a required root-level payload file: $required"
         }
     }
-    if (-not (Test-X64Pe (Join-Path $payload 'ArchipelagoLauncher.exe')) -or -not (Test-X64Pe (Join-Path $payload 'python3.dll'))) {
-        throw 'ArchipelagoLauncher.exe and python3.dll must be valid x64 Windows binaries.'
+    if (-not (Test-X64Pe (Join-Path $payload 'RandopolisLauncher.exe')) -or
+        -not (Test-X64Pe (Join-Path $payload 'ArchipelagoLauncher.exe')) -or
+        -not (Test-X64Pe (Join-Path $payload 'python3.dll'))) {
+        throw 'RandopolisLauncher.exe, ArchipelagoLauncher.exe, and python3.dll must be valid x64 Windows binaries.'
     }
     try { $manifest = Get-Content -LiteralPath (Join-Path $payload 'manifest.json') -Raw | ConvertFrom-Json }
     catch { throw "Portable archive has an invalid manifest.json: $($_.Exception.Message)" }

@@ -18,13 +18,13 @@ Depuis la racine du dépôt, exécuter la commande suivante.
 pwsh -File .\deploy\windows\build-installer.ps1 -Archive .\Randopolis-DEV-win-x64.zip
 ```
 
-Utiliser `-Compiler` pour indiquer le chemin de `ISCC.exe` si nécessaire et `-OutputDir` pour choisir le dossier de sortie. Par défaut, le script écrit `Randopolis-Launcher-V1-Setup-win-x64.exe` et son fichier `.sha256` dans `setups`. Le nom du fichier est dérivé de `AppName` dans `randopolis.iss`. La version d’Archipelago provient de l’exécutable du lanceur. Cette étape ne signe pas le paquet.
+Utiliser `-Compiler` pour indiquer le chemin de `ISCC.exe` si nécessaire et `-OutputDir` pour choisir le dossier de sortie. Par défaut, le script écrit `Randopolis-Launcher-V1-Setup-win-x64.exe` et son fichier `.sha256` dans `setups`. Le nom du fichier est dérivé de `AppName` dans `randopolis.iss`. Le paquet doit contenir `RandopolisLauncher.exe` et l’ancien `ArchipelagoLauncher.exe`, conservé pour compatibilité avec les anciens liens et scripts. Le script vérifie que les deux exécutables sont des binaires x64. La version d’Archipelago provient de `RandopolisLauncher.exe`. Cette étape ne signe pas le paquet.
 
 ## Liens de partie
 
-- Le raccourci du menu Démarrer ouvre le kiosque. L’activation d’un lien utilise `"ArchipelagoLauncher.exe" --open-uri "%1"` avec le chemin absolu de l’exécutable.
+- Le raccourci du menu Démarrer ouvre le kiosque. L’activation d’un lien utilise `"RandopolisLauncher.exe" --open-uri "%1"` avec le chemin absolu de l’exécutable.
 - Le lanceur valide l’unique argument avant le chargement des mondes. Le sélecteur conserve le lien complet pour le client choisi, y compris les clients enregistrés par les APWorlds.
-- Windows affiche **Randopolis Launcher V1** dans ses applications par défaut. L’identifiant interne `Randopolis.DEV.Archipelago` reste stable pour conserver les choix d’application existants. Si l’option est cochée et la clé du profil disponible, l’assistant enregistre aussi le gestionnaire direct. Les associations de fichiers et le choix protégé de Windows restent intacts.
+- Windows affiche **Randopolis Launcher V1** dans ses applications par défaut. L’identifiant interne `Randopolis.DEV.Archipelago` reste stable pour conserver les choix d’application existants. À la mise à jour, l’assistant reconnaît la commande directe de l’ancien lanceur dans le dossier d’installation précédent et la bascule vers `RandopolisLauncher.exe`. Si l’option est cochée et la clé du profil disponible, l’assistant enregistre aussi le gestionnaire direct. Les associations de fichiers et le choix protégé de Windows restent intacts.
 - Si une autre application a déjà été choisie, l’assistant propose les [paramètres des applications par défaut](https://learn.microsoft.com/en-us/windows/apps/develop/launch/launch-default-apps-settings). La désinstallation retire le gestionnaire direct uniquement si la commande enregistrée correspond encore à cette installation.
 
 ## Contrôle avant diffusion

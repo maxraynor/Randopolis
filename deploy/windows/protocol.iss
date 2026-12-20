@@ -60,7 +60,10 @@ end;
 
 function OwnsScheme: Boolean;
 begin
-  Result := MatchesValue(CommandKey, '', OpenCommand(''));
+  { PrepareToInstall keeps upgrades in the same folder. Match the entire
+    command so that a different Archipelago installation remains untouched. }
+  Result := MatchesValue(CommandKey, '', OpenCommand('')) or
+    MatchesValue(CommandKey, '', ExpandConstant('"{app}\{#LegacyLauncher}" --open-uri "%1"'));
 end;
 
 function OtherChoice: Boolean;
@@ -105,7 +108,8 @@ begin
   RegDeleteKeyIfEmpty(HKCU, CommandKey);
   RegDeleteKeyIfEmpty(HKCU, SchemeKey + '\shell\open');
   RegDeleteKeyIfEmpty(HKCU, SchemeKey + '\shell');
-  if MatchesValue(SchemeKey + '\DefaultIcon', '', ExpandConstant('"{app}\{#Launcher}",0')) then
+  if MatchesValue(SchemeKey + '\DefaultIcon', '', ExpandConstant('"{app}\{#Launcher}",0')) or
+     MatchesValue(SchemeKey + '\DefaultIcon', '', ExpandConstant('"{app}\{#LegacyLauncher}",0')) then
   begin
     RegDeleteValue(HKCU, SchemeKey + '\DefaultIcon', '');
     RegDeleteKeyIfEmpty(HKCU, SchemeKey + '\DefaultIcon');
@@ -122,8 +126,8 @@ end;
 procedure CurStepChanged(Step: TSetupStep);
 begin
   if Step = ssInstall then
-    CanRegisterScheme := WizardIsTaskSelected('protocol') and not OtherChoice and
-      (not RegKeyExists(HKCU, SchemeKey) or OwnsScheme);
+    CanRegisterScheme := WizardIsTaskSelected('protocol') and
+      (OwnsScheme or (not OtherChoice and not RegKeyExists(HKCU, SchemeKey)));
   if Step = ssPostInstall then
   begin
     if (CompareText('{#LegacyAppName}', '{#AppName}') <> 0) and

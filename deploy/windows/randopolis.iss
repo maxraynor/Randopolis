@@ -5,7 +5,8 @@
 
 #define AppName "Randopolis Launcher V1"
 #define LegacyAppName "Randopolis DEV"
-#define Launcher "ArchipelagoLauncher.exe"
+#define Launcher "RandopolisLauncher.exe"
+#define LegacyLauncher "ArchipelagoLauncher.exe"
 #define BuildVersion GetVersionNumbersString(PayloadDir + "\" + Launcher)
 #define AppVersion GetStringFileInfo(PayloadDir + "\" + Launcher, "ProductVersion")
 
@@ -92,6 +93,7 @@ begin
   Previous := GetPreviousData('InstallDir', '');
   if ((Previous <> '') and (CompareText(Previous, Target) <> 0)) or
      ((Previous = '') and (FileExists(Target + '\{#Launcher}') or
+       FileExists(Target + '\{#LegacyLauncher}') or
        FileExists(Target + '\Launcher.py') or DirExists(Target + '\lib'))) then
     Result := 'Ce dossier contient déjà une autre installation. Choisissez un dossier réservé à {#AppName}.';
   { The DEV installer recorded the directory but no shortcut selection. }

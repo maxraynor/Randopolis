@@ -295,6 +295,8 @@ class HovererableLabel(HoverBehavior, MDLabel):
 
 
 class TooltipLabel(HovererableLabel, MDTooltip):
+    # APWorlds can add hint columns directly, without using the RPHintCell KV rule.
+    sort_key = StringProperty("")
     tooltip_display_delay = 0.1
 
     def create_tooltip(self, text, x, y, *, markup=True):
@@ -613,6 +615,14 @@ class HintLabel(RecycleDataViewBehavior, MDBoxLayout):
     index = None
     dropdown: MDDropdownMenu
 
+    def add_widget(self, widget, *args, **kwargs):
+        # A plain column added by a client (e.g. Universal Tracker) otherwise
+        # takes as much space as all six built-in columns together.
+        if type(widget) is TooltipLabel and widget.sort_key and widget.size_hint_x == 1:
+            widget.size_hint_x = 0.15
+            Builder.apply_rules(widget, "RPHintCell")
+        return super().add_widget(widget, *args, **kwargs)
+
     def __init__(self):
         super(HintLabel, self).__init__()
         self.receiving_text = ""
@@ -913,8 +923,19 @@ class GameManager(RandopolisWindow, ThemedApp):
     tabs: MDNavigationBar
     screens: MDScreenManagerBase
 
+    @property
+    def _window_title(self) -> str:
+        # Keep base_title available to plug-ins. Some end it with the name of
+        # the engine so that the version appended below is properly attributed.
+        title = self.base_title
+        if Utils.is_windows:
+            if title.endswith(" | Archipelago"):
+                title = title.removesuffix(" | Archipelago") + " | AP"
+            title = "Randopolis · " + title.removeprefix("Archipelago ")
+        return f"{title} {Utils.__version__}"
+
     def __init__(self, ctx: context_type):
-        self.title = self.base_title
+        self.title = self._window_title
         self.ctx = ctx
         self.commandprocessor = ctx.command_processor(ctx)
         self.icon = artwork("mark.png")
@@ -1101,7 +1122,7 @@ class GameManager(RandopolisWindow, ThemedApp):
         self._client_header.update_status(self.ctx, checked, total)
         self.textinput.awaiting_input = bool(self.ctx.input_requests)
         if self.ctx.server:
-            self.title = self.base_title + " " + Utils.__version__ + \
+            self.title = self._window_title + \
                          f" | {self.server_connect_bar.text.rsplit('@', 1)[-1]} " \
                          f"{'.'.join(str(e) for e in self.ctx.server_version)}"
             self.server_connect_button._button_text.text = "Déconnexion"
@@ -1111,7 +1132,7 @@ class GameManager(RandopolisWindow, ThemedApp):
         else:
             self.server_connect_button._button_text.text = "Connexion"
             self.server_connect_bar.readonly = False
-            self.title = self.base_title + " " + Utils.__version__
+            self.title = self._window_title
             self.progressbar.value = 0
 
     def command_button_action(self, button):
@@ -1454,6 +1475,8 @@ class KivyJSONtoTextParser(JSONtoTextParser):
         for name, code in color_codes.items():
             color_codes[name] = getattr(colors, name, code)
         self.color_codes = color_codes
+        # A hint can call handle_node() before the first full chat message.
+        self.ref_count = 0
         super().__init__(*args, **kwargs)
 
     def __call__(self, *args, **kwargs):

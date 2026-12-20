@@ -82,7 +82,8 @@ def test_open_uri_always_opens_client_chooser_with_text_client_alone_or_compatib
         game.func.assert_not_called()
 
 
-def test_open_uri_sets_launcher_working_directory_before_module_updates(tmp_path, monkeypatch):
+@pytest.mark.parametrize("filename", ["RandopolisLauncher.exe", "ArchipelagoLauncher.exe"])
+def test_open_uri_sets_launcher_working_directory_before_module_updates(tmp_path, monkeypatch, filename):
     launcher_path = str(Path(Launcher.__file__).resolve())
     install_dir = tmp_path / "launcher"
     unrelated_dir = tmp_path / "downloads"
@@ -96,7 +97,7 @@ def test_open_uri_sets_launcher_working_directory_before_module_updates(tmp_path
     monkeypatch.chdir(unrelated_dir)
     monkeypatch.setitem(sys.modules, "ModuleUpdate", Mock(update=check_directory))
     monkeypatch.setattr(sys, "frozen", True, raising=False)
-    monkeypatch.setattr(sys, "executable", str(install_dir / "ArchipelagoLauncher.exe"))
+    monkeypatch.setattr(sys, "executable", str(install_dir / filename))
     monkeypatch.setattr(sys, "argv", [launcher_path, "--open-uri", "archipelago://localhost:4184"])
     with pytest.raises(RuntimeError, match="ModuleUpdate stub reached"):
         runpy.run_path(launcher_path, run_name="__main__")
@@ -119,3 +120,43 @@ def test_custom_client_handles_patch_and_cli_without_opening_the_kiosk():
         run.assert_called_once_with("--offline")
         assert refresh.call_count == 2
         gui.assert_not_called()
+
+
+@pytest.mark.parametrize(("request_args", "callback_args", "client_argv"), [
+    (["Standalone"], (), []),
+    (["Standalone", "--", "--offline"], ("--offline",), ["--offline"]),
+    (["Player One.apdemo"], ("Player One.apdemo",), []),
+])
+def test_spawned_client_does_not_inherit_launcher_arguments(monkeypatch, request_args, callback_args, client_argv):
+    """Some APWorlds call parse_args() without arguments in their spawned client."""
+    launcher_path = str(Path(Launcher.__file__).resolve())
+    calls = []
+
+    def run(*args):
+        calls.append((args, sys.argv[1:]))
+
+    client = Component("Standalone", func=run, component_type=Type.CLIENT,
+                       file_identifier=SuffixIdentifier(".apdemo"))
+    monkeypatch.setitem(sys.modules, "ModuleUpdate", Mock())
+    monkeypatch.setattr(LauncherComponents, "components", [client])
+    monkeypatch.setattr(sys, "argv", [launcher_path, *request_args])
+    with patch("multiprocessing.set_start_method"), patch("Utils.init_logging"):
+        runpy.run_path(launcher_path, run_name="__main__")
+
+    assert calls == [(callback_args, client_argv)]
+
+
+def test_protocol_hands_uri_to_chooser_without_leaking_it_to_spawned_clients(monkeypatch):
+    uri = "archipelago://Alice:private-pass@localhost:4184?game=Demo"
+    launcher_path = str(Path(Launcher.__file__).resolve())
+    text = Component("Text Client", func=Mock())
+    ui = Mock()
+    monkeypatch.setitem(sys.modules, "LauncherUI", ui)
+    monkeypatch.setitem(sys.modules, "ModuleUpdate", Mock())
+    monkeypatch.setattr(LauncherComponents, "components", [text])
+    monkeypatch.setattr(sys, "argv", [launcher_path, "--open-uri", uri])
+    with patch("multiprocessing.set_start_method"), patch("Utils.init_logging"), patch("os.chdir"):
+        runpy.run_path(launcher_path, run_name="__main__")
+
+    ui.RandopolisLauncher.assert_called_once_with([text], (uri,))
+    assert sys.argv == [launcher_path]

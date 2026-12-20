@@ -186,7 +186,7 @@ if __name__ == "__main__":
     multiprocessing.freeze_support()
     multiprocessing.set_start_method("spawn")  # if launched process uses kivy, fork won't work
     if open_uri is not None:
-        main({"Patch|Game|Component|url": open_uri, "open_uri": True})
+        launch_args = {"Patch|Game|Component|url": open_uri, "open_uri": True}
     else:
         parser = argparse.ArgumentParser(
             description="Randopolis - Archipelago Launcher",
@@ -201,7 +201,12 @@ if __name__ == "__main__":
                                help="Pass a patch file, a generated game, a component name or a room URL.")
         run_group.add_argument("args", nargs="*",
                                help="Arguments to pass to component.")
-        main(parser.parse_args())
+        launch_args = vars(parser.parse_args())
+
+    # Spawned APWorld clients may call parse_args() themselves. Route names,
+    # patch paths and room links through the callback, not the inherited argv.
+    sys.argv[1:] = launch_args.get("args", ())
+    main(launch_args)
 
     # Closing the kiosk early or showing a startup error must not import worlds a second time.
     registry = sys.modules.get("worlds.LauncherComponents")

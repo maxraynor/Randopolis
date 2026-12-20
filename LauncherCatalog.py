@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from worlds.LauncherComponents import Component
 
 
+LAUNCHER_TITLE = "Randopolis Launcher V1"
 _ALL_TYPES = ("CLIENT", "TOOL", "ADJUSTER", "MISC")
 
 _TITLES = {
