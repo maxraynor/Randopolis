@@ -1,15 +1,25 @@
 import bisect
+import dataclasses
+import filecmp
 import logging
+import os
 import pathlib
-import weakref
+import shutil
 import sys
+import tempfile
+import weakref
 import webbrowser
+import zipfile
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from enum import Enum
-from typing import Optional, Callable, Iterable, Sequence
+from typing import TYPE_CHECKING, Optional
 
 from Launcher import launch as launch_exe
-from Utils import local_path, open_filename, is_frozen, is_kivy_running, open_file, user_path, read_apignore, \
-    is_windows
+from Utils import is_frozen, is_windows, local_path, open_file, open_filename, open_filenames, read_apignore, user_path
+
+if TYPE_CHECKING:
+    from worlds import WorldSource
+    from worlds.Files import APWorldContainer
 
 
 class Type(str, Enum):
@@ -132,86 +142,215 @@ def launch_textclient(*args):
     launch(CommonClient.run_as_textclient, name="TextClient", args=args)
 
 
-def _install_apworld(apworld_src: str = "") -> Optional[tuple[pathlib.Path, pathlib.Path]]:
-    if not apworld_src:
-        apworld_src = open_filename('Select APWorld file to install', (('APWorld', ('.apworld',)),))
-        if not apworld_src:
-            # user closed menu
-            return
+@dataclasses.dataclass(frozen=True)
+class APWorldInstallResult:
+    """Result for one APWorld path; status is installed, restart_required, failed, or skipped."""
 
-    if not apworld_src.endswith(".apworld"):
-        raise Exception(f"Wrong file format, looking for .apworld. File identified: {apworld_src}")
+    path: str
+    status: str
+    message: str
+    source: str | None = None
+    target: str | None = None
 
-    apworld_path = pathlib.Path(apworld_src)
 
+@dataclasses.dataclass
+class _PreparedAPWorld:
+    path: str
+    source: "WorldSource"
+    container: "APWorldContainer"
+    manifest: dict
+    copied: os.stat_result
+
+
+def choose_apworlds() -> tuple[str, ...]:
+    """Show the native multi-file picker, returning an empty tuple on cancel."""
+    return open_filenames("Sélectionner les fichiers APWorld à installer", (("APWorlds", (".apworld",)),))
+
+
+def _read_apworld(path: pathlib.Path) -> tuple[str, "APWorldContainer", dict]:
+    """Validate a package using the same metadata reader as startup."""
+    from worlds import version_tuple
+    from worlds.Files import APWorldContainer
+
+    if path.suffix.lower() != ".apworld":
+        raise ValueError("Le fichier doit avoir l'extension .apworld.")
+    container = APWorldContainer(str(path))
     try:
-        import zipfile
-        zip = zipfile.ZipFile(apworld_path)
-        directories = [f.name for f in zipfile.Path(zip).iterdir() if f.is_dir()]
-        if len(directories) == 1 and directories[0] in apworld_path.stem:
-            module_name = directories[0]
-            apworld_name = module_name + ".apworld"
+        with zipfile.ZipFile(path) as archive:
+            folders = [entry.name for entry in zipfile.Path(archive).iterdir() if entry.is_dir()]
+            if len(folders) != 1:
+                raise ValueError("L'archive doit contenir un seul dossier APWorld à sa racine.")
+            name = folders[0]
+            if (not name or name.startswith(".") or any(c in name for c in "/\\:")
+                    or name not in path.stem or f"{name}/__init__.py" not in archive.namelist()):
+                raise ValueError("Vérifiez le nom du fichier et le dossier contenant __init__.py.")
+            try:
+                manifest = container.read_contents(archive)
+            except KeyError:
+                # Archipelago 0.6 still accepts older packages without a full manifest.
+                if version_tuple >= (0, 7, 0):
+                    raise ValueError("Manifeste archipelago.json absent ou incomplet.") from None
+                manifest = {}
+            except Exception as exc:
+                raise ValueError(f"Manifeste archipelago.json invalide ou incompatible. {exc}") from exc
+    except zipfile.BadZipFile as exc:
+        raise ValueError("L'archive APWorld est invalide ou endommagée.") from exc
+
+    if container.game is not None and not isinstance(container.game, str):
+        raise ValueError("Le nom du jeu dans le manifeste est invalide.")
+    if container.minimum_ap_version and container.minimum_ap_version > version_tuple:
+        raise ValueError(f"Cet APWorld nécessite Archipelago {container.minimum_ap_version} ou plus récent.")
+    if container.maximum_ap_version and container.maximum_ap_version < version_tuple:
+        raise ValueError(f"Cet APWorld accepte au maximum Archipelago {container.maximum_ap_version}.")
+    return name, container, manifest
+
+
+def _copy_apworld(path: pathlib.Path, target: pathlib.Path, *, update: bool) -> os.stat_result:
+    """Publish a complete file without replacing an unknown target."""
+    with tempfile.NamedTemporaryFile(dir=target.parent, suffix=".installing", delete=False) as handle:
+        temp = pathlib.Path(handle.name)
+    try:
+        shutil.copyfile(path, temp)
+        if update:
+            os.replace(temp, target)
+        elif is_windows:
+            os.rename(temp, target)  # On Windows rename fails if the destination exists.
         else:
-            raise Exception("APWorld appears to be invalid or damaged. (expected a single directory)")
-        zip.open(module_name + "/__init__.py")
-    except ValueError as e:
-        raise Exception("Archive appears invalid or damaged.") from e
-    except KeyError as e:
-        raise Exception("Archive appears to not be an apworld. (missing __init__.py)") from e
+            os.link(temp, target)
+        return target.stat()
+    finally:
+        temp.unlink(missing_ok=True)
 
+
+def _prepare_apworld(
+    value: str, seen_modules: set[str], seen_games: set[str],
+) -> APWorldInstallResult | _PreparedAPWorld:
     import worlds
-    if worlds.user_folder is None:
-        raise Exception("Custom Worlds directory appears to not be writable.")
-    for world_source in worlds.world_sources:
-        if apworld_path.samefile(world_source.resolved_path):
-            # Note that this doesn't check if the same world is already installed.
-            # It only checks if the user is trying to install the apworld file
-            # that comes from the installation location (worlds or custom_worlds)
-            raise Exception(f"APWorld is already installed at {world_source.resolved_path}.")
 
-    # TODO: run generic test suite over the apworld.
-    # TODO: have some kind of version system to tell from metadata if the apworld should be compatible.
+    if not worlds.user_folder:
+        raise OSError("Le dossier des mondes personnalisés est inaccessible en écriture.")
+    path = pathlib.Path(value)
+    name, container, manifest = _read_apworld(path)
+    key = os.path.normcase(name)
+    if key in seen_modules:
+        return APWorldInstallResult(value, "skipped", f"Le module {name} figure déjà dans cette sélection.")
+    seen_modules.add(key)
+    target = pathlib.Path(worlds.user_folder) / f"{name}.apworld"
+    sources = [s for s in worlds.world_sources if os.path.normcase(s.name) == key]
+    if sources or f"worlds.{name}" in sys.modules:
+        if not any(s.is_zip and pathlib.Path(s.resolved_path) == target for s in sources) or target.is_symlink():
+            return APWorldInstallResult(value, "skipped", f"Le module {name} est déjà fourni par cette installation.")
+        if target.is_file() and (path.samefile(target) or filecmp.cmp(path, target, shallow=False)):
+            return APWorldInstallResult(value, "skipped", f"Cette version de {name} est déjà installée.")
+        module = f"worlds.{name}"
+        loaded = {game for game, world in worlds.AutoWorldRegister.world_types.items()
+                  if world.__module__ == module or world.__module__.startswith(module + ".")}
+        if loaded and container.game and container.game not in loaded:
+            return APWorldInstallResult(value, "skipped", f"Le module {name} appartient à un autre jeu.")
+        _copy_apworld(path, target, update=True)
+        notice = f"Redémarrez Randopolis pour utiliser la mise à jour de {name}."
+        return APWorldInstallResult(value, "restart_required", notice, value, str(target))
+    if container.game:
+        if container.game in worlds.AutoWorldRegister.world_types or container.game in seen_games:
+            return APWorldInstallResult(value, "skipped", f"Le jeu {container.game} est déjà présent.")
+        seen_games.add(container.game)
 
-    target = pathlib.Path(worlds.user_folder) / apworld_name
-    import shutil
-    shutil.copyfile(apworld_path, target)
+    copied = _copy_apworld(path, target, update=False)
+    container.path = str(target)
+    source = worlds.WorldSource(str(target), is_zip=True, relative=False)
+    prepared = _PreparedAPWorld(value, source, container, manifest, copied)
+    try:
+        worlds.add_apworld_spec(source, container)
+        bisect.insort(worlds.world_sources, source)
+    except Exception:
+        _discard_apworld(prepared)
+        raise
+    return prepared
 
-    # If a module with this name is already loaded, then we can't load it now.
-    # TODO: We need to be able to unload a world module,
-    # so the user can update a world without restarting the application.
-    found_already_loaded = False
-    for loaded_world in worlds.world_sources:
-        loaded_name = pathlib.Path(loaded_world.path).stem
-        if module_name == loaded_name:
-            found_already_loaded = True
-            break
-    if found_already_loaded and is_kivy_running():
-        raise Exception(f"Installed APWorld successfully, but '{module_name}' is already loaded, "
-                        "so a Launcher restart is required to use the new installation.")
-    world_source = worlds.WorldSource(str(target), is_zip=True, relative=False)
-    bisect.insort(worlds.world_sources, world_source)
-    worlds.add_apworld_spec(world_source, worlds.APWorldContainer(world_source.resolved_path))
-    if not world_source.load():
-        raise Exception(f"World was installed, but failed to load. See the Launcher log for details.")
 
-    return apworld_path, target
+def _discard_apworld(package: _PreparedAPWorld) -> None:
+    """A failed new import must not break the next startup. Never discard an existing installation."""
+    import worlds
+
+    source = package.source
+    if source in worlds.world_sources:
+        worlds.world_sources.remove(source)
+    spec = worlds.apworld_module_specs.pop(f"worlds.{source.name}", None)
+    target = pathlib.Path(source.resolved_path)
+    try:
+        current = target.stat()
+        if os.path.samestat(package.copied, current) and package.copied.st_mtime_ns == current.st_mtime_ns:
+            target.unlink()
+            if spec and hasattr(spec.loader, "invalidate_caches"):
+                spec.loader.invalidate_caches()
+    except OSError:
+        logging.warning("Could not discard failed APWorld %s", source.name, exc_info=True)
+
+
+def _load_apworld(package: _PreparedAPWorld) -> APWorldInstallResult:
+    import worlds
+
+    source = package.source
+    try:
+        if not source.load():
+            raise ValueError("Consultez le diagnostic dans la liste des mondes non chargés.")
+        world = worlds.AutoWorldRegister.world_types.get(package.container.game)
+        if world is not None:
+            if package.container.world_version:
+                world.world_version = package.container.world_version
+            package.manifest.pop("version", None)
+            package.manifest.pop("compatible_version", None)
+            world.manifest = package.manifest
+    except (Exception, SystemExit) as exc:
+        logging.exception("Could not load %s", source.name)
+        _discard_apworld(package)
+        return APWorldInstallResult(package.path, "failed", f"Échec du chargement de {source.name}. {exc}")
+    worlds.failed_world_loads.pop(source.name, None)
+    return APWorldInstallResult(package.path, "installed", f"{source.name} a été installé et chargé.",
+                                package.path, source.resolved_path)
+
+
+def iter_install_apworlds(paths: Iterable[str]) -> Iterator[APWorldInstallResult]:
+    """Register every new archive before importing any of them.
+
+    A module can then import another selected module, even with a dynamic
+    import or in reverse selection order. Python imports each module once.
+    Kivy advances this iterator on its main thread for component registration.
+    """
+    seen_modules: set[str] = set()
+    seen_games: set[str] = set()
+    pending: list[APWorldInstallResult | _PreparedAPWorld] = []
+    for path in paths:
+        try:
+            pending.append(_prepare_apworld(str(path), seen_modules, seen_games))
+        except Exception as error:
+            pending.append(APWorldInstallResult(str(path), "failed", str(error)))
+    for package in pending:
+        yield _load_apworld(package) if isinstance(package, _PreparedAPWorld) else package
+
+
+def install_apworlds(paths: Iterable[str]) -> tuple[APWorldInstallResult, ...]:
+    """Install a batch synchronously and return one structured result per selected path."""
+    return tuple(iter_install_apworlds(paths))
 
 
 def install_apworld(apworld_path: str = "") -> None:
-    try:
-        res = _install_apworld(apworld_path)
-        if res is None:
+    if not apworld_path:
+        apworld_path = open_filename("Sélectionnez un APWorld à installer", (("APWorld", (".apworld",)),)) or ""
+        if not apworld_path:
             logging.info("Aborting APWorld installation.")
             return
-        source, target = res
-    except Exception as e:
-        import Utils
-        Utils.messagebox("Notice", str(e), error=True)
-        logging.exception(e)
+
+    result = install_apworlds((apworld_path,))[0]
+    import Utils
+    if result.status == "installed":
+        logging.info(f"Installed APWorld successfully, copied {result.source} to {result.target}.")
+        Utils.messagebox("Randopolis", result.message)
+    elif result.status == "restart_required":
+        Utils.messagebox("Randopolis", result.message)
     else:
-        import Utils
-        logging.info(f"Installed APWorld successfully, copied {source} to {target}.")
-        Utils.messagebox("Install complete.", f"Installed APWorld from {source}.")
+        logging.warning(result.message)
+        Utils.messagebox("Randopolis", result.message, error=True)
 
 
 def export_datapackage() -> None:
@@ -226,8 +365,9 @@ def export_datapackage() -> None:
     open_file(path)
 
 def open_patch():
-    from Utils import messagebox
     from os.path import isfile
+
+    from Utils import messagebox
     suffixes = []
     for c in components:
         if c.type == Type.CLIENT and \
@@ -283,10 +423,11 @@ def identify(path: None | str) -> tuple[None | str, None | Component]:
     return None, None
 
 def open_host_yaml():
-    import settings
     import subprocess
     from shutil import which
-    from Utils import is_linux, is_macos, env_cleared_lib_path
+
+    import settings
+    from Utils import env_cleared_lib_path, is_linux, is_macos
     s = settings.get_settings()
     file = s.filename
     s.save()
@@ -325,7 +466,8 @@ def browse_files():
 def open_folder(folder_path):
     import subprocess
     from shutil import which
-    from Utils import is_linux, is_macos, env_cleared_lib_path
+
+    from Utils import env_cleared_lib_path, is_linux, is_macos
 
     if is_linux:
         exe = which('xdg-open') or which('gnome-open') or which('kde-open')
@@ -400,14 +542,13 @@ icon_paths = {
 
 if not is_frozen():
     def _build_apworlds(*launch_args: str):
+        import argparse
         import json
         import os
         import zipfile
 
         from worlds import AutoWorldRegister
         from worlds.Files import APWorldContainer
-
-        import argparse
         parser = argparse.ArgumentParser(prog="Build APWorlds", description="Build script for APWorlds")
         parser.add_argument("worlds", type=str, default=(), nargs="*", help="names of APWorlds to build")
         parser.add_argument("--skip_open_folder", action="store_true", help="don't open the output build folder")
@@ -432,7 +573,8 @@ if not is_frozen():
             file_name = os.path.split(os.path.dirname(worldtype.__file__))[1]
             world_directory = os.path.join("worlds", file_name)
             if os.path.isfile(os.path.join(world_directory, "archipelago.json")):
-                with open(os.path.join(world_directory, "archipelago.json"), mode="r", encoding="utf-8") as manifest_file:
+                manifest_path = os.path.join(world_directory, "archipelago.json")
+                with open(manifest_path, mode="r", encoding="utf-8") as manifest_file:
                     manifest = json.load(manifest_file)
 
                 assert "game" in manifest, (

@@ -810,6 +810,12 @@ def _mp_open_filename(res: "multiprocessing.Queue[typing.Optional[str]]", *args:
     res.put(open_filename(*args))
 
 
+def _mp_open_filenames(res: multiprocessing.Queue[tuple[str, ...]], *args: Any) -> None:
+    if is_kivy_running():
+        raise RuntimeError("kivy should not be running in multiprocess")
+    res.put(open_filenames(*args))
+
+
 def _mp_save_filename(res: "multiprocessing.Queue[typing.Optional[str]]", *args: Any) -> None:
     if is_kivy_running():
         raise RuntimeError("kivy should not be running in multiprocess")
@@ -864,6 +870,60 @@ def open_filename(title: str, filetypes: typing.Iterable[typing.Tuple[str, typin
                 filetypes=((t[0], ' '.join(t[1])) for t in filetypes),
                 initialfile=suggest or None,
             )
+        finally:
+            root.destroy()
+
+
+def open_filenames(title: str, filetypes: Iterable[tuple[str, Iterable[str]]]) -> tuple[str, ...]:
+    """Open a native dialog for selecting multiple files, returning an empty tuple on cancel."""
+    logging.info(f"Opening multiple file input dialog for {title}.")
+    filetypes = tuple((name, tuple(extensions)) for name, extensions in filetypes)
+
+    if is_linux:
+        if which("kdialog"):
+            k_filters = "|".join(f'{text} (*{" *".join(ext)})' for text, ext in filetypes)
+            output = subprocess.run(
+                ("kdialog", f"--title={title}", "--getopenfilename", ".", k_filters,
+                 "--multiple", "--separate-output"),
+                capture_output=True, text=True, check=False, env=env_cleared_lib_path(),
+            ).stdout
+            return tuple(path for path in output.splitlines() if path)
+        if which("zenity"):
+            z_filters = tuple(f'--file-filter={text} ({", ".join(ext)}) | *{" *".join(ext)}'
+                              for text, ext in filetypes)
+            output = subprocess.run(
+                ("zenity", f"--title={title}", "--file-selection", "--multiple", "--separator=\n", *z_filters),
+                capture_output=True, text=True, check=False, env=env_cleared_lib_path(),
+            ).stdout
+            return tuple(path for path in output.splitlines() if path)
+
+    try:
+        import tkinter
+        import tkinter.filedialog
+    except Exception as e:
+        logging.error("Could not load tkinter, which is likely not installed. "
+                      f'This attempt was made because open_filenames was used for "{title}".')
+        raise e
+    else:
+        if is_macos and is_kivy_running():
+            # Tk and Kivy interfere with one another on macOS, so run the dialog in a separate process.
+            from multiprocessing import Process, Queue
+            res: Queue[tuple[str, ...]] = Queue()
+            Process(target=_mp_open_filenames, args=(res, title, filetypes)).start()
+            return res.get()
+        try:
+            root = tkinter.Tk()
+        except tkinter.TclError:
+            return ()  # GUI not available. Empty tuple is the same as a user clicking cancel.
+        root.withdraw()
+        try:
+            selected = tkinter.filedialog.askopenfilenames(
+                title=title,
+                filetypes=tuple((name, " ".join(extensions)) for name, extensions in filetypes),
+            )
+            if isinstance(selected, str):
+                return (selected,) if selected else ()
+            return tuple(selected)
         finally:
             root.destroy()
 
