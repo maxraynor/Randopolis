@@ -189,13 +189,13 @@ def resolve_icon(icon_name: str):
         return base_path
 
 
-launcher_icon = os.path.join("data", "randopolis", "mark.ico" if is_windows else "mark.png")
+randopolis_icon = os.path.join("data", "randopolis", "mark.ico" if is_windows else "mark.png")
 exes = [
     cx_Freeze.Executable(
         script=f"{c.script_name}.py",
         target_name=frozen_name_for_platform(c) + (".exe" if is_windows else ""),
-        icon=(launcher_icon if c.script_name == "Launcher" else
-              resolve_icon("icon" if is_windows and has_renamed_windows_executable(c) else c.icon)),
+        icon=(randopolis_icon if c.script_name == "Launcher" or (is_windows and has_renamed_windows_executable(c))
+              else resolve_icon(c.icon)),
         base="gui" if is_windows and not c.cli else None
     ) for c in components if c.script_name and c.frozen_name
 ]
@@ -205,7 +205,7 @@ if is_windows:
     exes.append(cx_Freeze.Executable(
         script="Launcher.py",
         target_name="RandopolisLauncherDebug.exe",
-        icon=launcher_icon,
+        icon=randopolis_icon,
     ))
 
 extra_data = ["LICENSE", "data", "SNI"]
@@ -413,6 +413,12 @@ class BuildExeCommand(cx_Freeze.command.build_exe.build_exe):
         shutil.copytree(os.path.join(os.path.dirname(kivy.__file__), "data"),
                         self.buildfolder / "data",
                         dirs_exist_ok=True)
+
+        if is_windows:
+            # Legacy Kivy and Tk windows load the default icon from disk, independently of the executable.
+            data_dir = self.buildfolder / "data"
+            for extension in ("png", "ico"):
+                shutil.copyfile(data_dir / "randopolis" / f"mark.{extension}", data_dir / f"icon.{extension}")
 
         os.makedirs(self.buildfolder / "Players" / "Templates", exist_ok=True)
         from Options import generate_yaml_templates

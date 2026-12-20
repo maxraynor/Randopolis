@@ -12,9 +12,9 @@ Le groupe du menu Démarrer et le raccourci facultatif du Bureau prennent le nom
 
 ### Noms des programmes
 
-Le raccourci **Randopolis** ouvre `Randopolis.exe`. Utilisez `RandopolisLauncherDebug.exe` pour afficher la console de diagnostic. Ces deux programmes portent l’icône Randopolis.
+Le raccourci **Randopolis** ouvre `Randopolis.exe`. Utilisez `RandopolisLauncherDebug.exe` pour afficher la console de diagnostic.
 
-Les seize autres programmes de la distribution Windows gardent le logo Archipelago. Le préfixe de leur nom devient `Randopolis`.
+Les 18 exécutables Windows de Randopolis portent la même icône que le lanceur. Les 16 programmes ci-dessous prennent aussi le préfixe `Randopolis`. Les icônes propres aux jeux et aux outils tiers sont conservées.
 
 | Fonction | Ancien nom | Nouveau nom |
 | --- | --- | --- |

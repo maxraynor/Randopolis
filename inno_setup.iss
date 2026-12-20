@@ -3,7 +3,7 @@
 
 #define MyAppName "Archipelago"
 #define MyAppExeName "Randopolis.exe"
-#define MyAppIcon "data/icon.ico"
+#define MyAppIcon "data/randopolis/mark.ico"
 #dim VersionTuple[4]
 #define MyAppVersion GetVersionComponents(source_path + '\' + MyAppExeName, VersionTuple[0], VersionTuple[1], VersionTuple[2], VersionTuple[3])
 #define MyAppVersionText Str(VersionTuple[0])+"."+Str(VersionTuple[1])+"."+Str(VersionTuple[2])

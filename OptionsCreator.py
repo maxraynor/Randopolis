@@ -249,7 +249,7 @@ class OptionsCreator(ThemedApp):
 
     def __init__(self):
         self.title = self.base_title + " " + Utils.__version__
-        self.icon = r"data/icon.png"
+        self.icon = Utils.local_path("data", "icon.png")
         self.current_game = ""
         self.options = {}
         super().__init__()
