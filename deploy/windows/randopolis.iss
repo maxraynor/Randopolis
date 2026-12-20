@@ -1,0 +1,127 @@
+; Inno Setup 6.7+ — see build-installer.ps1. This is separate from the upstream installer.
+#ifndef PayloadDir
+  #error Pass the clean launcher distribution with /DPayloadDir=<path>
+#endif
+
+#define AppName "Randopolis DEV"
+#define Launcher "ArchipelagoLauncher.exe"
+#define BuildVersion GetVersionNumbersString(PayloadDir + "\" + Launcher)
+#define AppVersion GetStringFileInfo(PayloadDir + "\" + Launcher, "ProductVersion")
+
+[Setup]
+AppId={{03D0CF1C-2BC3-4D7B-9E6E-A40E36A4EE10}
+AppName={#AppName}
+AppVersion={#AppVersion}
+AppVerName={#AppName} · Archipelago {#AppVersion}
+AppPublisher=Randopolis
+AppPublisherURL=https://randopolis.fr/
+AppSupportURL=https://discord.com/invite/SM95hX9v5z
+VersionInfoCompany=Randopolis
+VersionInfoDescription=Installation de {#AppName}
+VersionInfoVersion={#BuildVersion}
+VersionInfoProductName={#AppName}
+DefaultDirName={localappdata}\Programs\{#AppName}
+DefaultGroupName={#AppName}
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0
+DisableProgramGroupPage=yes
+DisableWelcomePage=no
+DisableDirPage=auto
+DisableReadyPage=yes
+UsePreviousTasks=yes
+RestartApplications=no
+ChangesAssociations=yes
+SetupIconFile={#PayloadDir}\data\randopolis\mark.ico
+UninstallDisplayIcon={app}\{#Launcher}
+UninstallDisplayName={#AppName}
+OutputDir=..\..\setups
+OutputBaseFilename=Randopolis-DEV-Setup-win-x64
+Compression=lzma2/normal
+SolidCompression=yes
+WizardStyle=modern dark hidebevels
+WizardBackColor=#1a1031
+WizardImageFile=wizard.png
+WizardSmallImageFile={#PayloadDir}\data\randopolis\mark.png
+WizardSmallImageBackColor=none
+
+[Languages]
+Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
+
+[Messages]
+WelcomeLabel1=Bienvenue sur Randopolis
+WelcomeLabel2=%nPréparez vos YAML, générez une seed et rejoignez vos amis depuis le même lanceur.%n%nCette version DEV inclut les clients et le serveur Archipelago {#AppVersion}. Elle s’installe pour votre compte, dans son propre dossier.
+WizardSelectTasks=Liens de partie et raccourcis
+SelectTasksDesc=Choisissez comment ouvrir Randopolis.
+SelectTasksLabel2=Les liens de salle peuvent ouvrir le lanceur directement depuis votre navigateur. Windows peut vous demander de confirmer votre choix.
+FinishedHeadingLabel=Randopolis est prêt
+FinishedLabel=%nRetrouvez [name] dans le menu Démarrer.%n%nPour rejoindre une partie, cliquez sur votre nom dans la salle Randopolis et choisissez votre client.
+ConfirmUninstall=Désinstaller %1 de ce compte ?%n%nVos YAML personnels, vos seeds, vos sauvegardes et vos APWorlds ajoutés seront conservés.
+
+[Tasks]
+Name: "protocol"; Description: "Ouvrir les liens archipelago:// avec {#AppName}"; GroupDescription: "Liens de partie"
+Name: "desktopicon"; Description: "Créer un raccourci sur le Bureau"; GroupDescription: "Raccourcis"; Flags: unchecked
+
+[Files]
+Source: "{#PayloadDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Icons]
+Name: "{group}\{#AppName}"; Filename: "{app}\{#Launcher}"; WorkingDir: "{app}"
+Name: "{group}\Fichiers de Randopolis"; Filename: "{app}"
+Name: "{userdesktop}\{#AppName}"; Filename: "{app}\{#Launcher}"; WorkingDir: "{app}"; Tasks: desktopicon
+
+[Run]
+Filename: "{code:DefaultAppsUri}"; Description: "Ouvrir les applications par défaut de Windows"; Flags: postinstall shellexec nowait skipifsilent; Check: NeedsChoice
+Filename: "{app}\{#Launcher}"; WorkingDir: "{app}"; Description: "Lancer {#AppName}"; Flags: nowait postinstall skipifsilent; Check: not NeedsChoice
+
+#include "protocol.iss"
+
+[Code]
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Target, Previous: String;
+begin
+  Result := '';
+  Target := ExpandConstant('{app}');
+  Previous := GetPreviousData('InstallDir', '');
+  if ((Previous <> '') and (CompareText(Previous, Target) <> 0)) or
+     ((Previous = '') and (FileExists(Target + '\{#Launcher}') or
+       FileExists(Target + '\Launcher.py') or DirExists(Target + '\lib'))) then
+    Result := 'Ce dossier contient déjà une autre installation. Choisissez un dossier réservé à Randopolis DEV.';
+end;
+
+procedure RegisterPreviousData(PreviousDataKey: Integer);
+begin
+  SetPreviousData(PreviousDataKey, 'InstallDir', ExpandConstant('{app}'));
+end;
+
+procedure StyleHeading(LabelControl: TNewStaticText);
+begin
+  LabelControl.StyleElements := LabelControl.StyleElements - [seFont];
+  LabelControl.Font.Color := $0078D6FF;
+end;
+
+procedure InitializeWizard;
+begin
+  StyleHeading(WizardForm.WelcomeLabel1);
+  StyleHeading(WizardForm.FinishedHeadingLabel);
+  StyleHeading(WizardForm.PageNameLabel);
+  WizardForm.SelectDirBitmapImage.Visible := False;
+  WizardForm.SelectDirLabel.Left := WizardForm.SelectDirBrowseLabel.Left;
+  WizardForm.SelectDirLabel.Width := WizardForm.SelectDirBrowseLabel.Width;
+end;
+
+procedure CurPageChanged(PageID: Integer);
+begin
+  if PageID <> wpFinished then
+    Exit;
+  if not WizardIsTaskSelected('protocol') then
+    WizardForm.FinishedLabel.Caption := #13#10 +
+      'Retrouvez {#AppName} dans le menu Démarrer.' + #13#10#13#10 +
+      'Vous pourrez activer les liens de partie dans les applications par défaut de Windows.'
+  else if NeedsChoice then
+    WizardForm.FinishedLabel.Caption := #13#10 +
+      'Une application est déjà associée aux liens archipelago://.' + #13#10#13#10 +
+      'Dans les paramètres Windows, sélectionnez {#AppName} pour le protocole ARCHIPELAGO.';
+end;

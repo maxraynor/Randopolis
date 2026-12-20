@@ -12,6 +12,7 @@ import argparse
 import logging
 import multiprocessing
 import os
+import re
 import subprocess
 import sys
 import urllib.parse
@@ -21,13 +22,53 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from worlds.LauncherComponents import Component
 
+
+def _is_archipelago_uri(uri: str) -> bool:
+    """Return whether `uri` is a syntactically usable Archipelago room link."""
+    if re.search(r'[\s\x00-\x1f\x7f"\\]|%(?![0-9a-fA-F]{2})', uri):
+        return False
+    try:
+        url = urllib.parse.urlsplit(uri)
+        # Reading .port validates numeric syntax and the allowed port range.
+        return bool(url.scheme == "archipelago" and url.hostname and not url.netloc.endswith(":") and url.port != 0)
+    except ValueError:
+        return False
+
+
+def _parse_open_uri_argument(argv: Sequence[str]) -> str | None:
+    """Keep protocol activation separate from component arguments and patch paths."""
+    if not argv or argv[0].partition("=")[0].casefold() != "--open-uri":
+        return None
+    if len(argv) != 2 or argv[0].casefold() != "--open-uri" or not _is_archipelago_uri(argv[1]):
+        raise ValueError("Le lanceur attend un seul lien archipelago:// valide.")
+    return argv[1]
+
+
+def _set_launcher_working_directory() -> None:
+    """Use the installation directory when a protocol handler supplies an unrelated CWD."""
+    launcher_path = sys.executable if getattr(sys, "frozen", False) else __file__
+    os.chdir(os.path.dirname(os.path.abspath(launcher_path)))
+
+
 if __name__ == "__main__":
+    try:
+        open_uri = _parse_open_uri_argument(sys.argv[1:])
+    except ValueError as error:
+        # Do not echo the URI: it can contain player names and passwords.
+        if sys.stderr:
+            sys.stderr.write(f"{error}\n")
+        raise SystemExit(2) from None
+
+    if open_uri is not None:
+        # Set this before ModuleUpdate, settings, worlds, or plugins can inspect relative paths.
+        _set_launcher_working_directory()
+
     import ModuleUpdate
 
     ModuleUpdate.update()
 
-import Utils
-from Utils import init_logging, local_path
+import Utils  # noqa: E402 - resolve the installation before reading settings
+from Utils import init_logging, local_path  # noqa: E402
 
 if __name__ == "__main__":
     init_logging("Launcher")
@@ -112,14 +153,15 @@ def main(args: argparse.Namespace | dict | None = None):
 
     path = args.get("Patch|Game|Component|url", None)
     if path is not None:
-        if path.startswith("archipelago://"):
-            args["args"] = (path, *args.get("args", ()))
-            # add the url arg to the passthrough args
+        if path.casefold().startswith("archipelago://"):
+            args["args"] = (path, *args["args"])
             components, text_client_component = handle_uri(path)
-            if not components:
+            if not components and not args.get("open_uri"):
                 args["component"] = text_client_component
             else:
-                args["launch_components"] = [text_client_component, *components]
+                # A browser link always goes through the chooser, even for the Text Client alone.
+                args["launch_components"] = [component for component in (text_client_component, *components)
+                                             if component is not None]
         else:
             from worlds.LauncherComponents import identify
             file, component = identify(path)
@@ -143,19 +185,23 @@ def main(args: argparse.Namespace | dict | None = None):
 if __name__ == "__main__":
     multiprocessing.freeze_support()
     multiprocessing.set_start_method("spawn")  # if launched process uses kivy, fork won't work
-    parser = argparse.ArgumentParser(
-        description="Randopolis - Archipelago Launcher",
-        usage="[-h] [--update_settings] [Patch|Game|Component] [-- component args here]"
-    )
-    run_group = parser.add_argument_group("Run")
-    run_group.add_argument("--update_settings", action="store_true",
-                           help="Update host.yaml and exit.")
-    run_group.add_argument("Patch|Game|Component|url", type=str, nargs="?",
-                           help="Pass either a patch file, a generated game, the component name to run, or a url to "
-                                "connect with.")
-    run_group.add_argument("args", nargs="*",
-                           help="Arguments to pass to component.")
-    main(parser.parse_args())
+    if open_uri is not None:
+        main({"Patch|Game|Component|url": open_uri, "open_uri": True})
+    else:
+        parser = argparse.ArgumentParser(
+            description="Randopolis - Archipelago Launcher",
+            usage="%(prog)s [--update_settings] [Patch|Game|Component|url] [-- component args here]\n"
+                  "       %(prog)s --open-uri URI",
+            epilog="--open-uri URI opens an Archipelago room link in the client chooser."
+        )
+        run_group = parser.add_argument_group("Run")
+        run_group.add_argument("--update_settings", action="store_true",
+                               help="Update host.yaml and exit.")
+        run_group.add_argument("Patch|Game|Component|url", type=str, nargs="?",
+                               help="Pass a patch file, a generated game, a component name or a room URL.")
+        run_group.add_argument("args", nargs="*",
+                               help="Arguments to pass to component.")
+        main(parser.parse_args())
 
     # Closing the kiosk early or showing a startup error must not import worlds a second time.
     registry = sys.modules.get("worlds.LauncherComponents")
