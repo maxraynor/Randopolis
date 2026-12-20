@@ -139,7 +139,8 @@
                 size: self.height, self.height
 
 <ComponentTile>:
-    on_release: app.open_component(self.component)
+    hint: "Double-cliquez pour lancer ce client" if self.component and self.component.type == "CLIENT" else ""
+    on_release: app.activate_tile(self)
     padding: dp(12), dp(6), dp(5), dp(6)
     spacing: dp(9 if app.compact else 12)
     canvas.before:

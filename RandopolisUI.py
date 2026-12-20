@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 from functools import cache
 
 from kivy.clock import Clock
@@ -19,6 +20,37 @@ from kivy.weakmethod import WeakMethod
 from kivymd.icon_definitions import md_icons
 
 import Utils
+
+
+def _guard_window_metrics(window):
+    """Keep Kivy's Windows scale usable for dp() and mouse hover events."""
+    def valid(value):
+        return value > 0 and math.isfinite(value)
+
+    last_dpi = window._density * 96.0 if valid(window._density) else 96.0
+
+    def check_dpi(window, dpi):
+        nonlocal last_dpi
+        if valid(dpi):
+            last_dpi = dpi
+        else:
+            # GetDpiForWindow can return zero while SDL has no active window.
+            window.dpi = last_dpi
+            window._density = last_dpi / 96.0
+
+    def check_density(window, density):
+        if not valid(density):
+            window._density = last_dpi / 96.0
+
+    # Window already exists at import. Repair it now and synchronously on
+    # display changes, before Kivy divides mouse coordinates by the density.
+    window.bind(dpi=check_dpi, _density=check_density)
+    check_dpi(window, window.dpi)
+    check_density(window, window._density)
+
+
+if Utils.is_windows:
+    _guard_window_metrics(Window)
 
 
 def artwork(name: str) -> str:
@@ -69,11 +101,6 @@ class RandopolisWindow:
     art = staticmethod(artwork)
 
     def prepare_window(self):
-        # Kivy 2.3 can get a zero DPI from GetActiveWindow before Windows
-        # activates the window. Both dp() and mouse hit testing then fail.
-        if Utils.is_windows and not Window.dpi:
-            Window.dpi = 96
-            Window._density = 1
         register_brand()
         Window.clearcolor = get_color_from_hex("#100b20")
         Window.minimum_width, Window.minimum_height = int(dp(640)), int(dp(480))

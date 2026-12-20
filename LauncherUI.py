@@ -162,6 +162,21 @@ class ComponentTile(KioskButton):
                          picture=picture or "", glyph=glyph, accent=get_color_from_hex(accent),
                          compact=compact, **kwargs)
 
+    @staticmethod
+    def is_double_click(previous, touch):
+        if not Utils.is_windows or "button" not in touch.profile:
+            return touch.is_double_tap
+
+        # Respect Windows accessibility settings without changing Kivy's
+        # double-tap threshold for the rest of the launcher or any APWorld.
+        from ctypes import windll
+
+        user32 = windll.user32
+        start, x, y = previous
+        return (0 <= (touch.time_start - start) * 1000 <= user32.GetDoubleClickTime()
+                and abs(touch.x - x) * 2 <= user32.GetSystemMetrics(36)  # SM_CXDOUBLECLK
+                and abs(touch.y - y) * 2 <= user32.GetSystemMetrics(37))  # SM_CYDOUBLECLK
+
 
 class KioskDialog(ModalView):
     heading = StringProperty("")
@@ -219,6 +234,7 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
         self.tools = {}
         self._history = []
         self._focused: KioskButton | None = None
+        self._client_click: tuple[float, float, float] | None = None
         self._hovered: KioskButton | None = None
         self._show_hint = Clock.create_trigger(self._show_tooltip, .5)
         self._reset_notice = Clock.create_trigger(self._hide_notice, 3)
@@ -409,6 +425,7 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
             self.open_component(self.root.ids.results.children[-1].component)
 
     def toggle_favorite(self, component):
+        self._client_click = None
         name = component.display_name
         if name in self.favorites:
             self.favorites.remove(name)
@@ -416,6 +433,21 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
             self.favorites.append(name)
         if self.page == "favorites":
             self._rebuild_catalog()
+
+    def activate_tile(self, tile: ComponentTile):
+        """Select a client on the first click and launch it on the second."""
+        touch = tile.last_touch
+        previous = self._client_click
+        self._client_click = None
+        # ButtonBehavior keeps last_touch even when activated by the keyboard.
+        if tile.component.type == "CLIENT" and touch is not None and touch.grab_current == tile:
+            if "button" in touch.profile and touch.button != "left":
+                return
+            if self._focused != tile or previous is None or not tile.is_double_click(previous, touch):
+                self._set_focus(tile, scroll=False)
+                self._client_click = (touch.time_start, touch.x, touch.y)
+                return
+        self.open_component(tile.component)
 
     def open_builtin(self, name, *, standalone=False):
         from worlds.LauncherComponents import components
@@ -556,12 +588,15 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
         return [w for w in container.walk(restrict=True) if isinstance(w, KioskButton)
                 and not w.disabled and w.opacity and w.width > 0 and w.height > 0]
 
-    def _set_focus(self, button):
+    def _set_focus(self, button, *, scroll=True):
+        self._client_click = None
         if self._focused:
             self._focused.key_focus = False
         self._focused = button
         if button:
             button.key_focus = True
+            if not scroll:
+                return
             parent = button.parent
             while parent and parent != Window:
                 if isinstance(parent, ScrollView):
