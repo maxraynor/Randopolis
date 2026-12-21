@@ -12,6 +12,22 @@
     margin-bottom: 1rem;
 }
 
+#host-room-info .interactive {
+    display: inline-block;
+    max-width: 100%;
+}
+
+#host-room-info .interactive::after {
+    left: 0;
+    width: 100%;
+    box-sizing: border-box;
+    margin-left: 0;
+}
+
+#host-room .room-table-hint {
+    display: none;
+}
+
 #host-room .room-table-scroll {
     width: 100%;
     min-width: 0;
@@ -24,43 +40,35 @@
 #host-room #slots-table {
     display: table;
     width: 100%;
-    min-width: 0;
+    min-width: 47rem;
     margin: 0;
     border-collapse: collapse;
     table-layout: fixed;
 }
 
-#host-room #slots-table th:nth-child(1),
-#host-room #slots-table td:nth-child(1) {
-    width: 4.25rem;
+#host-room #slots-table th:first-child {
+    width: 3.5rem;
 }
 
-#host-room #slots-table th:nth-child(2),
-#host-room #slots-table td:nth-child(2) {
+#host-room #slots-table th:nth-child(2) {
+    width: clamp(19rem, 31vw, 25rem);
+}
+
+#host-room #slots-table th:nth-child(3) {
     width: 22%;
 }
 
-#host-room #slots-table th:nth-child(3),
-#host-room #slots-table td:nth-child(3) {
-    width: 20%;
-}
-
-#host-room #slots-table th:nth-child(4),
-#host-room #slots-table td:nth-child(4) {
-    width: 38%;
-}
-
-#host-room #slots-table th:nth-child(5),
-#host-room #slots-table td:nth-child(5) {
+#host-room #slots-table th:last-child {
     width: 8rem;
 }
 
 #host-room #slots-table th,
 #host-room #slots-table td {
-    padding: 0.65rem 0.8rem;
+    box-sizing: border-box;
+    padding: 0.5rem 0.7rem;
     border: 1px solid var(--randopolis-border, #514060);
     text-align: start;
-    vertical-align: top;
+    vertical-align: middle;
 }
 
 #host-room #slots-table th {
@@ -78,6 +86,36 @@
 
 #host-room #slots-table a {
     color: var(--randopolis-gold, #f3d09a);
+}
+
+#host-room .room-connect {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+}
+
+#host-room #slots-table a.room-player {
+    min-width: 0;
+    padding-block: 0.25rem;
+}
+
+#host-room #slots-table a.room-archipelago {
+    flex: 0 0 auto;
+    padding: 0.4rem 0.55rem;
+    border: 1px solid rgba(243, 208, 154, 0.45);
+    border-radius: 7px;
+    background: rgba(243, 208, 154, 0.06);
+    font-size: 0.75rem;
+    line-height: 1.3;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+#host-room #slots-table a.room-archipelago:is(:hover, :focus-visible) {
+    background: var(--randopolis-gold, #f3d09a);
+    color: var(--randopolis-ink, #0e0d20);
 }
 
 #host-room .room-admin-toolbar {
@@ -183,39 +221,101 @@
     }
 }
 
-@media (max-width: 40rem) {
+@media (max-width: 65rem) {
     #host-room #slots-table {
-        font-size: 0.76rem;
+        min-width: 42rem;
+        font-size: 0.85rem;
     }
 
     #host-room #slots-table th,
     #host-room #slots-table td {
-        padding: 0.45rem 0.3rem;
+        padding: 0.4rem;
+        font-size: inherit;
     }
 
-    #host-room #slots-table th:nth-child(1),
-    #host-room #slots-table td:nth-child(1) {
-        width: 9%;
+    #host-room #slots-table th:first-child {
+        width: 2.5rem;
     }
 
-    #host-room #slots-table th:nth-child(2),
-    #host-room #slots-table td:nth-child(2) {
-        width: 19%;
+    #host-room #slots-table th:nth-child(2) {
+        width: 16.5rem;
     }
 
-    #host-room #slots-table th:nth-child(3),
-    #host-room #slots-table td:nth-child(3) {
-        width: 18%;
+    #host-room #slots-table th:last-child {
+        width: 5.2rem;
     }
 
-    #host-room #slots-table th:nth-child(4),
-    #host-room #slots-table td:nth-child(4) {
-        width: 40%;
+    #host-room #slots-table a.room-archipelago {
+        flex-basis: 6rem;
+        padding: 0.25rem;
+        white-space: normal;
+    }
+}
+
+/* Keep the column headers and one line per player. Only the table scrolls. */
+@media (max-width: 60rem) {
+    #host-room .room-table-scroll {
+        scroll-padding-inline-start: 2.5rem;
     }
 
-    #host-room #slots-table th:nth-child(5),
-    #host-room #slots-table td:nth-child(5) {
-        width: 14%;
+    #host-room #slots-table {
+        width: max-content;
+        max-width: none;
+        min-width: 100%;
+        table-layout: auto;
+        font-size: 0.8rem;
+    }
+
+    #host-room #slots-table :is(th, td) {
+        padding-inline: 0.3rem;
+        white-space: nowrap;
+        overflow-wrap: normal;
+    }
+
+    #host-room #slots-table :is(th, td):first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        width: auto;
+        background: var(--randopolis-ink, #0e0d20);
+        box-shadow: inset -1px 0 var(--randopolis-border, #514060);
+    }
+
+    #host-room .room-connect {
+        justify-content: flex-start;
+        gap: 0.4rem;
+    }
+
+    #host-room #slots-table a.room-archipelago {
+        flex-basis: auto;
+        padding: 0.35rem;
+        white-space: nowrap;
+        font-size: 0.7rem;
+    }
+}
+
+@media (max-width: 40rem) {
+    #host-room {
+        width: calc(100% - 1rem);
+        padding: 0.75rem;
+    }
+
+    #host-room-info {
+        font-size: 0.88rem;
+    }
+
+    #host-room h1 {
+        font-size: clamp(1.35rem, 7.3vw, 1.8rem);
+    }
+
+    #host-room .room-table-hint {
+        display: block;
+        color: var(--randopolis-muted, #c3bad6);
+        font-size: 0.75rem;
+    }
+
+    #host-room .room-table-hint + .room-table-scroll {
+        margin-top: 0.35rem;
     }
 
     #host-room #logger {

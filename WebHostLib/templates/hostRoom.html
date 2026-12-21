@@ -1,16 +1,17 @@
 {% extends 'randopolisPage.html' %}
 {% import "macros.html" as macros %}
+{% set can_connect = room.last_port and 0 < room.last_port <= 65535 %}
 {% block seo_page_description %}
     {% if room.seed.slots|length < 2 %}
         {{ room.seed.slots|length }} joueur dans un monde
     {% else %}
         {{ room.seed.slots|length }} joueurs dans un multimonde
     {% endif %}
-    {% if room.last_port != -1 %}hébergé sur {{ config['HOST_ADDRESS'] }} au port {{ room.last_port }}{% endif %}
+    {% if can_connect %}hébergé sur {{ config['HOST_ADDRESS'] }} au port {{ room.last_port }}{% endif %}
 {% endblock %}
 {% block page_styles %}
     {{ super() }}
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename="styles/hostRoom.css") }}" />
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='styles/hostRoom.css', v='room-table') }}" />
 {% endblock %}
 {% block head %}
     <title>Multimonde {{ room.id|suuid }}</title>
@@ -35,16 +36,22 @@
             {% if room.last_port == -1 %}
                 Une erreur s’est produite lors de l’hébergement de cette salle. Une nouvelle tentative sera effectuée
                 lorsque vous actualiserez cette page. Le multimonde est probablement trop ancien pour être chargé.
-            {% elif room.last_port %}
-                Pour rejoindre cette salle, utilisez <span class="interactive"
+            {% elif can_connect %}
+                {% if room.seed.slots %}
+                    Cliquez sur votre nom pour lancer <strong>Randopolis</strong>.<br>
+                {% endif %}
+                Pour vous connecter manuellement, utilisez <span class="interactive"
                 data-tooltip="Adresse IP : {{ config['HOST_ADDRESS'] }} ; port : {{ room.last_port }}.">
                 '/connect {{ config['HOST_ADDRESS'] }}:{{ room.last_port }}'
                 </span>
                 dans le <a href="{{ url_for("tutorial_landing")}}">client de jeu</a>.<br>
             {% endif %}
         </div>
+        {% if room.seed.slots %}
+            <div class="room-table-hint">Faites glisser le tableau pour voir la suite.</div>
+        {% endif %}
         <div class="room-table-scroll">
-            {{ macros.list_patches_room(room) }}
+            {{ macros.list_patches_room(room, can_connect) }}
         </div>
         {% if room.owner == session["_id"] %}
             <div class="room-admin-toolbar">

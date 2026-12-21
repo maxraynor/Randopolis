@@ -11,7 +11,7 @@
         {{ caller() }}
     </ul>
 {%- endmacro %}
-{% macro list_patches_room(room) %}
+{% macro list_patches_room(room, can_connect) %}
     {% if room.seed.slots %}
         <table id="slots-table">
             <thead>
@@ -27,7 +27,27 @@
             {% for patch in room.seed.slots|list|sort(attribute="player_id") %}
                 <tr>
                     <td>{{ patch.player_id }}</td>
-                    <td data-tooltip="Se connecter via le client de jeu"><a href="archipelago://{{ patch.player_name | e}}:None@{{ config['HOST_ADDRESS'] }}:{{ room.last_port }}?game={{ patch.game }}&room={{ room.id | suuid }}">{{ patch.player_name }}</a></td>
+                    <td>
+                        {% if can_connect %}
+                            {% set connect_payload = (
+                                (patch.player_name | urlencode | replace("/", "%2F"))
+                                ~ ":None@" ~ config["HOST_ADDRESS"] ~ ":" ~ room.last_port
+                                ~ "?game=" ~ (patch.game | urlencode | replace("/", "%2F"))
+                                ~ "&room=" ~ (room.id | suuid)
+                            ) %}
+                            <span class="room-connect">
+                                <a class="room-player"
+                                   href="randopolis://{{ connect_payload }}"
+                                   aria-label="{{ patch.player_name }} – Jouer avec Randopolis"
+                                   title="Jouer avec Randopolis">{{ patch.player_name }}</a>
+                                <a class="room-archipelago"
+                                   href="archipelago://{{ connect_payload }}"
+                                   aria-label="{{ patch.player_name }} – Jouer avec Archipelago">Jouer avec Archipelago</a>
+                            </span>
+                        {% else %}
+                            {{ patch.player_name }}
+                        {% endif %}
+                    </td>
                     <td>{{ patch.game }}</td>
                     <td>
                         {% if patch.data %}

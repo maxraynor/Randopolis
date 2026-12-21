@@ -1,5 +1,9 @@
 import logging
 import os
+import re
+from html import unescape
+from unittest.mock import patch
+from urllib.parse import quote
 from uuid import UUID, uuid4, uuid5
 
 from flask import url_for
@@ -171,6 +175,62 @@ class TestHostFakeRoom(TestBase):
             self.assertNotIn(text, response_text)
             self.assertIn("/connect ", response_text)
             self.assertIn(":12345", response_text)
+
+    def test_host_room_slot_launch_links(self) -> None:
+        """Both launchers must receive the same slot, including on an automatic room refresh."""
+        from pony.orm import db_session
+        from WebHostLib.models import Room, Slot
+
+        slots = [("Élise @:/", "Game & + #"), ("Second Player", "Second Game")]
+        with db_session:
+            room = Room[self.room_id]
+            for player_id, (player, game) in enumerate(slots, start=1):
+                Slot(seed=room.seed, player_id=player_id, player_name=player, game=game)
+
+        with self.app.test_request_context():
+            path = url_for("host_room", room=self.room_id)
+        room_id = path.rsplit("/", 1)[1]
+        host = "randopolis.example"
+        with patch.dict(self.app.config, HOST_ADDRESS=host):
+            for port in (1, 12345, 65535):
+                with db_session:
+                    Room[self.room_id].last_port = port
+
+                expected = []
+                for player, game in slots:
+                    payload = (f"{quote(player, safe='')}:None@{host}:{port}"
+                               f"?game={quote(game, safe='')}&room={room_id}")
+                    expected.append([(f"randopolis://{payload}", player),
+                                     (f"archipelago://{payload}", "Jouer avec Archipelago")])
+
+                for suffix in ("", "?update"):
+                    with self.subTest(port=port, suffix=suffix):
+                        response = self.client.get(path + suffix)
+                        self.assertEqual(response.status_code, 200)
+                        cells = re.findall(r"<td\b[^>]*>(.*?)</td>", response.text, re.S)
+                        pattern = r'<a\b[^>]*href="((?:randopolis|archipelago)://[^"]+)"[^>]*>([^<]*)</a>'
+                        pairs = [[(unescape(href), unescape(name)) for href, name in re.findall(pattern, cell)]
+                                 for cell in cells if "randopolis://" in cell or "archipelago://" in cell]
+                        self.assertEqual(pairs, expected)
+
+    def test_host_room_slot_launch_links_require_valid_port(self) -> None:
+        from pony.orm import db_session
+        from WebHostLib.models import Room, Slot
+
+        with db_session:
+            Slot(seed=Room[self.room_id].seed, player_id=1, player_name="Alice", game="APQuest")
+        with self.app.test_request_context():
+            path = url_for("host_room", room=self.room_id)
+
+        for port in (0, -1, 65536, None):
+            with self.subTest(port=port):
+                with db_session:
+                    Room[self.room_id].last_port = port
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                self.assertIn("Alice", response.text)
+                self.assertNotIn("randopolis://", response.text)
+                self.assertNotIn("archipelago://", response.text)
 
     def test_host_room_own_post(self) -> None:
         """Verify command from owner gets queued for the server and response is redirect."""
