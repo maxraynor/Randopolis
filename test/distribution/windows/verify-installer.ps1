@@ -380,6 +380,8 @@ try {
     Assert-RandopolisProtocol -InstallDirectory $cleanDirectory
     # A clean install with the optional task disabled must leave archipelago:// untouched.
     Assert-ArchipelagoStateUnchanged -InitialState $initialArchipelago -WasInitiallyFree $archipelagoWasFree
+    & python (Join-Path $PSScriptRoot 'verify_kiosk.py') $cleanDirectory
+    if ($LASTEXITCODE -ne 0) { throw 'Installed kiosk or room-link handoff failed.' }
     $cleanSentinels = Add-PreservationSentinels -InstallDirectory $cleanDirectory
     Assert-ShortcutTarget -ShortcutPath (Join-Path $startMenu 'Randopolis.lnk') `
         -ExpectedTarget (Join-Path $cleanDirectory 'Randopolis.exe')

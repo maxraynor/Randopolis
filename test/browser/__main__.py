@@ -17,6 +17,8 @@ from pathlib import Path
 from urllib.parse import quote, urlsplit
 from uuid import uuid4
 
+from flask.sessions import SecureCookieSessionInterface
+from playwright.sync_api import Page, Route, expect, sync_playwright
 from werkzeug.serving import make_server
 
 
@@ -41,13 +43,11 @@ def get_datatables_assets() -> dict[str, bytes]:
     return assets
 
 
-def check_table(page, selector: str, rows: int) -> None:
-    from playwright.sync_api import expect
-
+def check_table(page: Page, selector: str, rows: int) -> None:
     table = page.locator(selector)
     expect(table.locator("thead")).to_be_visible()
     expect(table.locator("tbody tr")).to_have_count(rows)
-    if page.viewport_size["width"] == 375:
+    if page.viewport_size and page.viewport_size["width"] == 375:
         cells = table.locator("thead th, tbody tr:first-child td")
         assert cells.evaluate_all(
             "cells => cells.length > 0 && cells.every(c => getComputedStyle(c).whiteSpace === 'nowrap')"
@@ -55,9 +55,7 @@ def check_table(page, selector: str, rows: int) -> None:
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), selector
 
 
-def check_room(page, base: str, room: str, games: tuple[str, str]) -> None:
-    from playwright.sync_api import expect
-
+def check_room(page: Page, base: str, room: str, games: tuple[str, str]) -> None:
     page.goto(f"{base}/room/{room}")
     check_table(page, "#slots-table", 2)
     expect(page.locator("#slots-table thead th")).to_have_text([
@@ -69,13 +67,11 @@ def check_room(page, base: str, room: str, games: tuple[str, str]) -> None:
         payload = f"{quote(name)}:None@127.0.0.1:38281?game={quote(games[index])}&room={room}"
         expect(row.locator(".room-player")).to_have_attribute("href", f"randopolis://{payload}")
         expect(row.locator(".room-archipelago")).to_have_attribute("href", f"archipelago://{payload}")
-    if page.viewport_size["width"] == 375:
+    if page.viewport_size and page.viewport_size["width"] == 375:
         assert page.locator(".room-table-scroll").evaluate("e => e.scrollWidth > e.clientWidth")
 
 
-def check_trackers(page, base: str, tracker: str) -> None:
-    from playwright.sync_api import expect
-
+def check_trackers(page: Page, base: str, tracker: str) -> None:
     page.goto(f"{base}/tracker/{tracker}")
     check_table(page, "#checks-table.dataTable", 2)
     expect(page.locator("#checks-table tbody")).to_contain_text("Fixture Player One")
@@ -102,19 +98,17 @@ def check_trackers(page, base: str, tracker: str) -> None:
     expect(rows.first).to_contain_text("Fixture Check 619")
 
 
-def check_content(page, base: str) -> None:
-    from playwright.sync_api import expect
-
+def check_content(page: Page, base: str) -> None:
     page.goto(base + "/user-content")
     expect(page.get_by_role("heading", name="Mon contenu")).to_be_visible()
     check_table(page, "#rooms-table", 1)
     check_table(page, "#seeds-table", 1)
-    assert "Fixture Player One" in page.locator("#rooms-table tbody tr td:nth-child(3)").get_attribute("title")
+    title = page.locator("#rooms-table tbody tr td:nth-child(3)").get_attribute("title")
+    assert title and "Fixture Player One" in title
     expect(page.locator(".user-content-table-scroll")).to_have_count(2)
 
 
 def main() -> None:
-    from playwright.sync_api import sync_playwright
     from NetUtils import NetworkSlot, SlotType
     from Utils import restricted_dumps
     from WebHostLib import app, cache, register
@@ -178,7 +172,7 @@ def main() -> None:
         thread = threading.Thread(target=serve, daemon=True)
         thread.start()
         try:
-            def local_only(route):
+            def local_only(route: Route) -> None:
                 url = route.request.url
                 if url in datatables_assets:
                     mime = "text/css" if url.endswith(".css") else "application/javascript"
@@ -192,7 +186,10 @@ def main() -> None:
             with app.test_request_context():
                 from flask import session
                 session["_id"] = owner
-                session_cookie = app.session_interface.get_signing_serializer(app).dumps(dict(session))
+                assert isinstance(app.session_interface, SecureCookieSessionInterface)
+                signer = app.session_interface.get_signing_serializer(app)
+                assert signer is not None
+                session_cookie = signer.dumps(dict(session))
             suuid = app.jinja_env.filters["suuid"]
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(headless=True)
@@ -200,7 +197,7 @@ def main() -> None:
                     context = browser.new_context(viewport={"width": width, "height": 900})
                     context.route("**/*", local_only)
                     page = context.new_page()
-                    errors = []
+                    errors: list[str] = []
                     page.on("pageerror", lambda exc: errors.append(str(exc)))
                     check_room(page, base, suuid(room_id), (game, receiver_game))
                     check_trackers(page, base, suuid(tracker))

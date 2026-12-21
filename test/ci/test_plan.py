@@ -1,6 +1,7 @@
 """Run with python -m unittest discover -s test/ci -t test, before installing dependencies."""
 
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,9 +11,10 @@ from . import plan
 
 
 class TestPlan(unittest.TestCase):
-    def test_scoped_changes(self):
+    def test_scoped_changes(self) -> None:
         for path, expected in {
             "LauncherUI.py": {"desktop", "quality"},
+            "OptionsCreator.py": {"desktop", "quality"},
             "data/launcher.kv": {"desktop"},
             "WebHostLib/static/assets/sphereTracker.js": {"web"},
             "WebHostLib/host.py": {"web", "quality", "hosting", "pterodactyl"},
@@ -30,7 +32,7 @@ class TestPlan(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(set(plan.select([path])), expected)
 
-    def test_general_changes_and_unavailable_base(self):
+    def test_general_changes_and_unavailable_base(self) -> None:
         for paths in (["setup.py"], [".github/workflows/build.yml"], ["test/ci/plan.py"], None):
             self.assertEqual(set(plan.select(paths)), plan.FULL)
         for path in ("BaseClasses.py", "worlds/new/logic.py", "new_engine.py"):
@@ -38,9 +40,9 @@ class TestPlan(unittest.TestCase):
         self.assertIsNone(plan.changed_paths("0" * 40))
         self.assertIsNone(plan.changed_paths("--invalid"))
 
-    def test_diff_includes_both_sides_of_moves_without_shell_parsing(self):
+    def test_diff_includes_both_sides_of_moves_without_shell_parsing(self) -> None:
         names = b"Launcher old name.py\0WebHostLib/templates/renamed\nfile.html\0"
-        with patch("subprocess.run", return_value=plan.subprocess.CompletedProcess([], 0)), \
+        with patch("subprocess.run", return_value=subprocess.CompletedProcess([], 0)), \
                 patch("subprocess.check_output", return_value=names) as diff:
             changed = plan.changed_paths("a" * 40)
         self.assertIn("--no-renames", diff.call_args.args[0])
@@ -48,7 +50,7 @@ class TestPlan(unittest.TestCase):
         self.assertEqual(changed, ["Launcher old name.py", "WebHostLib/templates/renamed\nfile.html"])
         self.assertEqual(set(plan.select(changed)), {"desktop", "web", "quality"})
 
-    def test_full_before_merge_and_on_tags_and_manual_runs(self):
+    def test_full_before_merge_and_on_tags_and_manual_runs(self) -> None:
         for event, ref, target, manual in (
             ("pull_request", "refs/pull/42/merge", "main", ""),
             ("push", "refs/tags/V1.2.3", "", ""),
@@ -74,7 +76,7 @@ class TestPlan(unittest.TestCase):
                 self.assertEqual(json.loads(values["checks"]), sorted(expected))
                 self.assertEqual(json.loads(values["matrix"]), plan.python_matrix(sorted(expected)))
 
-    def test_gui_has_a_real_windows_job_and_fast_checks_do_not_duplicate_full_suites(self):
+    def test_gui_has_a_real_windows_job_and_fast_checks_do_not_duplicate_full_suites(self) -> None:
         full = plan.python_matrix(sorted(plan.FULL))
         self.assertEqual(len(full), 5)
         self.assertEqual([j["os"] for j in full if j["suite"] == "gui"], ["windows-latest"])
@@ -85,7 +87,7 @@ class TestPlan(unittest.TestCase):
         self.assertEqual([j["suite"] for j in plan.python_matrix(["web", "desktop"])], ["web", "desktop", "gui"])
         self.assertEqual(plan.python_matrix(["native"]), [])
 
-    def test_docs_and_ci_only_changes_do_not_republish_the_server(self):
+    def test_docs_and_ci_only_changes_do_not_republish_the_server(self) -> None:
         self.assertFalse(plan.should_publish_image(["docs/guide.md", "test/programs/test_foo.py"]))
         self.assertTrue(plan.should_publish_image(["WebHostLib/templates/hostRoom.html"]))
         self.assertTrue(plan.should_publish_image(["Dockerfile"]))

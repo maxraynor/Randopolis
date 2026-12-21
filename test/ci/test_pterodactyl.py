@@ -9,7 +9,7 @@ from deploy.pterodactyl import sync_application as sync
 
 
 class TestServerVolume(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         workdir = tempfile.TemporaryDirectory()
         self.addCleanup(workdir.cleanup)
         base = Path(workdir.name)
@@ -23,11 +23,11 @@ class TestServerVolume(unittest.TestCase):
         (self.image / "WebHost.py").write_text("current")
         (self.volume / "WebHost.py").write_text("previous")
 
-    def install(self, *additional):
+    def install(self, *additional: str) -> None:
         self.manifest.write_text("\n".join([".randopolis-revision", "WebHost.py", *additional]))
         sync.sync_application(self.image, self.volume, self.manifest)
 
-    def test_existing_data_is_preserved_and_update_is_repeatable(self):
+    def test_existing_data_is_preserved_and_update_is_repeatable(self) -> None:
         data = ["ap.db3", "uploads/seed.zip", "custom_worlds/demo.apworld", "config.yaml", "ptero_launcher.py"]
         for filename in data:
             path = self.volume / filename
@@ -40,7 +40,7 @@ class TestServerVolume(unittest.TestCase):
             for filename in data:
                 self.assertEqual((self.volume / filename).read_bytes(), b"keep")
 
-    def test_invalid_manifest_is_rejected_before_copy(self):
+    def test_invalid_manifest_is_rejected_before_copy(self) -> None:
         for invalid in ("../escape", "/absolute", "ap.db3", "ap.db3-wal", "custom_worlds/mod.apworld",
                         "config.yaml", "host.yaml", "uploads/data", "missing.py"):
             with self.subTest(path=invalid), self.assertRaises(RuntimeError):
@@ -48,8 +48,8 @@ class TestServerVolume(unittest.TestCase):
             self.assertEqual((self.volume / "WebHost.py").read_text(), "previous")
             self.assertEqual((self.volume / ".randopolis-revision").read_text(), "previous\n")
 
-    def test_failed_copy_keeps_old_marker_and_can_resume(self):
-        with patch.object(sync.shutil, "copy2", side_effect=OSError("simulated failure")):
+    def test_failed_copy_keeps_old_marker_and_can_resume(self) -> None:
+        with patch("deploy.pterodactyl.sync_application.shutil.copy2", side_effect=OSError("simulated failure")):
             with self.assertRaises(OSError):
                 self.install()
         self.assertEqual((self.volume / ".randopolis-revision").read_text(), "previous\n")
@@ -57,7 +57,7 @@ class TestServerVolume(unittest.TestCase):
         self.install()
         self.assertEqual((self.volume / ".randopolis-revision").read_text(), "current\n")
 
-    def test_symbolic_link_to_another_directory_aborts_upgrade(self):
+    def test_symbolic_link_to_another_directory_aborts_upgrade(self) -> None:
         outside = self.volume.parent / "other"
         outside.mkdir()
         (self.image / "lib").mkdir()

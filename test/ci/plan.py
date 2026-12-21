@@ -31,25 +31,31 @@ def changed_paths(base: str) -> list[str] | None:
     return [os.fsdecode(name) for name in raw.split(b"\0") if name]
 
 
-def checks_for(path: str) -> set[str]:
-    if path.startswith("docs/") or "/docs/" in path or path in {"README.md", "LICENSE"}:
-        return {"web"}
+def infrastructure_checks(path: str) -> set[str]:
+    """The central workflow or a shared fixture may affect every check."""
     if path.startswith(".github/actions/randopolis-windows/"):
         return {"windows", "desktop"}
     if path == ".github/workflows/distribution.yml":
         return {"windows", "linux", "pterodactyl"}
     if path == ".github/workflows/native.yml":
         return {"native"}
-    if path == ".github/workflows/quality.yml":
+    if path == ".github/workflows/quality.yml" or path.startswith(
+        (".github/pyright", ".github/type_check", "typings/")
+    ):
         return {"quality"}
-    if path.startswith((".github/workflows/", ".github/actions/", "test/ci/")) or path in {
-        "pytest.ini", "ci-requirements.txt", "conftest.py", "test/__init__.py"
-    }:
+    if path.startswith((".github/workflows/", ".github/actions/", "test/ci/")):
         return set(FULL)
-    if path.startswith((".github/pyright", ".github/type_check", "typings/")):
-        return {"quality"}
-    if path.startswith(".github/"):
-        return set()
+    return set()
+
+
+def checks_for(path: str) -> set[str]:
+    if path.startswith((".github/", "test/ci/", "typings/")):
+        return infrastructure_checks(path)
+    if path in {"pytest.ini", "ci-requirements.txt", "conftest.py", "test/__init__.py",
+                "setup.py", "setup_constraints.txt", "requirements.txt", "ModuleUpdate.py"}:
+        return set(FULL)
+    if path.startswith("docs/") or "/docs/" in path or path in {"README.md", "LICENSE"}:
+        return {"web"}
     if path.startswith(("deploy/windows/", "test/distribution/windows/")) or path.endswith(".iss"):
         return {"windows", "desktop"}
     if path.startswith(("deploy/pterodactyl/", "test/distribution/pterodactyl/")) or path in {
@@ -66,10 +72,8 @@ def checks_for(path: str) -> set[str]:
         return {"native"}
     if path.endswith((".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".pyx", "CMakeLists.txt")):
         return {"native", "core"}
-    if path in {"setup.py", "setup_constraints.txt", "requirements.txt", "ModuleUpdate.py"}:
-        return set(FULL)
-    if path.startswith(("Launcher", "Randopolis", "ClientUI", "kvui", "data/randopolis", "data/launcher",
-                        "test/programs/", "test/test_launcher", "worlds/LauncherComponents")) or (
+    if path.startswith(("Launcher", "Randopolis", "OptionsCreator", "ClientUI", "kvui", "data/randopolis",
+                        "data/launcher", "test/programs/", "test/test_launcher", "worlds/LauncherComponents")) or (
         "/" not in path and path.endswith(("Client.py", "Adjuster.py"))
     ) or path.endswith(".kv"):
         selected = {"desktop"}

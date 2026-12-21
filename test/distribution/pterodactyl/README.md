@@ -22,7 +22,7 @@ the current image on a separate fresh volume.
 The smoke uses a generated test-only Pterodactyl launcher and SQLite configuration. It checks
 non-root startup, HTTP health, generation, room hosting, an APQuest location check, and that
 the seed, room save, session, configuration, uploads, and custom data survive an image upgrade and
-container restart. The wrapper only upgrades a volume whose revision matches
-the build-time
-`MIGRATION_BASE_REVISION`; unknown and unmarked existing installs fail closed. It never removes
-old or user files. No ROM, production data, private egg, registry, or non-GitHub download is used.
+container restart. The wrapper only upgrades a volume whose revision matches the build-time
+`MIGRATION_BASE_REVISION`. It refuses to upgrade unknown or unmarked existing installations.
+It never removes old or user files. The check needs no ROM, production data or private egg.
+It does not publish an image.

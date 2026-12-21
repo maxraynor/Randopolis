@@ -156,6 +156,7 @@ protocol. See the [English setup guide](https://randopolis.fr/tutorial/Archipela
 
 ## Development
 
+- [Tests et validation de Randopolis](docs/validation-randopolis.md) · [GitHub Actions](https://github.com/maxraynor/Randopolis/actions/workflows/build.yml)
 - [Documentation index](docs/README.md) · [Running from source](docs/running%20from%20source.md) · [Windows installer](deploy/windows/README.md)
 - [WebHost](WebHostLib/README.md) · [Container deployment](docs/deploy%20using%20containers.md) · [WebHost API](docs/webhost%20api.md)
 - [Schéma réseau en français](docs/network%20diagram/network%20diagram.fr.md) · [Network diagram in English](docs/network%20diagram/network%20diagram.md)

@@ -7,6 +7,8 @@ from pathlib import Path
 
 from test.ci.plan import changed_paths
 
+MYPY = ["--strict", "--explicit-package-bases"]
+
 
 def main() -> None:
     paths = changed_paths(os.environ.get("BASE_SHA", ""))
@@ -15,8 +17,9 @@ def main() -> None:
     files = [os.fsdecode(name) for name in tracked if name]
     python = sys.executable
     subprocess.run([python, "-m", "flake8", "--select=E9,F63,F7,F82", "--ignore=F824", "--", *files], check=True)
-    subprocess.run([python, "-m", "mypy", "--strict", "--follow-imports=skip",
-                    "test/ci/plan.py", "test/ci/run.py", "test/ci/quality.py", "test/ci/bundle.py"], check=True)
+    # Resolve modules from the project root, including deploy/ and test/browser/ namespace packages.
+    subprocess.run([python, "-m", "mypy", *MYPY, "--follow-imports=skip",
+                    "test/ci", "deploy/pterodactyl/sync_application.py"], check=True)
 
     # Existing AP modules have no global strict-typing/style baseline. Report only touched files.
     edited = sorted(set(files).intersection(paths or ()))
@@ -26,13 +29,15 @@ def main() -> None:
     reports.mkdir(exist_ok=True)
     for tool, flags in (
         ("flake8", ["--max-complexity=14", "--max-doc-length=120", "--max-line-length=120"]),
-        ("mypy", ["--follow-imports=silent", "--strict"]),
+        ("mypy", [*MYPY, "--follow-imports=silent"]),
     ):
         with (reports / f"{tool}.txt").open("w", encoding="utf-8") as log:
             result = subprocess.run([python, "-m", tool, *flags, "--", *edited], stdout=log)
         if result.returncode == 1:
             print(f"::warning::{tool} signale des écarts sur les fichiers modifiés. Voir le rapport non bloquant.")
-        else:
+        elif result.returncode:
+            # Show tool failures directly in the job log as well as in the artifact.
+            print((reports / f"{tool}.txt").read_text(encoding="utf-8")[-4000:])
             result.check_returncode()
 
 

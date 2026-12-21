@@ -1,3 +1,4 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -7,11 +8,11 @@ from . import run
 
 
 class TestReports(unittest.TestCase):
-    def test_skip_and_failure_policy(self):
+    def test_skip_and_failure_policy(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, patch.object(run, "os", environ={}):
             xml = Path(tmp) / "results.xml"
 
-            def check(suite, data):
+            def check(suite: str, data: str) -> bool:
                 xml.write_text(f"<testsuites><testsuite>{data}</testsuite></testsuites>", encoding="utf-8")
                 return run.report(suite, xml)
 
@@ -27,7 +28,7 @@ class TestReports(unittest.TestCase):
             for status in ("error", "failure"):
                 self.assertFalse(check("web", passed + f"<testcase><{status}/></testcase>"))
 
-    def test_summary_separates_randopolis_and_compatibility(self):
+    def test_summary_separates_randopolis_and_compatibility(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             xml = Path(tmp) / "results.xml"
             summary = Path(tmp) / "summary.md"
@@ -36,7 +37,7 @@ class TestReports(unittest.TestCase):
                 '<testcase classname="test.webhost.test_sphere_tracker.TestTracker"><skipped/></testcase>'
                 '<testcase classname="worlds.apquest.test.TestQuest"/></testsuite></testsuites>'
             )
-            with patch.dict(run.os.environ, GITHUB_STEP_SUMMARY=str(summary)):
+            with patch.dict(os.environ, GITHUB_STEP_SUMMARY=str(summary)):
                 self.assertTrue(run.report("compatibility", xml))
             report = summary.read_text(encoding="utf-8")
             self.assertIn("| APWorlds | 1 | 0 | 0 |", report)

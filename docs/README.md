@@ -14,6 +14,7 @@ names so existing clients, tools and APWorlds can use them.
 
 ## Run and host
 
+- [Tester Randopolis et lire les résultats de la CI](validation-randopolis.md).
 - [Run Randopolis from source](running%20from%20source.md) and [test the C++ extensions](../test/cpp/README.md).
 - [Work on the WebHost](../WebHostLib/README.md), [deploy with containers](deploy%20using%20containers.md) and review the [sample WebHost configuration](webhost%20configuration%20sample.yaml).
 - [Use the WebHost HTTP API](webhost%20api.md) for generation, rooms and tracking.

@@ -7,7 +7,7 @@ from .bundle import validate
 
 
 class TestBundle(unittest.TestCase):
-    def test_assets_and_digests_must_match_the_release(self):
+    def test_assets_and_digests_must_match_the_release(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             for name in ("Randopolis-Setup-win-x64.exe", "Randopolis-WebHost-V1.2.3-pterodactyl-linux-amd64.tar.gz"):

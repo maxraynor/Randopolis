@@ -10,7 +10,9 @@ from collections import Counter
 from pathlib import Path
 
 SUITES = {
-    "compatibility": ("-n", "auto", "-m", "not gui"),
+    # Report repeated deprecations once per source line and test. Some legacy worlds
+    # otherwise emit the same warning hundreds of thousands of times in a single test.
+    "compatibility": ("-n", "auto", "-m", "not gui", "-W", "default::DeprecationWarning"),
     "desktop": ("-m", "not gui", "test/programs", "test/test_launcher_catalog.py", "test/options"),
     "web": ("test/webhost",),
     "gui": ("-m", "gui", "test/programs"),

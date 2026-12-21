@@ -19,7 +19,8 @@ private seeds and saves out of public reports.
    launcher and WebHost described here. Check the [source setup](running%20from%20source.md) and [style guide](style.md).
 2. Keep changes focused. Retain the Archipelago protocol, file formats, game identifiers and license notices.
    A change to a Randopolis label should leave the component names used by existing APWorlds intact.
-3. Add a regression test when fixing a bug. Describe the affected platforms, the automated checks you ran
+3. Add a regression test when fixing a bug. Run the relevant [Randopolis checks](validation-randopolis.md).
+   Describe the affected platforms, the automated checks you ran
    and anything that still needs a player or maintainer to verify.
 
 | Area | Where to start | What to check |

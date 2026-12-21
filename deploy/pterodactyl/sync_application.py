@@ -87,7 +87,8 @@ def sync_application(source_root: Path, target_root: Path, manifest: Path) -> No
         destination = target_root / extension.name
         if not destination.is_symlink() and destination.is_file():
             os.utime(destination, None)
-    replace_file(revision, marker)
+    if not marker.exists() or not filecmp.cmp(revision, marker, shallow=False):
+        replace_file(revision, marker)
     print(f"[Randopolis] Installed revision {version} ({updated} files updated).")
 
 

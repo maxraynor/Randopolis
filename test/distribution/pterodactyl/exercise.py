@@ -6,12 +6,14 @@ import json
 import sqlite3
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 from urllib.error import URLError
 from urllib.parse import urlencode
-from urllib.request import HTTPCookieProcessor, Request, build_opener
+from urllib.request import HTTPCookieProcessor, OpenerDirector, Request, build_opener
 
-from websockets.sync.client import connect
+from websockets.sync.client import ClientConnection, connect
 
 root = Path("/home/container")
 state_path = root / ".pterodactyl-smoke-state.json"
@@ -19,7 +21,8 @@ http_port, room_port = (int(value) for value in sys.argv[2:4])
 base = f"http://127.0.0.1:{http_port}"
 
 
-def poll_open(opener, url, accept, timeout=150):
+def poll_open(opener: OpenerDirector, url: str, accept: Callable[[str, bytes], bool],
+              timeout: float = 150) -> tuple[str, bytes]:
     deadline = time.monotonic() + timeout
     last_error = None
     while time.monotonic() < deadline:
@@ -34,7 +37,7 @@ def poll_open(opener, url, accept, timeout=150):
     raise RuntimeError(f"Timed out waiting for {url}: {last_error}")
 
 
-def connect_player():
+def connect_player() -> tuple[ClientConnection, dict[str, Any]]:
     # A restored room can display its previous port before the host is listening.
     # Retry only a refused socket. Protocol errors or an invalid save must fail immediately.
     deadline = time.monotonic() + 60
@@ -61,7 +64,7 @@ def connect_player():
     return ws, response
 
 
-def seed_room(opener, jar):
+def seed_room(opener: OpenerDirector, jar: http.cookiejar.CookieJar) -> None:
     boundary = "RandopolisPterodactylSmoke"
     yaml = b"name: Player1\ngame: APQuest\nAPQuest: {}\n"
     body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"Player1.yaml\"\r\n"
@@ -121,7 +124,7 @@ def seed_room(opener, jar):
     print(f"generated seed={seed_id}, room={room_id}, persisted check={checked}", flush=True)
 
 
-def verify_restart(opener):
+def verify_restart(opener: OpenerDirector) -> None:
     state = json.loads(state_path.read_text(encoding="utf-8"))
     cookie_opener = build_opener()
     request = Request(base + "/user-content", headers={"Cookie": state["cookie"]})
@@ -151,7 +154,7 @@ def verify_restart(opener):
     print("seed, room, check, config, upload, custom data, and session survived restart/upgrade", flush=True)
 
 
-def verify_preflight():
+def verify_preflight() -> None:
     state = json.loads(state_path.read_text(encoding="utf-8"))
     database = root / "ap.db3"
     if not database.is_file() or database.stat().st_size == 0:

@@ -5,6 +5,7 @@ import asyncio
 import html
 import re
 from time import sleep
+from typing import Any
 from urllib.parse import parse_qs
 
 from werkzeug.test import Client
@@ -29,7 +30,7 @@ class QuestClient(CommonContext):
         await self.get_username()
         await self.send_connect()
 
-    def on_package(self, cmd: str, args: dict) -> None:
+    def on_package(self, cmd: str, args: dict[str, Any]) -> None:
         if cmd == "Connected":
             self.connected.set()
         elif cmd == "RoomUpdate" and args.get("checked_locations"):
