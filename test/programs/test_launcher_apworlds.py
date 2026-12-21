@@ -67,6 +67,38 @@ def test_install_batch_continues_after_invalid_archive(isolated_world_registry, 
     assert "Installer Test Valid" in isolated_world_registry.AutoWorldRegister.world_types
 
 
+def test_new_apworld_client_is_available_without_restarting(isolated_world_registry, tmp_path, monkeypatch):
+    """Follow a custom client from its archive into both the catalog and the room chooser."""
+    import Launcher
+    from LauncherCatalog import filter_components
+
+    registry = list(LauncherComponents.components)
+    monkeypatch.setattr(LauncherComponents, "components", registry)
+    game = "Installer Test Live"
+    archive = make_apworld(
+        tmp_path / "unit_test_live.apworld", "unit_test_live", game,
+        world_class(game)
+        + "from worlds.LauncherComponents import Component, Type, components\n"
+        + "components.append(Component('Live Client', game_name=TestWorld.game, component_type=Type.CLIENT,\n"
+        + "                            supports_uri=True, func=lambda uri: uri))\n",
+    )
+    link = "randopolis://Test:None@localhost:38281?game=Installer%20Test%20Live&room=local"
+    normalized = Launcher._parse_open_uri_argument(["--open-uri", link])
+    assert Launcher.handle_uri(normalized)[0] == []
+    assert not filter_components(registry, "CLIENT", game, [])
+
+    result, = LauncherComponents.install_apworlds([str(archive)])
+    assert result.status == "installed"
+    custom, = filter_components(registry, "CLIENT", game, [])
+    assert custom.display_name == "Live Client"
+    assert filter_components(registry, "favorites", "", ["Live Client"]) == [custom]
+    for scheme in ("randopolis", "archipelago"):
+        uri = Launcher._parse_open_uri_argument(["--open-uri", link.replace("randopolis:", scheme + ":")])
+        clients, fallback = Launcher.handle_uri(uri)
+        assert clients == [custom] and fallback.display_name == "Text Client"
+        assert custom.func(uri) == normalized
+
+
 def test_install_batch_loads_selected_import_dependencies_first(isolated_world_registry, tmp_path):
     dependency = make_apworld(
         tmp_path / "unit_test_dependency.apworld", "unit_test_dependency", "Installer Test Dependency",

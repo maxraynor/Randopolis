@@ -8,9 +8,11 @@ import stat
 import tempfile
 from pathlib import Path, PurePosixPath
 
-source_root = Path("/app")
-target_root = Path("/home/container")
-manifest = Path("/opt/pterodactyl/app-files.txt")
+# Keep user data safe even if a future image build accidentally includes a server directory.
+PERSISTENT = {
+    "ptero_launcher.py", "host.yaml", "config.yaml", "options.yaml", "_persistent_storage.yaml",
+    "uploads", "custom_worlds", "Players", "logs", "output", "ap.db3",
+}
 
 
 def ensure_real_directory(path: Path) -> None:
@@ -23,11 +25,13 @@ def ensure_real_directory(path: Path) -> None:
         raise RuntimeError(f"Refusing to follow non-directory or symlink in server volume: {path}")
 
 
-def target_for(relative: str) -> Path:
+def target_for(target_root: Path, relative: str) -> Path:
     ensure_real_directory(target_root)
     parts = PurePosixPath(relative).parts
     if not parts or PurePosixPath(relative).is_absolute() or any(part in {".", ".."} for part in parts):
         raise RuntimeError(f"Invalid application manifest path: {relative!r}")
+    if parts[0] in PERSISTENT or parts[0].startswith("ap.db3-"):
+        raise RuntimeError(f"Persistent data in application manifest: {relative!r}")
     parent = target_root
     for part in parts[:-1]:
         parent = parent / part
@@ -54,29 +58,38 @@ def replace_file(source: Path, destination: Path) -> None:
         temporary.unlink(missing_ok=True)
 
 
-entries = []
-with manifest.open(encoding="utf-8") as paths:
-    for line in paths:
-        relative = line.rstrip("\n")
-        if not relative or relative == ".randopolis-revision":
-            continue
-        source = source_root / relative
-        if not source.is_file():
-            continue
-        destination = target_for(relative)
-        entries.append((source, destination))
+def sync_application(source_root: Path, target_root: Path, manifest: Path) -> None:
+    revision = source_root / ".randopolis-revision"
+    marker = target_for(target_root, revision.name)
+    version = revision.read_text(encoding="utf-8").strip()
+    if not version:
+        raise RuntimeError("Missing application revision")
 
-updated = 0
-for source, destination in entries:
-    if destination.exists() and filecmp.cmp(source, destination, shallow=False):
-        continue
-    replace_file(source, destination)
-    updated += 1
+    # Preflight the complete file list before replacing any existing content.
+    entries = []
+    for relative in manifest.read_text(encoding="utf-8").splitlines():
+        if relative and relative != revision.name:
+            destination = target_for(target_root, relative)
+            source = source_root / relative
+            if not source.is_file() or source.is_symlink():
+                raise RuntimeError(f"Missing application file: {relative}")
+            entries.append((source, destination))
 
-for extension in source_root.glob("_speedups.*.so"):
-    destination = target_root / extension.name
-    if destination.exists() and not destination.is_symlink() and destination.is_file():
-        os.utime(destination, None)
-revision = source_root / ".randopolis-revision"
-replace_file(revision, target_for(revision.name))
-print(f"[Randopolis] Installed revision {revision.read_text().strip()} ({updated} files updated).")
+    updated = 0
+    for source, destination in entries:
+        if destination.exists() and filecmp.cmp(source, destination, shallow=False):
+            continue
+        replace_file(source, destination)
+        updated += 1
+
+    # NetUtils uses mtime to determine whether the bundled extension requires a rebuild.
+    for extension in source_root.glob("_speedups.*.so"):
+        destination = target_root / extension.name
+        if not destination.is_symlink() and destination.is_file():
+            os.utime(destination, None)
+    replace_file(revision, marker)
+    print(f"[Randopolis] Installed revision {version} ({updated} files updated).")
+
+
+if __name__ == "__main__":
+    sync_application(Path("/app"), Path("/home/container"), Path("/opt/pterodactyl/app-files.txt"))

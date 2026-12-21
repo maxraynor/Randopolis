@@ -34,6 +34,14 @@ def changed_paths(base: str) -> list[str] | None:
 def checks_for(path: str) -> set[str]:
     if path.startswith("docs/") or "/docs/" in path or path in {"README.md", "LICENSE"}:
         return {"web"}
+    if path.startswith(".github/actions/randopolis-windows/"):
+        return {"windows", "desktop"}
+    if path == ".github/workflows/distribution.yml":
+        return {"windows", "linux", "pterodactyl"}
+    if path == ".github/workflows/native.yml":
+        return {"native"}
+    if path == ".github/workflows/quality.yml":
+        return {"quality"}
     if path.startswith((".github/workflows/", ".github/actions/", "test/ci/")) or path in {
         "pytest.ini", "ci-requirements.txt", "conftest.py", "test/__init__.py"
     }:
@@ -58,7 +66,7 @@ def checks_for(path: str) -> set[str]:
         return {"native"}
     if path.endswith((".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".pyx", "CMakeLists.txt")):
         return {"native", "core"}
-    if path in {"setup.py", "requirements.txt", "ModuleUpdate.py"}:
+    if path in {"setup.py", "setup_constraints.txt", "requirements.txt", "ModuleUpdate.py"}:
         return set(FULL)
     if path.startswith(("Launcher", "Randopolis", "ClientUI", "kvui", "data/randopolis", "data/launcher",
                         "test/programs/", "test/test_launcher", "worlds/LauncherComponents")) or (

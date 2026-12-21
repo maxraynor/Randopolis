@@ -22,6 +22,10 @@ class TestPlan(unittest.TestCase):
             "deploy/windows/protocol.iss": {"desktop", "windows"},
             "Dockerfile": {"web", "pterodactyl", "hosting"},
             "intset.h": {"native", "core"},
+            ".github/actions/randopolis-windows/action.yml": {"windows", "desktop"},
+            ".github/workflows/distribution.yml": {"windows", "linux", "pterodactyl"},
+            ".github/workflows/native.yml": {"native"},
+            ".github/workflows/quality.yml": {"quality"},
         }.items():
             with self.subTest(path=path):
                 self.assertEqual(set(plan.select([path])), expected)

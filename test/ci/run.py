@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
+from collections import Counter
 from pathlib import Path
 
 SUITES = {
@@ -16,17 +17,61 @@ SUITES = {
 }
 
 
+# A green GUI job means each of these tests really ran, even if a marker is removed by mistake.
+GUI_MODULES = {
+    "test_client_hints", "test_client_tiles", "test_launcher_actions", "test_launcher_players_ui",
+    "test_launcher_room_dialog", "test_launcher_value_dialog", "test_window_density",
+}
+
+
+def category(classname: str) -> str:
+    if classname.startswith("test.webhost."):
+        return "WebHost"
+    if classname.startswith("test.ci."):
+        return "CI"
+    if classname.startswith("test.programs."):
+        module = classname.split(".")[2]
+        if module == "test_launcher_apworlds":
+            return "APWorlds"
+        if module in {"test_generate", "test_launcher_generation",
+                      "test_launcher_players_ui", "test_launcher_progress"}:
+            return "Génération"
+        if module in {"test_multi_server", "test_common_client", "test_common_client_urls"}:
+            return "Réseau"
+        return "Lanceur et clients"
+    if classname.startswith("test.test_launcher"):
+        return "Lanceur et clients"
+    return "Moteur, options et jeux"
+
+
 def report(suite: str, xml: Path) -> bool:
-    cases = ET.parse(xml).findall(".//testcase")
-    skipped = sum(case.find("skipped") is not None for case in cases)
-    failed = sum(case.find("failure") is not None or case.find("error") is not None for case in cases)
-    passed = len(cases) - skipped - failed
-    result = f"**{suite}** · réussites {passed} · échecs {failed} · tests ignorés {skipped}"
-    print(result)
+    counts: dict[str, Counter[str]] = {}
+    modules = set()
+    for case in ET.parse(xml).iter("testcase"):
+        classname = case.get("classname", "")
+        if classname.startswith("test.programs."):
+            modules.add(classname.split(".")[2])
+        group = counts.setdefault(category(classname), Counter())
+        if case.find("failure") is not None or case.find("error") is not None:
+            group["failed"] += 1
+        elif case.find("skipped") is not None:
+            group["skipped"] += 1
+        else:
+            group["passed"] += 1
+
+    total = sum(counts.values(), Counter[str]())
+    lines = [f"### {suite}", "", "| Domaine | Réussites | Échecs | Ignorés |", "| --- | ---: | ---: | ---: |"]
+    for name, result in [*sorted(counts.items()), ("Total", total)]:
+        lines.append(f"| {name} | {result['passed']} | {result['failed']} | {result['skipped']} |")
+    missing = GUI_MODULES - modules if suite == "gui" else set()
+    if missing:
+        lines.extend(["", "Tests graphiques absents — " + ", ".join(sorted(missing))])
+    message = "\n".join(lines)
+    print(message)
     if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
         with Path(summary).open("a", encoding="utf-8") as handle:
-            print(result, file=handle)
-    return passed > 0 and failed == 0 and (suite != "gui" or skipped == 0)
+            print(message, file=handle)
+    return total["passed"] > 0 and not total["failed"] and not missing and (suite != "gui" or not total["skipped"])
 
 
 def main() -> int:

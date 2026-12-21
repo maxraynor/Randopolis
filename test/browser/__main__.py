@@ -125,8 +125,8 @@ def main() -> None:
         scratch = Path(temp)
         datatables_assets = get_datatables_assets()
         app.config.update(TESTING=True, DEBUG=False, SELFHOST=False, SELFGEN=False, SELFLAUNCH=False,
-                              HOST_ADDRESS="127.0.0.1", SECRET_KEY=secrets.token_hex(32),
-                              PONY={"provider": "sqlite", "filename": str(scratch / "fixture.db3"), "create_db": True})
+                          HOST_ADDRESS="127.0.0.1", SECRET_KEY=secrets.token_hex(32),
+                          PONY={"provider": "sqlite", "filename": str(scratch / "fixture.db3"), "create_db": True})
         # Initialize WebHost routes/database directly to avoid WebHost.py's interactive
         # ModuleUpdate dependency bootstrap. CI installs repository dependencies first.
         register()

@@ -107,7 +107,9 @@ $buildDir = $buildDirs[0].FullName
 $templateDir = Join-Path $buildDir 'Players/Templates'
 foreach ($required in @(
     $templateDir,
-    (Join-Path $buildDir 'Players'),
+    (Join-Path $buildDir 'msvcp140.dll'),
+    (Join-Path $buildDir 'vcruntime140.dll'),
+    (Join-Path $buildDir 'vcruntime140_1.dll'),
     (Join-Path $buildDir 'RandopolisLauncherDebug.exe'),
     (Join-Path $buildDir 'RandopolisGenerate.exe')
 )) {

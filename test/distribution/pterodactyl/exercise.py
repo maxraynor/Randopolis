@@ -35,7 +35,17 @@ def poll_open(opener, url, accept, timeout=150):
 
 
 def connect_player():
-    ws = connect(f"ws://127.0.0.1:{room_port}", open_timeout=15)
+    # A restored room can display its previous port before the host is listening.
+    # Retry only a refused socket. Protocol errors or an invalid save must fail immediately.
+    deadline = time.monotonic() + 60
+    while True:
+        try:
+            ws = connect(f"ws://127.0.0.1:{room_port}", open_timeout=15)
+            break
+        except ConnectionRefusedError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.5)
     room_info = json.loads(ws.recv(timeout=10))[0]
     ws.send(json.dumps([{"cmd": "GetDataPackage", "games": room_info["games"]}]))
     ws.recv(timeout=10)
@@ -121,7 +131,8 @@ def verify_restart(opener):
         raise AssertionError("User content page lost the persisted seed or room")
     if (root / "uploads" / "pterodactyl-user-file.txt").read_text(encoding="utf-8").strip() != "persist-user-content":
         raise AssertionError("User upload was not preserved")
-    if (root / "custom_worlds" / "pterodactyl-user-file.txt").read_text(encoding="utf-8").strip() != "persist-custom-world":
+    custom_file = root / "custom_worlds" / "pterodactyl-user-file.txt"
+    if custom_file.read_text(encoding="utf-8").strip() != "persist-custom-world":
         raise AssertionError("Custom world data was not preserved")
     config = (root / "config.yaml").read_text(encoding="utf-8")
     if 'PTERODACTYL_UPGRADE_SENTINEL: "keep-this-config"' not in config:

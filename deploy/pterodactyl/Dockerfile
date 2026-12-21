@@ -1,4 +1,4 @@
-ARG RANDOPOLIS_BASE
+ARG RANDOPOLIS_BASE=randopolis-ci-source:local
 FROM ${RANDOPOLIS_BASE}
 
 ARG REVISION=unknown

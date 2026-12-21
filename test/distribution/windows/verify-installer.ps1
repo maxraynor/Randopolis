@@ -123,6 +123,9 @@ function Assert-InstalledPayload {
         'Randopolis.exe',
         'RandopolisLauncherDebug.exe',
         'RandopolisGenerate.exe',
+        'msvcp140.dll',
+        'vcruntime140.dll',
+        'vcruntime140_1.dll',
         'Players\Templates\VVVVVV.yaml'
     )) {
         $path = Join-Path $InstallDirectory $relative
@@ -250,6 +253,9 @@ function Assert-ProgramFilesRemoved {
         'Randopolis.exe',
         'RandopolisLauncherDebug.exe',
         'RandopolisGenerate.exe',
+        'msvcp140.dll',
+        'vcruntime140.dll',
+        'vcruntime140_1.dll',
         'Players\Templates\VVVVVV.yaml'
     )) {
         if (Test-Path -LiteralPath (Join-Path $InstallDirectory $relative)) {

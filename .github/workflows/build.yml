@@ -49,6 +49,7 @@ jobs:
           echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/$file" | sha256sum -c
           tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" actionlint
           "$RUNNER_TEMP/actionlint"
+          shellcheck deploy/pterodactyl/entrypoint.sh test/distribution/pterodactyl/verify.sh
 
   tests:
     needs: plan

@@ -17,10 +17,29 @@ class TestReports(unittest.TestCase):
 
             passed = "<testcase/>"
             skipped = "<testcase><skipped/></testcase>"
-            self.assertTrue(check("gui", passed))
+            graphical = "".join(f'<testcase classname="test.programs.{name}"/>' for name in run.GUI_MODULES)
+            self.assertTrue(check("gui", graphical))
+            self.assertFalse(check("gui", passed))
+            self.assertFalse(check("gui", graphical + skipped))
             self.assertTrue(check("compatibility", passed + skipped))
-            self.assertFalse(check("gui", passed + skipped))
             self.assertFalse(check("compatibility", skipped))
             self.assertFalse(check("compatibility", ""))
             for status in ("error", "failure"):
                 self.assertFalse(check("web", passed + f"<testcase><{status}/></testcase>"))
+
+    def test_summary_separates_randopolis_and_compatibility(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            xml = Path(tmp) / "results.xml"
+            summary = Path(tmp) / "summary.md"
+            xml.write_text(
+                '<testsuites><testsuite><testcase classname="test.programs.test_launcher_apworlds"/>'
+                '<testcase classname="test.webhost.test_sphere_tracker.TestTracker"><skipped/></testcase>'
+                '<testcase classname="worlds.apquest.test.TestQuest"/></testsuite></testsuites>'
+            )
+            with patch.dict(run.os.environ, GITHUB_STEP_SUMMARY=str(summary)):
+                self.assertTrue(run.report("compatibility", xml))
+            report = summary.read_text(encoding="utf-8")
+            self.assertIn("| APWorlds | 1 | 0 | 0 |", report)
+            self.assertIn("| Moteur, options et jeux | 1 | 0 | 0 |", report)
+            self.assertIn("| WebHost | 0 | 0 | 1 |", report)
+            self.assertIn("| Total | 2 | 0 | 1 |", report)
