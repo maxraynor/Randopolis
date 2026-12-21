@@ -14,7 +14,10 @@ class TestBundle(unittest.TestCase):
                 data = name.encode()
                 (folder / name).write_bytes(data)
                 (folder / (name + ".sha256")).write_text(f"{hashlib.sha256(data).hexdigest()}  {name}\n")
-            validate(folder, "V1.2.3")
+            verified = validate(folder, "V1.2.3")
+            self.assertEqual(len(verified), 2)
+            for name, digest in verified.items():
+                self.assertEqual(digest, hashlib.sha256(name.encode()).hexdigest())
             with self.assertRaises(ValueError):
                 validate(folder, "V1.2.4")
             extra = folder / "Setup Archipelago.exe"

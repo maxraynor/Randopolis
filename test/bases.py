@@ -27,10 +27,14 @@ class WorldTestBase(unittest.TestCase):
     """ automatically set up a world for each test in this class """
     memory_leak_tested: typing.ClassVar[bool] = False
     """ remember if memory leak test was already done for this class """
+    _replay_fill_seed: typing.Optional[int] = None
 
     def setUp(self) -> None:
         if self.auto_construct:
-            self.world_setup()
+            if self._replay_fill_seed is not None and self._testMethodName == "test_fill":
+                self.world_setup(seed=self._replay_fill_seed)
+            else:
+                self.world_setup()
 
     def tearDown(self) -> None:
         if self.__class__.memory_leak_tested or not self.options or not self.constructed or \
@@ -118,7 +122,7 @@ class WorldTestBase(unittest.TestCase):
             items = (items,)
         for item in items:
             self.multiworld.state.collect(item)
-    
+
     def remove_by_name(self, item_names: typing.Union[str, typing.Iterable[str]]) -> typing.List[Item]:
         """Remove all of the items in the item pool with the given names from state"""
         items = self.get_items_by_name(item_names)
@@ -141,7 +145,7 @@ class WorldTestBase(unittest.TestCase):
     def can_reach_entrance(self, entrance: str) -> bool:
         """Determines if the current state can reach the provided entrance name"""
         return self.multiworld.state.can_reach(entrance, "Entrance", self.player)
-    
+
     def can_reach_region(self, region: str) -> bool:
         """Determines if the current state can reach the provided region name"""
         return self.multiworld.state.can_reach(region, "Region", self.player)

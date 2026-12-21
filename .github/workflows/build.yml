@@ -36,7 +36,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Tester la sélection, les rapports et les fichiers de release
-        run: python3 -m unittest discover -s test/ci -t test
+        # Buffer the deliberately failing report fixtures. Their output is useful only on failure.
+        run: python3 -m unittest discover -s test/ci -t test -b
       - id: plan
         env:
           PROFILE: ${{ inputs.profile }}
@@ -93,17 +94,28 @@ jobs:
         run: |
           import json, os
           jobs = json.loads(os.environ["RESULTS"])
-          suites = set(json.loads(jobs["plan"]["outputs"].get("checks") or "[]"))
+          suites = set(json.loads(jobs.get("plan", {}).get("outputs", {}).get("checks") or "[]"))
           expected = {"plan"} | (suites & {"quality", "native"})
           if suites & {"core", "desktop", "web", "hosting"}:
               expected.add("tests")
           if suites & {"windows", "linux", "pterodactyl"}:
               expected.add("distribution")
+          labels = {"plan": "Sélection des contrôles", "tests": "Tests et intégration",
+                    "native": "Code natif", "quality": "Qualité Python", "distribution": "Distribution"}
+          statuses = {"success": "Réussi", "skipped": "Ignoré", "cancelled": "Annulé", "failure": "Échec"}
+          failed = []
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-              for name, result in jobs.items():
-                  print(f"- {name} · {result['result']}", file=summary)
-          if any(jobs[j]["result"] != "success" for j in expected):
-              raise SystemExit("Une vérification obligatoire n’a pas abouti.")
+              print("### Validation Randopolis\n\n| Groupe | Résultat |\n| --- | --- |", file=summary)
+              for name, label in labels.items():
+                  status = jobs.get(name, {}).get("result")
+                  result = statuses.get(status, "Absent")
+                  if name not in expected and status in (None, "skipped"):
+                      result = "Hors sélection"
+                  elif status != "success":
+                      failed.append(label)
+                  print(f"| {label} | {result} |", file=summary)
+          if failed:
+              raise SystemExit("Contrôles obligatoires incomplets ou en échec — " + ", ".join(failed))
 
   packages:
     needs: [plan, validation]

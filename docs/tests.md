@@ -1,5 +1,7 @@
 # Archipelago Unit Testing API
 
+For the launcher, WebHost, distribution and CI checks, see [Testing Randopolis](validation-randopolis.md).
+
 This document covers some of the generic tests available using Archipelago's unit testing system, as well as some basic
 steps on how to write your own.
 
@@ -162,6 +164,17 @@ In Command Prompt, use `set AP_TEST_WORLDS=apquest` before running `pytest`. In 
 
 Set the value to `apquest,pokemon_emerald` to test more than one world. Add `--continue-on-collection-errors` if your
 environment is missing the WebHost requirements (`flask`, etc.).
+
+#### Replaying a fill failure
+
+For a standard `WorldTestBase.test_fill` failure, copy the reported seed and select the individual pytest node.
+For example, the following command replays a Mega Man 3 placement that failed during CI.
+
+```sh
+python -m pytest --ap-fill-seed 52687568643224511196 worlds/mm3/test/test_weakness.py::StrictWeaknessTests::test_fill
+```
+
+The option requires one test that uses the default setup and fill methods. A normal test run still uses random seeds.
 
 #### Running Tests Multithreaded
 

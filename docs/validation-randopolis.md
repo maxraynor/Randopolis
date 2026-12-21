@@ -56,12 +56,28 @@ python Launcher.py --update_settings
 
 | Besoin | Commande |
 | --- | --- |
-| Tester le sélecteur, les rapports, la synchronisation du volume et le format des paquets | `python -m unittest discover -s test/ci -t test` |
+| Tester le sélecteur, les rapports, la synchronisation du volume et le format des paquets | `python -m unittest discover -s test/ci -t test -b` |
 | Prévoir les contrôles d’un diff entre deux commits locaux | `python test/ci/plan.py --base <SHA-complet-du-commit-de-départ>` |
 | Tester le lanceur, les clients, les APWorlds et les YAML | `python test/ci/run.py desktop` |
 | Tester les fenêtres sur un bureau Windows | `python test/ci/run.py gui` |
 | Tester les routes et les données du WebHost | `python test/ci/run.py web` |
 | Lancer la suite pytest complète hors fenêtres graphiques | `python test/ci/run.py compatibility` |
+
+### Rejouer un placement impossible
+
+Quand un test de placement standard échoue avec une seed, cherchez **Rejouer le placement** dans le journal
+ou le résumé GitHub. La commande cible un seul test. Par exemple, ce tirage a échoué avec les faiblesses strictes
+de Mega Man 3 sur la V1.0.0 et sur `DEV` lors de la mise en place de la CI.
+
+```sh
+python -m pytest --ap-fill-seed 52687568643224511196 worlds/mm3/test/test_weakness.py::StrictWeaknessTests::test_fill
+```
+
+Cette option s’applique au test standard `WorldTestBase.test_fill`. Elle ne change ni les options du jeu ni
+la seed utilisée par le lanceur. La CI garde les tirages aléatoires et signale les échecs. Un nouveau tirage réussi
+ne prouve pas que le placement d’origine fonctionne.
+
+### Navigateur et multijoueur
 
 Pour le navigateur, installez Chromium et les dépendances de test. Sous Linux, ajoutez `--with-deps` à la commande
 Playwright si les bibliothèques système manquent. Le test vérifie les empreintes des fichiers DataTables téléchargés
@@ -82,7 +98,8 @@ Les essais de l’installateur et la migration automatique de référence sont r
 
 Les exécutions de distribution conservent les artefacts pendant sept jours. `Randopolis-Windows` et
 `Randopolis-Pterodactyl` contiennent chacun un fichier et son empreinte SHA-256. La CI les télécharge à nouveau et
-vérifie leurs noms et leur contenu. `Randopolis-Portable` et `Compatibilite-Linux` restent des artefacts de test.
+vérifie leurs noms et leur contenu. Le résumé **Paquets vérifiés après téléchargement** indique les deux empreintes
+à comparer après extraction des artefacts. `Randopolis-Portable` et `Compatibilite-Linux` restent des artefacts de test.
 
 Un push sur `DEV` ne publie aucune release ni image sur GHCR. Un lancement manuel qui valide les deux paquets
 peut produire une attestation. Seul un nouveau tag de version peut préparer un brouillon, sans remplacer une release
