@@ -387,7 +387,9 @@ class TestStagedSelection(unittest.TestCase):
             selected = scan_players(generator)
             snapshots = []
             order = generation_order(selected[::-1])
-            self.assertEqual([item.path for item, name in order], [first, second, defaulted])
+            # TemporaryDirectory can return an 8.3 alias on Windows or /var on macOS.
+            expected = [path.resolve(strict=True) for path in (first, second, defaulted)]
+            self.assertEqual([item.path for item, name in order], expected)
 
             for _ in range(2):
                 with staged_selection(generator, selected) as arguments:

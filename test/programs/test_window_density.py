@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 
+@pytest.mark.gui
 @pytest.mark.skipif(
     os.environ.get("AP_TEST_GUI") != "1" or sys.platform != "win32",
     reason="requires AP_TEST_GUI=1 on a Windows Kivy display",

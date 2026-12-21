@@ -1,0 +1,26 @@
+name: Environnement de test Randopolis
+description: Installe les dépendances du moteur, des mondes et du WebHost sur un runner vierge.
+inputs:
+  python:
+    description: Version de Python
+    default: '3.13'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405  # v6.2.0
+      with:
+        python-version: ${{ inputs.python }}
+        cache: pip
+        cache-dependency-path: |
+          ci-requirements.txt
+          requirements.txt
+          WebHostLib/requirements.txt
+          worlds/*/requirements.txt
+    - name: Installer les dépendances et créer la configuration de test
+      shell: bash
+      run: |
+        python -m pip install --upgrade pip
+        python -m pip install -r ci-requirements.txt
+        python ModuleUpdate.py --yes --force --append WebHostLib/requirements.txt
+        python Launcher.py --update_settings
+        echo 'SKIP_REQUIREMENTS_UPDATE=true' >> "$GITHUB_ENV"

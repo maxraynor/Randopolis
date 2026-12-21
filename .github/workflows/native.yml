@@ -1,0 +1,59 @@
+name: Code natif
+
+on: workflow_call
+
+permissions:
+  contents: read
+
+jobs:
+  ctest:
+    name: C++ · ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756
+        if: runner.os == 'Windows'
+      - uses: Bacondish2023/setup-googletest@49065d1f7a6d21f6134864dd65980fe5dbe06c73
+        with:
+          build-type: Release
+      - run: cmake -S test/cpp -B test/cpp/build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build test/cpp/build --config Release
+      - run: ctest --test-dir test/cpp/build -C Release --output-on-failure --no-tests=error
+
+  scan-build:
+    name: Analyse Clang
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405  # v6.2.0
+        with:
+          python-version: '3.12'
+      - name: Installer LLVM et scan-build
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-tools
+          command -v scan-build
+      - name: Analyser les extensions natives
+        run: |
+          python -m venv venv
+          source venv/bin/activate
+          python -m pip install --upgrade pip -r requirements.txt
+          scan-build --status-bugs -o scan-build-reports -disable-checker deadcode.DeadStores python setup.py build -y
+      - name: Conserver le rapport si Clang en a produit un
+        if: failure() && hashFiles('scan-build-reports/**') != ''
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f  # v7.0.0
+        with:
+          name: scan-build-reports
+          path: scan-build-reports
+          retention-days: 7

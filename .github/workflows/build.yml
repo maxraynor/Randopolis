@@ -1,221 +1,128 @@
-# This workflow will build a release-like distribution when manually dispatched:
-# a Windows x64 7zip, a Windows x64 Installer, a Linux AppImage and a Linux binary .tar.gz.
-
-name: Build
+name: Randopolis
 
 on:
   push:
-    paths:
-      - '.github/workflows/build.yml'
-      - 'setup.py'
-      - 'requirements.txt'
-      - '*.iss'
-      - 'worlds/LauncherComponents.py'
-      - 'worlds/*/archipelago.json'
+    branches: [DEV, main]
+    tags: ['[Vv]?[0-9]+.[0-9]+.[0-9]+']
   pull_request:
-    paths:
-      - '.github/workflows/build.yml'
-      - 'setup.py'
-      - 'requirements.txt'
-      - '*.iss'
-      - 'worlds/LauncherComponents.py'
-      - 'worlds/*/archipelago.json'
+    branches: [DEV, main]
   workflow_dispatch:
+    inputs:
+      profile:
+        description: Contrôles à exécuter
+        type: choice
+        options: [full, desktop, web, distribution, native]
+        default: full
 
-env:
-  ENEMIZER_VERSION: 7.1
-  # NOTE: since appimage/appimagetool and appimage/type2-runtime does not have tags anymore,
-  #       we check the sha256 and require manual intervention if it was updated.
-  APPIMAGE_FORK: 'PopTracker'
-  APPIMAGETOOL_VERSION: 'r-2025-11-18'
-  APPIMAGETOOL_X86_64_HASH: '4577a452b30af2337123fbb383aea154b618e51ad5448c3b62085cbbbfbfd9a2'
-  APPIMAGE_RUNTIME_VERSION: 'r-2025-11-07'
-  APPIMAGE_RUNTIME_X86_64_HASH: '27ddd3f78e483fc5f7856e413d7c17092917f8c35bfe3318a0d378aa9435ad17'
+permissions:
+  contents: read
 
-permissions:  # permissions required for attestation
-  id-token: 'write'
-  attestations: 'write'
+concurrency:
+  group: randopolis-${{ github.event_name }}-${{ github.ref }}-${{ inputs.profile || 'auto' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/DEV') }}
 
 jobs:
-  # build-release-macos: # LF volunteer
-
-  build-win: # RCs and releases may still be built and signed by hand
-    runs-on: windows-latest
+  plan:
+    name: Sélectionner les contrôles
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      checks: ${{ steps.plan.outputs.checks }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      image: ${{ steps.plan.outputs.image }}
     steps:
-      # - copy code below to release.yml -
-      - uses: actions/checkout@v6.0.2
-      - name: Install python
-        uses: actions/setup-python@v6.2.0
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
         with:
-          python-version: '~3.13.15'
-          check-latest: true
-      - name: Download run-time dependencies
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Tester la sélection, les rapports et les fichiers de release
+        run: python3 -m unittest discover -s test/ci -t test
+      - id: plan
+        env:
+          PROFILE: ${{ inputs.profile }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 test/ci/plan.py --github
+      - name: Vérifier les workflows
         run: |
-          Invoke-WebRequest -Uri https://github.com/Ijwu/Enemizer/releases/download/${Env:ENEMIZER_VERSION}/win-x64.zip -OutFile enemizer.zip
-          Expand-Archive -Path enemizer.zip -DestinationPath EnemizerCLI -Force
-          choco install innosetup --version=6.7.0 --allow-downgrade
-      - name: Build
-        run: |
-          python -m pip install --upgrade pip
-          python setup.py build_exe --yes
-          if ( $? -eq $false ) {
-            Write-Error "setup.py failed!"
-            exit 1
-          }
-          $NAME="$(ls build | Select-String -Pattern 'exe')".Split('.',2)[1]
-          $ZIP_NAME="Archipelago_$NAME.7z"
-          echo "$NAME -> $ZIP_NAME"
-          echo "ZIP_NAME=$ZIP_NAME" >> $Env:GITHUB_ENV
-          New-Item -Path dist -ItemType Directory -Force
-          cd build
-          Rename-Item "exe.$NAME" Archipelago
-          7z a -mx=9 -mhe=on -ms "../dist/$ZIP_NAME" Archipelago
-          Rename-Item Archipelago "exe.$NAME"  # inno_setup.iss expects the original name
-      - name: Build Setup
-        run: |
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\iscc.exe" inno_setup.iss /DNO_SIGNTOOL
-          if ( $? -eq $false ) {
-            Write-Error "Building setup failed!"
-            exit 1
-          }
-          $contents = Get-ChildItem -Path setups/*.exe -Force -Recurse
-          $SETUP_NAME=$contents[0].Name
-          echo "SETUP_NAME=$SETUP_NAME" >> $Env:GITHUB_ENV
-      # - copy code above to release.yml -
-      - name: Attest Build
-        if: ${{ github.event_name == 'workflow_dispatch' }}
-        uses: actions/attest@v4.1.0
-        with:
-          subject-path: |
-            build/exe.*/Randopolis.exe
-            build/exe.*/RandopolisLauncherDebug.exe
-            build/exe.*/RandopolisGenerate.exe
-            build/exe.*/RandopolisServer.exe
-            dist/${{ env.ZIP_NAME }}
-            setups/${{ env.SETUP_NAME }}
-      - name: Check build loads expected worlds
-        shell: bash
-        run: |
-          cd build/exe*
-          mv Players/Templates/meta.yaml .
-          ls -1 Players/Templates | sort > setup-player-templates.txt
-          rm -R Players/Templates
-          timeout 30 ./RandopolisLauncherDebug.exe "Generate Template Options" -- --skip_open_folder
-          ls -1 Players/Templates | sort > generated-player-templates.txt
-          cmp setup-player-templates.txt generated-player-templates.txt \
-            || diff setup-player-templates.txt generated-player-templates.txt
-          mv meta.yaml Players/Templates/
-      - name: Test Generate
-        shell: bash
-        run: |
-          cd build/exe*
-          cp Players/Templates/VVVVVV.yaml Players/
-          timeout 30 ./RandopolisGenerate
-      - name: Store 7z
-        uses: actions/upload-artifact@v7.0.0
-        with:
-          path: dist/${{ env.ZIP_NAME }}
-          archive: false
-          if-no-files-found: error
-          retention-days: 7  # keep for 7 days, should be enough
-      - name: Store Setup
-        uses: actions/upload-artifact@v7.0.0
-        with:
-          path: setups/${{ env.SETUP_NAME }}
-          archive: false
-          if-no-files-found: error
-          retention-days: 7  # keep for 7 days, should be enough
+          file=actionlint_1.7.12_linux_amd64.tar.gz
+          curl -fsSL --retry 3 "https://github.com/rhysd/actionlint/releases/download/v1.7.12/$file" -o "$RUNNER_TEMP/$file"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/$file" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint"
 
-  build-ubuntu2204:
-    runs-on: ubuntu-22.04
+  tests:
+    needs: plan
+    if: needs.plan.outputs.matrix != '[]' || contains(fromJSON(needs.plan.outputs.checks), 'hosting')
+    uses: ./.github/workflows/unittests.yml
+    with:
+      checks: ${{ needs.plan.outputs.checks }}
+      matrix: ${{ needs.plan.outputs.matrix }}
+
+  quality:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.checks), 'quality')
+    uses: ./.github/workflows/quality.yml
+
+  native:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.checks), 'native')
+    uses: ./.github/workflows/native.yml
+
+  distribution:
+    needs: plan
+    if: >-
+      contains(fromJSON(needs.plan.outputs.checks), 'windows') ||
+      contains(fromJSON(needs.plan.outputs.checks), 'linux') ||
+      contains(fromJSON(needs.plan.outputs.checks), 'pterodactyl')
+    uses: ./.github/workflows/distribution.yml
+    with:
+      checks: ${{ needs.plan.outputs.checks }}
+
+  validation:
+    name: Validation Randopolis
+    needs: [plan, tests, native, quality, distribution]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
     steps:
-      # - copy code below to release.yml -
-      - uses: actions/checkout@v6.0.2
-      - name: Install base dependencies
+      - name: Refuser un contrôle en échec, annulé ou oublié
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        shell: python
         run: |
-          sudo apt update
-          sudo apt -y install build-essential p7zip xz-utils wget libglib2.0-0
-          sudo apt -y install python3-gi libgirepository1.0-dev  # should pull dependencies for gi installation below
-      - name: Get a recent python
-        uses: actions/setup-python@v6.2.0
-        with:
-          python-version: '~3.13.15'
-          check-latest: true
-      - name: Install build-time dependencies
-        run: |
-          echo "PYTHON=python3.13" >> $GITHUB_ENV
-          wget -nv https://github.com/$APPIMAGE_FORK/appimagetool/releases/download/$APPIMAGETOOL_VERSION/appimagetool-x86_64.AppImage
-          echo "$APPIMAGETOOL_X86_64_HASH appimagetool-x86_64.AppImage" | sha256sum -c
-          wget -nv https://github.com/$APPIMAGE_FORK/type2-runtime/releases/download/$APPIMAGE_RUNTIME_VERSION/runtime-x86_64
-          echo "$APPIMAGE_RUNTIME_X86_64_HASH runtime-x86_64" | sha256sum -c
-          chmod a+rx appimagetool-x86_64.AppImage
-          ./appimagetool-x86_64.AppImage --appimage-extract
-          echo -e '#/bin/sh\n./squashfs-root/AppRun --runtime-file runtime-x86_64 "$@"' > appimagetool
-          chmod a+rx appimagetool
-      - name: Download run-time dependencies
-        run: |
-          wget -nv https://github.com/Ijwu/Enemizer/releases/download/$ENEMIZER_VERSION/ubuntu.16.04-x64.7z
-          7za x -oEnemizerCLI/ ubuntu.16.04-x64.7z
-      - name: Build
-        run: |
-          # pygobject is an optional dependency for kivy that's not in requirements
-          # charset-normalizer was somehow incomplete in the github runner
-          "${{ env.PYTHON }}" -m venv venv
-          source venv/bin/activate
-          "${{ env.PYTHON }}" -m pip install --upgrade pip "PyGObject<3.51.0" charset-normalizer
-          python setup.py build_exe --yes bdist_appimage --yes
-          echo -e "setup.py build output:\n `ls build`"
-          echo -e "setup.py dist output:\n `ls dist`"
-          cd dist && export APPIMAGE_NAME="`ls *.AppImage`" && cd ..
-          export TAR_NAME="${APPIMAGE_NAME%.AppImage}.tar.gz"
-          (cd build && DIR_NAME="`ls | grep exe`" && mv "$DIR_NAME" Archipelago && tar -cv Archipelago | gzip -8 > ../dist/$TAR_NAME && mv Archipelago "$DIR_NAME")
-          echo "APPIMAGE_NAME=$APPIMAGE_NAME" >> $GITHUB_ENV
-          echo "TAR_NAME=$TAR_NAME" >> $GITHUB_ENV
-      # - copy code above to release.yml -
-      - name: Attest Build
-        if: ${{ github.event_name == 'workflow_dispatch' }}
-        uses: actions/attest@v4.1.0
-        with:
-          subject-path: |
-            build/exe.*/ArchipelagoLauncher
-            build/exe.*/ArchipelagoGenerate
-            build/exe.*/ArchipelagoServer
-            dist/${{ env.APPIMAGE_NAME }}*
-            dist/${{ env.TAR_NAME }}
-      - name: Build Again
-        run: |
-          source venv/bin/activate
-          python setup.py build_exe --yes
-      - name: Check build loads expected worlds
-        shell: bash
-        run: |
-          cd build/exe*
-          mv Players/Templates/meta.yaml .
-          ls -1 Players/Templates | sort > setup-player-templates.txt
-          rm -R Players/Templates
-          timeout 30 ./ArchipelagoLauncher "Generate Template Options" || true
-          ls -1 Players/Templates | sort > generated-player-templates.txt
-          cmp setup-player-templates.txt generated-player-templates.txt \
-            || diff setup-player-templates.txt generated-player-templates.txt
-          mv meta.yaml Players/Templates/
-      - name: Test Generate
-        shell: bash
-        run: |
-          cd build/exe*
-          cp Players/Templates/VVVVVV.yaml Players/
-          timeout 30 ./ArchipelagoGenerate
-      - name: Store AppImage
-        uses: actions/upload-artifact@v7.0.0
-        with:
-          path: dist/${{ env.APPIMAGE_NAME }}
-          archive: false
-          # TODO: decide if we want to also upload the zsync
-          if-no-files-found: error
-          retention-days: 7
-      - name: Store .tar.gz
-        uses: actions/upload-artifact@v7.0.0
-        with:
-          path: dist/${{ env.TAR_NAME }}
-          archive: false
-          if-no-files-found: error
-          retention-days: 7
+          import json, os
+          jobs = json.loads(os.environ["RESULTS"])
+          suites = set(json.loads(jobs["plan"]["outputs"].get("checks") or "[]"))
+          expected = {"plan"} | (suites & {"quality", "native"})
+          if suites & {"core", "desktop", "web", "hosting"}:
+              expected.add("tests")
+          if suites & {"windows", "linux", "pterodactyl"}:
+              expected.add("distribution")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              for name, result in jobs.items():
+                  print(f"- {name} · {result['result']}", file=summary)
+          if any(jobs[j]["result"] != "success" for j in expected):
+              raise SystemExit("Une vérification obligatoire n’a pas abouti.")
+
+  packages:
+    needs: [plan, validation]
+    if: >-
+      always() && needs.validation.result == 'success' &&
+      (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref_type == 'tag')) &&
+      contains(fromJSON(needs.plan.outputs.checks), 'windows') &&
+      contains(fromJSON(needs.plan.outputs.checks), 'pterodactyl')
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/release.yml
+
+  registry:
+    needs: [plan, validation]
+    if: >-
+      always() && needs.validation.result == 'success' && github.event_name == 'push' &&
+      (github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && needs.plan.outputs.image == 'true'))
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker.yml

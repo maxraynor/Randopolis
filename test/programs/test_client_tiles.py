@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 
+@pytest.mark.gui
 @pytest.mark.skipif(os.environ.get("AP_TEST_GUI") != "1", reason="requires a Kivy display")
 def test_client_tile_activation(tmp_path):
     root = Path(__file__).resolve().parents[2]
@@ -191,3 +192,26 @@ if __name__ == "__main__":
     missing.description = "New description"
     app.refresh_components()
     assert home.children[0].subtitle == "New description"
+
+    # A resize used to leave only the bottom-right of the visible grid scrollable.
+    # Send wheel events through the window, not directly to the ScrollView.
+    app.root.remove_widget(app.root.ids.splash)
+    Window.add_widget(app.root)
+    app.navigate("library", "all")
+    scroll = app.root.ids.library_scroll
+    for size in ((1024, 700), (1136, 770)):
+        Window.size = size
+        for _ in range(5):
+            Clock.tick()
+        assert results.height > scroll.height > 100
+        for fx, fy in ((0.1, 0.9), (0.5, 0.5), (0.9, 0.1)):
+            scroll.scroll_y = 1
+            Clock.tick()
+            x, y = scroll.to_window(scroll.x + fx * scroll.width, scroll.y + fy * scroll.height)
+            touch = UnitTestTouch(x, y)
+            touch.profile.append("button")
+            touch.button = "scrollup"
+            touch.touch_down()
+            touch.touch_up()
+            Clock.tick()
+            assert scroll.scroll_y < 1, (size, x, y)

@@ -1,0 +1,78 @@
+name: Build and verify Randopolis for Windows
+description: Build the portable Windows distribution and installer, then verify install, upgrade, and uninstall in hosted CI.
+runs:
+  using: composite
+  steps:
+    - name: Require an isolated GitHub-hosted Windows x64 runner
+      shell: pwsh
+      env:
+        RANDOPOLIS_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        RANDOPOLIS_RUNNER_OS: ${{ runner.os }}
+      run: |
+        $ErrorActionPreference = 'Stop'
+        if ($env:GITHUB_ACTIONS -ne 'true' -or
+            $env:CI -ne 'true' -or
+            $env:RANDOPOLIS_RUNNER_ENVIRONMENT -ne 'github-hosted' -or
+            $env:RANDOPOLIS_RUNNER_OS -ne 'Windows' -or
+            -not [Environment]::Is64BitOperatingSystem -or
+            -not [Environment]::Is64BitProcess) {
+          throw 'Randopolis Windows distribution builds and installer tests require an isolated GitHub-hosted Windows x64 runner.'
+        }
+
+    - name: Set up Python 3.13
+      uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405  # v6.2.0
+      with:
+        python-version: '~3.13.15'
+        check-latest: true
+
+    - name: Prepare Enemizer 7.1 and Inno Setup 6.7
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $workspace = $env:GITHUB_WORKSPACE
+        $archive = Join-Path $env:RUNNER_TEMP 'randopolis-enemizer-7.1-win-x64.zip'
+        $enemizerDir = Join-Path $workspace 'EnemizerCLI'
+        Invoke-WebRequest -Uri 'https://github.com/Ijwu/Enemizer/releases/download/7.1/win-x64.zip' -OutFile $archive
+        if (-not (Test-Path -LiteralPath $enemizerDir -PathType Container)) {
+          New-Item -ItemType Directory -Path $enemizerDir | Out-Null
+        }
+        Expand-Archive -LiteralPath $archive -DestinationPath $enemizerDir -Force
+        $enemizer = Get-ChildItem -LiteralPath $enemizerDir -File -Recurse -Filter 'EnemizerCLI.exe' | Select-Object -First 1
+        if (-not $enemizer) {
+          throw 'The Enemizer 7.1 archive did not contain EnemizerCLI.exe.'
+        }
+        choco install innosetup --version=6.7.0 --allow-downgrade -y --no-progress
+        if ($LASTEXITCODE -ne 0) {
+          throw "Chocolatey failed to install Inno Setup 6.7.0 (exit $LASTEXITCODE)."
+        }
+
+    - name: Build Randopolis executables
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        python -m pip install --upgrade pip
+        if ($LASTEXITCODE -ne 0) { throw "pip upgrade failed (exit $LASTEXITCODE)." }
+        python setup.py build_exe --yes
+        if ($LASTEXITCODE -ne 0) { throw "setup.py build_exe failed (exit $LASTEXITCODE)." }
+
+    - name: Verify templates and generate a VVVVVV seed
+      shell: pwsh
+      env:
+        RANDOPOLIS_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+      run: pwsh -NoLogo -NoProfile -File test/distribution/windows/verify-build.ps1
+
+    - name: Build the installer with the Randopolis Inno Setup script
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        & (Join-Path $env:GITHUB_WORKSPACE 'deploy/windows/build-installer.ps1') `
+          -Archive (Join-Path $env:GITHUB_WORKSPACE 'dist/Randopolis-win-x64.zip')
+        if ($LASTEXITCODE -ne 0) {
+          throw "The Randopolis installer builder failed (exit $LASTEXITCODE)."
+        }
+
+    - name: Verify installer, V1.0.0 migration, and clean install lifecycle
+      shell: pwsh
+      env:
+        RANDOPOLIS_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+      run: pwsh -NoLogo -NoProfile -File test/distribution/windows/verify-installer.ps1

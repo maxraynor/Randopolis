@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 
+@pytest.mark.gui
 @pytest.mark.skipif(os.environ.get("AP_TEST_GUI") != "1", reason="requires a Kivy display")
 def test_launcher_actions(tmp_path):
     root = Path(__file__).resolve().parents[2]

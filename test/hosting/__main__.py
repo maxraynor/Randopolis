@@ -71,10 +71,8 @@ if __name__ == "__main__":
         open(empty_file, "w").close()
         sys.argv += ["--config_override", empty_file]  # tests #5541
         multis = [["APQuest"], ["Temp World"], ["APQuest", "Temp World"]]
-        p1_games: list[str] = []
-        data_paths: list[Path | None] = []
+        data_paths: list[Path] = []
         rooms: list[str] = []
-        multidata: Path | None
 
         copy_world("APQuest", "Temp World")
         try:
@@ -83,7 +81,6 @@ if __name__ == "__main__":
                 multidata = generate_local(games, tempdir)
                 print(f"Generated [{n}] {', '.join(games)} as {multidata}\n")
                 data_paths.append(multidata)
-                p1_games.append(games[0])
         finally:
             delete_world("Temp World")
 
@@ -100,28 +97,27 @@ if __name__ == "__main__":
 
         # Generate 1 extra game on WebHost
         from WebHostLib.autolauncher import autogen
-        for n, games in enumerate(multis[:1], len(multis) + 1):
-            multis.append(games)
-            try:
-                print(f"Generating [{n}] {', '.join(games)} online")
-                autogen(webapp.config)
-                sleep(5)  # until we have lazy loading of worlds, wait here for the process to start up
-                seed = generate_remote(webhost_client, games)
-                print(f"Generated [{n}] {', '.join(games)} as {seed}\n")
-            finally:
-                stop_autogen()
-            data_paths.append(None)  # WebHost-only
-            room = create_room(webhost_client, seed)
-            print(f"Started [{n}] {seed} as {room}\n")
-            rooms.append(room)
+        try:
+            print("Generating APQuest online")
+            autogen(webapp.config)
+            sleep(5)  # until we have lazy loading of worlds, wait here for the process to start up
+            seed = generate_remote(webhost_client, ["APQuest"])
+        finally:
+            stop_autogen()
+        online_room = create_room(webhost_client, seed)
 
         print("Starting autohost")
         from WebHostLib.autolauncher import autohost
         try:
             autohost(webapp.config)
 
+            # Exercise the WebHost-only seed separately. It has no local multidata file.
+            from test.hosting.launcher_client import verify_online_room
+            verify_online_room(webhost_client, online_room)
+
             host: ServeGame
-            for n, (multidata, room, game, multi_games) in enumerate(zip(data_paths, rooms, p1_games, multis), 1):
+            for n, (multidata, room, multi_games) in enumerate(zip(data_paths, rooms, multis, strict=True), 1):
+                game = multi_games[0]
                 involved_games = {"Archipelago"} | set(multi_games)
                 for collected_items in range(3):
                     print(f"\nTesting [{n}] {game} in {multidata} on customserver with {collected_items} items collected")
@@ -163,9 +159,6 @@ if __name__ == "__main__":
                     assert_equal(web_collected_items, collected_items,
                                  "customserver did not load or save correctly during/after "
                                  + ("Ctrl+C" if collected_items == 2 else "/exit"))
-
-                    if not multidata:
-                        continue  # games rolled on WebHost can not be tested against MultiServer
 
                     print(f"\nTesting [{n}] {game} in {multidata} on MultiServer with {collected_items} items collected")
                     with LocalServeGame(multidata) as host:

@@ -1,95 +1,71 @@
-# This workflow will install Python dependencies, run tests and lint with a single version of Python
-# For more information see: https://help.github.com/actions/language-and-framework-guides/using-python-with-github-actions
-
-name: unittests
+name: Tests Randopolis
 
 on:
-  push:
-    paths:
-      - '**'
-      - '!docs/**'
-      - '!deploy/**'
-      - '!setup.py'
-      - '!Dockerfile'
-      - '!*.iss'
-      - '!.gitignore'
-      - '!.dockerignore'
-      - '!.github/workflows/**'
-      - '.github/workflows/unittests.yml'
-  pull_request:
-    paths:
-      - '**'
-      - '!docs/**'
-      - '!deploy/**'
-      - '!setup.py'
-      - '!Dockerfile'
-      - '!*.iss'
-      - '!.gitignore'
-      - '!.dockerignore'
-      - '!.github/workflows/**'
-      - '.github/workflows/unittests.yml'
+  workflow_call:
+    inputs:
+      checks:
+        required: true
+        type: string
+      matrix:
+        required: true
+        type: string
 
-permissions: {}
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: '1'
+  PYTHONUNBUFFERED: '1'
 
 jobs:
-  unit:
+  pytest:
+    if: inputs.matrix != '[]'
+    name: '${{ matrix.suite }} · ${{ matrix.os }} · Python ${{ matrix.python }}'
     runs-on: ${{ matrix.os }}
-    name: Test Python ${{ matrix.python.version }} ${{ matrix.os }}
-
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
-        python:
-          - {version: '3.12'}
-          - {version: '3.13'}
-        include:
-          - python: {version: '3.13'}  # current
-            os: windows-latest
-          - python: {version: '3.13'}  # current
-            os: macos-latest
-
+        include: ${{ fromJSON(inputs.matrix) }}
     steps:
-    - uses: actions/checkout@v6.0.2
-    - name: Set up Python ${{ matrix.python.version }}
-      uses: actions/setup-python@v6.2.0
-      with:
-        python-version: ${{ matrix.python.version }}
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install -r ci-requirements.txt
-        python ModuleUpdate.py --yes --force --append "WebHostLib/requirements.txt"
-        python Launcher.py --update_settings  # make sure host.yaml exists for tests
-    - name: Unittests
-      run: |
-        pytest -n auto
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-tests
+        with:
+          python: ${{ matrix.python }}
+      - name: Exécuter les tests
+        env:
+          SUITE: ${{ matrix.suite }}
+        shell: bash
+        run: python test/ci/run.py "$SUITE"
 
-  hosting:
-    runs-on: ${{ matrix.os }}
-    name: Test hosting with ${{ matrix.python.version }} on ${{ matrix.os }}
-
-    strategy:
-      matrix:
-        os:
-          - ubuntu-latest
-        python:
-          - {version: '3.13'}  # current
-
+  multiplayer:
+    if: contains(fromJSON(inputs.checks), 'hosting')
+    name: Génération, connexions, checks et sauvegardes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-    - uses: actions/checkout@v6.0.2
-    - name: Set up Python ${{ matrix.python.version }}
-      uses: actions/setup-python@v6.2.0
-      with:
-        python-version: ${{ matrix.python.version }}
-    - name: Install dependencies
-      run: |
-        python -m venv venv
-        source venv/bin/activate
-        python -m pip install --upgrade pip
-        python ModuleUpdate.py --yes --force --append "WebHostLib/requirements.txt"
-    - name: Test hosting
-      run: |
-        source venv/bin/activate
-        export PYTHONPATH=$(pwd)
-        timeout 600 python test/hosting/__main__.py
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-tests
+      - name: Tester MultiServer et les deux liens du WebHost local
+        run: PYTHONPATH="$PWD" timeout 660 python test/hosting/__main__.py
+
+  browser:
+    if: contains(fromJSON(inputs.checks), 'web')
+    name: WebHost · mobile et ordinateur
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-tests
+      - name: Préparer Chromium
+        run: |
+          python -m pip install -r test/browser/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Tester les salles, Mon contenu et les trackers
+        run: python -m test.browser

@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 
+@pytest.mark.gui
 @pytest.mark.skipif(os.environ.get("AP_TEST_GUI") != "1", reason="requires a Kivy display")
 def test_apworld_hint_column(tmp_path):
     # Kivy owns process-wide state and kvui must be its first importer.

@@ -14,6 +14,7 @@ from unittest.mock import patch
 import pytest
 
 
+@pytest.mark.gui
 @pytest.mark.skipif(os.environ.get("AP_TEST_GUI") != "1" or sys.platform != "win32",
                     reason="requires the isolated Kivy desktop")
 def test_launcher_room_dialog(tmp_path):
