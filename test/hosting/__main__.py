@@ -1,6 +1,5 @@
-# A bunch of tests to verify MultiServer and custom webhost server work as expected.
-# This spawns processes and may modify your local AP, so this is not run as part of unit testing.
-# Run with `python test/hosting` instead,
+"""Exercise generated and uploaded rooms in a disposable checkout with a temporary database."""
+
 import logging
 import traceback
 from pathlib import Path
@@ -8,9 +7,11 @@ from tempfile import TemporaryDirectory
 from time import sleep
 from typing import Any
 
+from werkzeug.test import Client as FlaskClient
+
 from test.hosting.client import Client
 from test.hosting.generate import generate_local
-from test.hosting.serve import ServeGame, LocalServeGame, WebHostServeGame
+from test.hosting.serve import LocalServeGame, WebHostServeGame
 from test.hosting.webhost import (create_room, get_app, get_multidata_for_room, set_multidata_for_room, start_room,
                                   stop_autogen, stop_autohost, upload_multidata, generate_remote)
 from test.hosting.world import copy as copy_world, delete as delete_world
@@ -56,6 +57,47 @@ else:
             logging.error(f"Expectation failed {first} == {second}{msg}\n{tb}")
 
 
+def check_packages(packages: dict[str, Any], games: set[str], server: str) -> None:
+    expect_equal(set(packages), games, f"Unexpected games in {server} data package")
+    for game, package in packages.items():
+        for key in ("item_name_groups", "location_name_groups"):
+            expect_true(key not in package, f"Unexpected {key} in {server} data for {game}")
+
+
+def check_progress(client: Client, expected: set[int], collect: bool, server: str) -> set[int]:
+    """A save with the right number of checks but the wrong location IDs is still broken."""
+    assert_equal(len(client.checked_locations), len(expected), f"Incorrect check count on {server}")
+    assert_equal(set(client.checked_locations), expected, f"Incorrect saved checks on {server}")
+    assert_true(expected.isdisjoint(client.missing_locations), f"Saved check still missing on {server}")
+    if not collect:
+        return expected
+    location = min(client.missing_locations)
+    client.collect([location])
+    return expected | {location}
+
+
+def verify_recovery(web: FlaskClient, room: str, game: str, expected: set[int]) -> None:
+    """A room that fails to load must retain the exact checks once its multidata is restored."""
+    old_data = get_multidata_for_room(web, room)
+    print(f"Simulating a failed multidata load for {room}")
+    set_multidata_for_room(web, room, bytes([0]))
+    try:
+        start_room(web, room, timeout=7)
+    except TimeoutError:
+        pass
+    else:
+        assert_true(False, "Room started with damaged multidata")
+    finally:
+        set_multidata_for_room(web, room, old_data)
+    with WebHostServeGame(web, room) as host:
+        sleep(.1)
+        with Client(host.address, game, "Player1") as client:
+            assert_equal(len(expected), 2)
+            check_progress(client, expected, False, "restored WebHost")
+            print("Save file recovered with both expected checks.")
+        sleep(2)  # work around issue #5571
+
+
 if __name__ == "__main__":
     import sys
     import warnings
@@ -63,8 +105,6 @@ if __name__ == "__main__":
     warnings.simplefilter("ignore", ResourceWarning)
     warnings.simplefilter("ignore", UserWarning)
     warnings.simplefilter("ignore", DeprecationWarning)
-
-    spacer = '=' * 80
 
     with TemporaryDirectory() as tempdir:
         empty_file = str(Path(tempdir) / "empty")
@@ -88,7 +128,7 @@ if __name__ == "__main__":
         webhost_client = webapp.test_client()
 
         for n, multidata in enumerate(data_paths, 1):
-            assert multidata
+            assert_true(multidata.is_file(), f"Missing generated archive for seed {n}")
             seed = upload_multidata(webhost_client, multidata)
             print(f"Uploaded [{n}] {multidata} as {seed}\n")
             room = create_room(webhost_client, seed)
@@ -115,99 +155,48 @@ if __name__ == "__main__":
             from test.hosting.launcher_client import verify_online_room
             verify_online_room(webhost_client, online_room)
 
-            host: ServeGame
-            for n, (multidata, room, multi_games) in enumerate(zip(data_paths, rooms, multis, strict=True), 1):
-                game = multi_games[0]
-                involved_games = {"Archipelago"} | set(multi_games)
-                for collected_items in range(3):
-                    print(f"\nTesting [{n}] {game} in {multidata} on customserver with {collected_items} items collected")
-                    prev_host_adr: str
+            saved: dict[str, set[int]] = {}
+            for n, (multidata, room, games) in enumerate(zip(data_paths, rooms, multis, strict=True), 1):
+                game = games[0]
+                involved_games = {"Archipelago", *games}
+                expected: set[int] = set()
+                for count in range(3):
+                    # Read only on the last iteration to verify the result after Ctrl+C.
+                    print(f"\nTesting [{n}] {game} in {multidata} on customserver with {count} items collected")
                     with WebHostServeGame(webhost_client, room) as host:
-                        sleep(.1)  # wait for the server to fully start before doing anything
-                        prev_host_adr = host.address
+                        sleep(.1)  # wait for the server to fully start
+                        previous_address = host.address
                         with Client(host.address, game, "Player1") as client:
-                            web_data_packages = client.games_packages
-                            web_collected_items = len(client.checked_locations)
-                            if collected_items < 2:  # Don't collect anything on the last iteration
-                                client.collect_any()
-                            if collected_items == 1:
-                                sleep(1)  # wait for the server to collect the item
+                            web_packages = client.games_packages
+                            web_checks = check_progress(client, expected, count < 2, "WebHost")
+                            if count == 1:
+                                sleep(1)  # allow the host to receive the check
                                 stop_autohost(True)  # simulate Ctrl+C
                                 sleep(3)
-                                autohost(webapp.config)  # this will spin the room right up again
-                                sleep(1)  # make log less annoying
-                                # if saving failed, the next iteration will fail below
+                                autohost(webapp.config)
+                                sleep(1)
                         sleep(2)  # work around issue #5571
 
-                    # verify server shut down
                     try:
-                        with Client(prev_host_adr, game, "Player1") as client:
+                        with Client(previous_address, game, "Player1"):
                             assert_true(False, "Server did not shut down")
                     except ConnectionError:
                         pass
 
-                    for game_name in sorted(involved_games):
-                        expect_true(game_name in web_data_packages,
-                                    f"{game_name} missing from customserver data package")
-                        expect_true("item_name_groups" not in web_data_packages.get(game_name, {}),
-                                    f"item_name_groups are not supposed to be in customserver data for {game_name}")
-                        expect_true("location_name_groups" not in web_data_packages.get(game_name, {}),
-                                    f"location_name_groups are not supposed to be in customserver data for {game_name}")
-                    for game_name in web_data_packages:
-                        expect_true(game_name in involved_games,
-                                    f"Received unexpected extra data package for {game_name} from customserver")
-                    assert_equal(web_collected_items, collected_items,
-                                 "customserver did not load or save correctly during/after "
-                                 + ("Ctrl+C" if collected_items == 2 else "/exit"))
+                    check_packages(web_packages, involved_games, "WebHost")
+                    print(f"\nTesting [{n}] {game} in {multidata} on MultiServer with {count} items collected")
+                    with LocalServeGame(multidata) as local, Client(local.address, game, "Player1") as client:
+                        local_packages = client.games_packages
+                        local_checks = check_progress(client, expected, count < 2, "MultiServer")
 
-                    print(f"\nTesting [{n}] {game} in {multidata} on MultiServer with {collected_items} items collected")
-                    with LocalServeGame(multidata) as host:
-                        with Client(host.address, game, "Player1") as client:
-                            local_data_packages = client.games_packages
-                            local_collected_items = len(client.checked_locations)
-                            if collected_items < 2:  # Don't collect anything on the last iteration
-                                client.collect_any()
-                            # TODO: Ctrl+C test here as well
-
-                    for game_name in sorted(involved_games):
-                        expect_true(game_name in local_data_packages,
-                                    f"{game_name} missing from MultiServer datapackage")
-                        expect_true("item_name_groups" not in local_data_packages.get(game_name, {}),
-                                    f"item_name_groups are not supposed to be in MultiServer data for {game_name}")
-                        expect_true("location_name_groups" not in local_data_packages.get(game_name, {}),
-                                    f"location_name_groups are not supposed to be in MultiServer data for {game_name}")
-                    for game_name in local_data_packages:
-                        expect_true(game_name in involved_games,
-                                    f"Received unexpected extra data package for {game_name} from MultiServer")
-                    assert_equal(local_collected_items, collected_items,
-                                 "MultiServer did not load or save correctly")
-
-                    # compare customserver to MultiServer
-                    expect_equal(local_data_packages, web_data_packages,
-                                 "customserver datapackage differs from MultiServer")
+                    check_packages(local_packages, involved_games, "MultiServer")
+                    expect_equal(local_packages, web_packages, "WebHost data package differs from MultiServer")
+                    assert_equal(local_checks, web_checks, "The servers disagree about the next check")
+                    expected = web_checks
+                saved[room] = expected
 
             sleep(5.5)  # make sure all tasks actually stopped
-
-            # raise an exception in customserver and verify the save doesn't get destroyed
-            # local variables room is the last room's id here
-            old_data = get_multidata_for_room(webhost_client, room)
-            print(f"Destroying multidata for {room}")
-            set_multidata_for_room(webhost_client, room, bytes([0]))
-            try:
-                start_room(webhost_client, room, timeout=7)
-            except TimeoutError:
-                pass
-            else:
-                assert_true(False, "Room started with destroyed multidata")
-            print(f"Restoring multidata for {room}")
-            set_multidata_for_room(webhost_client, room, old_data)
-            with WebHostServeGame(webhost_client, room) as host:
-                sleep(.1)  # wait for the server to fully start before doing anything
-                with Client(host.address, game, "Player1") as client:
-                    assert_equal(len(client.checked_locations), 2,
-                                 "Save was destroyed during exception in customserver")
-                    print("Save file is not busted 🥳")
-                sleep(2)  # work around issue #5571
+            verify_recovery(webhost_client, rooms[-1], multis[-1][0], saved[rooms[-1]])
 
         finally:
             print("Stopping autohost")

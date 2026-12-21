@@ -100,6 +100,29 @@ docker build --platform linux/amd64 \
 
 test_images+=("$candidate_ref")
 
+# An unknown server tree must be left alone. Exercise the real entrypoint without a
+# persistent volume or network, and use a harmless startup command if a guard regresses.
+docker run --rm -i --network none --user 1000:1000 --env STARTUP=true \
+    --entrypoint /bin/bash "$candidate_ref" -eu -s <<'SH'
+touch ptero_launcher.py
+echo original > WebHost.py
+echo original > ap.db3
+for mode in missing unknown; do
+    if [[ "$mode" == unknown ]]; then echo unsupported > .randopolis-revision; fi
+    if /opt/pterodactyl/entrypoint.sh; then
+        echo "Unexpected startup with $mode revision" >&2
+        exit 1
+    fi
+    [[ "$(cat WebHost.py)" == original && "$(cat ap.db3)" == original ]]
+    if [[ "$mode" == missing ]]; then
+        [[ ! -e .randopolis-revision ]]
+    else
+        [[ "$(cat .randopolis-revision)" == unsupported ]]
+    fi
+done
+echo "Unmarked and unknown server revisions were preserved."
+SH
+
 http_port="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')"
 room_port="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')"
 while [[ "$http_port" == "$room_port" ]]; do

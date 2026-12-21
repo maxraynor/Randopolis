@@ -13,7 +13,7 @@ MYPY = ["--strict", "--explicit-package-bases"]
 def main() -> None:
     paths = changed_paths(os.environ.get("BASE_SHA", ""))
     # Use tracked files even after the dependency installer has written caches and templates.
-    tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "*.py"]).split(b"\0")
+    tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "*.py", "*.pyi"]).split(b"\0")
     files = [os.fsdecode(name) for name in tracked if name]
     python = sys.executable
     subprocess.run([python, "-m", "flake8", "--select=E9,F63,F7,F82", "--ignore=F824", "--", *files], check=True)
@@ -34,7 +34,8 @@ def main() -> None:
         with (reports / f"{tool}.txt").open("w", encoding="utf-8") as log:
             result = subprocess.run([python, "-m", tool, *flags, "--", *edited], stdout=log)
         if result.returncode == 1:
-            print(f"::warning::{tool} signale des écarts sur les fichiers modifiés. Voir le rapport non bloquant.")
+            print(f"::warning::{tool} signale des écarts dans les fichiers modifiés ou leurs dépendances. "
+                  "Voir le rapport non bloquant analyse-python.")
         elif result.returncode:
             # Show tool failures directly in the job log as well as in the artifact.
             print((reports / f"{tool}.txt").read_text(encoding="utf-8")[-4000:])

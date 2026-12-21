@@ -100,7 +100,8 @@ def _exercise(tmp):
         app.receive_room_link(cold_uri)
         assert list(app._room_link_queue) == [first_uri, second_uri]
 
-        cold_choice = next(button for button in cold_dialog.ids.actions.children if button.caption == title(text_client))
+        cold_choice = next(button for button in cold_dialog.ids.actions.children
+                           if button.caption == title(text_client))
         cold_choice.trigger_action(duration=0)
         open_component.assert_called_once_with(text_client, cold_uri)
 

@@ -67,7 +67,8 @@ def test_install_batch_continues_after_invalid_archive(isolated_world_registry, 
     assert "Installer Test Valid" in isolated_world_registry.AutoWorldRegister.world_types
 
 
-def test_new_apworld_client_is_available_without_restarting(isolated_world_registry, tmp_path, monkeypatch):
+@pytest.mark.usefixtures("isolated_world_registry")
+def test_new_apworld_client_is_available_without_restarting(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Follow a custom client from its archive into both the catalog and the room chooser."""
     import Launcher
     from LauncherCatalog import filter_components
@@ -84,6 +85,7 @@ def test_new_apworld_client_is_available_without_restarting(isolated_world_regis
     )
     link = "randopolis://Test:None@localhost:38281?game=Installer%20Test%20Live&room=local"
     normalized = Launcher._parse_open_uri_argument(["--open-uri", link])
+    assert normalized is not None and normalized == link.replace("randopolis:", "archipelago:")
     assert Launcher.handle_uri(normalized)[0] == []
     assert not filter_components(registry, "CLIENT", game, [])
 
@@ -91,9 +93,11 @@ def test_new_apworld_client_is_available_without_restarting(isolated_world_regis
     assert result.status == "installed"
     custom, = filter_components(registry, "CLIENT", game, [])
     assert custom.display_name == "Live Client"
+    assert custom.func is not None
     assert filter_components(registry, "favorites", "", ["Live Client"]) == [custom]
     for scheme in ("randopolis", "archipelago"):
         uri = Launcher._parse_open_uri_argument(["--open-uri", link.replace("randopolis:", scheme + ":")])
+        assert uri is not None and uri == normalized
         clients, fallback = Launcher.handle_uri(uri)
         assert clients == [custom] and fallback.display_name == "Text Client"
         assert custom.func(uri) == normalized

@@ -1,4 +1,4 @@
-"""Run one named pytest suite, retaining failures and rejecting empty or skipped GUI runs."""
+"""Run a pytest suite and verify that its critical Randopolis tests actually ran."""
 
 import argparse
 import os
@@ -26,6 +26,27 @@ GUI_MODULES = {
 }
 
 
+def required_modules(suite: str) -> set[str]:
+    """Prevent accidental deselection from turning a critical feature green."""
+    if suite == "gui":
+        return {f"test.programs.{name}" for name in GUI_MODULES}
+    required: set[str] = set()
+    if suite in {"desktop", "compatibility"}:
+        required.update({
+            "test.programs.test_launcher_apworlds", "test.programs.test_launcher_generation",
+            "test.programs.test_launcher_seed", "test.programs.test_options_creator_model",
+            "test.programs.test_common_client_urls",
+        })
+        if sys.platform == "win32":
+            required.add("test.programs.test_launcher_activation")
+    if suite in {"web", "compatibility"}:
+        required.update({
+            "test.webhost.test_activity", "test.webhost.test_host_room", "test.webhost.test_cheese_tracker",
+            "test.webhost.test_tracker", "test.webhost.test_sphere_tracker",
+        })
+    return required
+
+
 def category(classname: str) -> str:
     if classname.startswith("test.webhost."):
         return "WebHost"
@@ -36,7 +57,7 @@ def category(classname: str) -> str:
         if module == "test_launcher_apworlds":
             return "APWorlds"
         if module in {"test_generate", "test_launcher_generation",
-                      "test_launcher_players_ui", "test_launcher_progress"}:
+                      "test_launcher_players_ui", "test_launcher_progress", "test_launcher_seed"}:
             return "Génération"
         if module in {"test_multi_server", "test_common_client", "test_common_client_urls"}:
             return "Réseau"
@@ -48,11 +69,9 @@ def category(classname: str) -> str:
 
 def report(suite: str, xml: Path) -> bool:
     counts: dict[str, Counter[str]] = {}
-    modules = set()
+    missing = required_modules(suite)
     for case in ET.parse(xml).iter("testcase"):
         classname = case.get("classname", "")
-        if classname.startswith("test.programs."):
-            modules.add(classname.split(".")[2])
         group = counts.setdefault(category(classname), Counter())
         if case.find("failure") is not None or case.find("error") is not None:
             group["failed"] += 1
@@ -60,14 +79,14 @@ def report(suite: str, xml: Path) -> bool:
             group["skipped"] += 1
         else:
             group["passed"] += 1
+            missing.discard(".".join(classname.split(".", 3)[:3]))
 
     total = sum(counts.values(), Counter[str]())
     lines = [f"### {suite}", "", "| Domaine | Réussites | Échecs | Ignorés |", "| --- | ---: | ---: | ---: |"]
     for name, result in [*sorted(counts.items()), ("Total", total)]:
         lines.append(f"| {name} | {result['passed']} | {result['failed']} | {result['skipped']} |")
-    missing = GUI_MODULES - modules if suite == "gui" else set()
     if missing:
-        lines.extend(["", "Tests graphiques absents — " + ", ".join(sorted(missing))])
+        lines.extend(["", "Modules obligatoires sans test réussi — " + ", ".join(sorted(missing))])
     message = "\n".join(lines)
     print(message)
     if summary := os.environ.get("GITHUB_STEP_SUMMARY"):

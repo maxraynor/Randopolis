@@ -28,17 +28,19 @@ seulement les groupes sélectionnés. Les vérifications CodeQL et l’étiqueta
 | --- | --- |
 | Lanceur et clients | Fenêtres Kivy sous Windows, favoris, double-clic, défilement après agrandissement, Options Creator, boîtes de dialogue, activation et choix du client. L’absence d’un des sept modules graphiques ou un test graphique ignoré fait échouer le contrôle. |
 | APWorlds | Archives temporaires, installation par lot, dépendances, versions, archive invalide et client ajouté à chaud. Le client de test doit apparaître dans les favoris et le sélecteur de salle. |
-| Génération | YAML imbriqués, commentaires, sélection, génération APQuest, progression, diagnostic simulé de seed impossible et relance. Les distributions génèrent aussi une seed VVVVVV. |
+| Génération | YAML imbriqués, commentaires, sélection et progression. Un APWorld temporaire exige deux clés mais en fournit une seule. Le générateur doit refuser la seed sans créer d’archive, puis produire une seed APQuest valide. Les distributions génèrent aussi une seed VVVVVV. |
 | WebHost | Salles, statistiques, API, référencement, format de suivi lu par CheeseTracker, affichage français et suivi de progression. Chromium parcourt les pages à 375 et 1 280 pixels avec deux joueurs et 620 checks. Le Sphere Tracker est testé avec 50, 100, 200 et 500 lignes. |
-| Multijoueur | Génération sur le WebHost local, lecture des deux liens réels, connexion par le client réseau commun, check, arrêt puis reprise par un second client. Les scénarios MultiServer et WebHost incluent une sauvegarde après panne simulée. |
+| Multijoueur | Génération sur le WebHost local, lecture des deux liens réels, connexion par le client réseau commun, check, arrêt puis reprise par un second client. Les tests comparent les identifiants des checks conservés par MultiServer et le WebHost. Le WebHost doit aussi préserver la sauvegarde après une panne simulée. |
 | Distribution | Installation Windows propre et mise à niveau depuis V1.0.0, raccourcis, associations `randopolis://` et `archipelago://`, préservation des fichiers et désinstallation. Un APWorld temporaire vérifie que les deux liens rejoignent le même kiosque installé. Docker teste l’installation vierge, la migration depuis V1.0.0 et les redémarrages de deux volumes jetables. |
 | Compatibilité | Tests Archipelago du moteur, des mondes et du protocole sous Linux avec Python 3.12 et 3.13, Windows et macOS avec Python 3.13. CTest tourne sous Windows et Linux. Clang analyse les extensions natives sous Ubuntu. La compilation Linux conserve l’AppImage de compatibilité. |
 
-Les rapports pytest distinguent les réussites, échecs et tests ignorés par domaine. Plusieurs plateformes exécutent
+Les rapports pytest distinguent les réussites, échecs et tests ignorés par domaine. Le contrôle échoue si un
+[module essentiel](../test/ci/run.py) ne contient plus aucun test réussi, même si les autres tests passent.
+Le contrôle des liens entre processus Windows est obligatoire sur Windows. Plusieurs plateformes exécutent
 les mêmes scénarios. Les dépréciations répétées sont regroupées par ligne de code et par test. Évitez d’additionner les totaux pour compter les tests distincts.
 
 Pyright contrôle les modules configurés. Les erreurs critiques Flake8 et le typage strict des scripts centraux de CI
-sont bloquants. Les autres diagnostics de style et de typage sur les fichiers Python modifiés sont consultables dans
+sont bloquants. Les autres diagnostics de style et de typage des fichiers Python modifiés et de leurs dépendances sont consultables dans
 `analyse-python` lorsqu’un diff est disponible.
 
 ## Reproduire un résultat
@@ -87,6 +89,7 @@ peut produire une attestation. Seul un nouveau tag de version peut préparer un 
 existante. Le registre multiarchitecture reçoit les images du WebHost générique sur `main` pour les changements
 concernés, et sur les tags de version validés. Aucun de ces workflows ne bascule un serveur Pterodactyl en production.
 
-Le contrôle Docker utilise un lanceur d’egg de test et des données synthétiques. Le contrôle CheeseTracker vérifie
+Le contrôle Docker utilise un lanceur d’egg de test et des données synthétiques. Il vérifie aussi le refus de
+remplacer un serveur dont la version est inconnue ou absente. Le contrôle CheeseTracker vérifie
 le format HTML attendu. Pour une livraison, vérifiez aussi le rendu sur un vrai téléphone, le comportement des
 clients tiers avec leurs jeux et l’egg réellement déployé sur une copie de sauvegarde.
