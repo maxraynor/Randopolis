@@ -13,7 +13,8 @@ These steps should be followed in order to establish a gameplay connection with 
 
 In the case that the client does not authenticate properly and receives a [ConnectionRefused](#ConnectionRefused) then the server will maintain the connection and allow for follow-up [Connect](#Connect) packet.
 
-There are also a number of community-supported libraries available that implement this network protocol to make integrating with Archipelago easier.
+Community-supported libraries are available for this network protocol. The links below point to upstream Archipelago
+client references or third-party projects; they are not Randopolis-specific support channels.
 
 | Language/Runtime              | Project                                                                                            | Remarks                                                                         |
 |-------------------------------|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
@@ -28,7 +29,9 @@ There are also a number of community-supported libraries available that implemen
 | Rust                          | [ArchipelagoRS](https://github.com/ryanisaacg/archipelago_rs)                                      |                                                                                 |
 | Lua                           | [lua-apclientpp](https://github.com/black-sliver/lua-apclientpp)                                   |                                                                                 |
 | Game Maker + Studio 1.x       | [gm-apclientpp](https://github.com/black-sliver/gm-apclientpp)                                     | For GM7, GM8 and GMS1.x, maybe older                                            |
-| GameMaker: Studio 2.x+        | [see Discord](https://discord.com/channels/731205301247803413/1166418532519653396)                 |                                                                                 |
+| GameMaker: Studio 2.x+ | [upstream Archipelago Discord][gamemaker-discord] | |
+
+[gamemaker-discord]: https://discord.com/channels/731205301247803413/1166418532519653396
 
 ## Synchronizing Items
 After a client connects, it will receive all previously collected items for its associated slot in a [ReceivedItems](#ReceivedItems) packet. This will include items the client may have already processed in a previous play session.  

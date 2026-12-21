@@ -1,47 +1,40 @@
-# Contributing
+# Contributing to Randopolis
 
-All contributions are welcome, though we have a few requests of contributors, whether they be for core, webhost, or new 
-game contributions:
+Use the [Randopolis issue tracker](https://github.com/maxraynor/Randopolis/issues) for the launcher, installer,
+WebHost and differences you encounter in this fork. The [Randopolis Discord](https://discord.com/invite/SM95hX9v5z)
+is a good place to discuss a feature or ask for help with a game.
 
-* **Follow styling guidelines.**
-  Please take a look at the [code style documentation](/docs/style.md)
-  to ensure ease of communication and uniformity.
+## Reproduce the problem
 
-* **Ensure that critical changes are covered by tests.**
-  It is strongly recommended that unit tests are used to avoid regression and to ensure everything is still working.
-  If you wish to contribute by adding a new game, please take a look at
-  the [logic unit test documentation](/docs/tests.md).
-  If you wish to contribute to the website, please take a look at [these tests](/test/webhost).
+Include the operating system, Randopolis build or commit, the game and APWorld version, the steps you followed
+and the result you expected. For a room link, mention the scheme and whether the launcher was already open.
+For a generation failure, include the relevant log excerpt and a minimal YAML if you can share one.
 
-* **Do not introduce unit test failures/regressions.**
-  Archipelago supports multiple versions of Python. You may need to download older Python versions to fully test
-  your changes. The oldest supported version is listed in [Running From Source](running%20from%20source.md#general).
-  It is recommended that automated GitHub Actions are turned on in your fork to have GitHub run unit tests when pushing.
-  You can turn them on here:  
-  ![Github actions example](/docs/img/github-actions-example.png)
+Remove passwords, player details, room links, session codes and personal paths before posting. Keep ROMs,
+private seeds and saves out of public reports.
 
-* **When reviewing PRs, please leave a message about what was done.**
-  We don't have full test coverage, so manual testing can help.
-  For code changes that could affect multiple worlds or that could have changes in unexpected code paths, manual testing
-  or checking if all code paths are covered by automated tests is desired. The original author may not have been able
-  to test all possibly affected worlds, or didn't know it would affect another world. In such cases, it is helpful to
-  state which games or settings were rolled, if any.
-  Please also tell us if you looked at code, just did functional testing, did both, or did neither.
-  If testing the PR depends on other PRs, please state what you merged into what for testing.
-  We cannot determine what "LGTM" means without additional context, so that should not be the norm.
+## Prepare a change
 
-Other than these requests, we tend to judge code on a case-by-case basis.
+1. Start from the branch you intend to change. Select `DEV` as the pull request base for work on the development
+   launcher and WebHost described here. Check the [source setup](running%20from%20source.md) and [style guide](style.md).
+2. Keep changes focused. Retain the Archipelago protocol, file formats, game identifiers and license notices.
+   A change to a Randopolis label should leave the component names used by existing APWorlds intact.
+3. Add a regression test when fixing a bug. Describe the affected platforms, the automated checks you ran
+   and anything that still needs a player or maintainer to verify.
 
-For contribution to the website, please refer to the [WebHost README](/WebHostLib/README.md).
+| Area | Where to start | What to check |
+| --- | --- | --- |
+| Launcher and clients | [Program tests](../test/programs/) | Try a built-in game and a custom APWorld. Verify generation, hosting, reconnecting and receiving a check. |
+| Windows installer | [Build and upgrade checks](../deploy/windows/README.md) | Test a clean install and an upgrade with disposable player files. Check both room link handlers. |
+| WebHost | [WebHost guide](../WebHostLib/README.md) and [tests](../test/webhost/) | Check desktop and mobile layouts, existing rooms, API responses and trackers. Include screenshots for visual changes. |
+| Game integration | [Adding games](adding%20games.md) and [logic tests](tests.md) | State the game, settings and seeds you tested. Include an error case when applicable. |
 
-If you want to contribute to the core, you will be subject to stricter review on your pull requests. It is recommended
-that you get in touch with other core maintainers via the [Discord](https://archipelago.gg/discord).
+## Review and attribution
 
-If you want to add Archipelago support for a new game, please take a look at
-the [adding games documentation](/docs/adding%20games.md)
-which details what is required to implement support for a game, and has tips on to get started.
-If you want to merge a new game into the main Archipelago repo, please make sure to read the responsibilities as a
-[world maintainer](/docs/world%20maintainer.md).
+When reviewing a pull request, say whether you read the code, ran tests or played a seed. Mention dependencies
+on other changes and which revisions you combined. If a change affects several games, list those you checked.
 
-For other questions, feel free to explore the [main documentation folder](/docs), and ask us questions in the
-#ap-world-dev channel of the [Discord](https://archipelago.gg/discord).
+Randopolis is based on [Archipelago](https://github.com/ArchipelagoMW/Archipelago). A change in one repository
+does not automatically reach the other. See [world maintenance](world%20maintainer.md) for the distinction
+between a bundled integration and a separately distributed APWorld. Preserve the [original credits](../README.md#history)
+and the [license notices](../LICENSE) when adapting existing code, documentation or assets.

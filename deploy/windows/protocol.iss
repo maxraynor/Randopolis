@@ -109,34 +109,32 @@ begin
   Result := RegKeyExists(HKCU, ChoiceKey) and not MatchesValue(ChoiceKey, 'ProgId', ProgIDValue);
 end;
 
-function CanRegisterSchemeFor(const SchemeName, ProgIDValue, TaskName: String): Boolean;
+function CanRegisterSchemeFor(const SchemeName, ProgIDValue: String): Boolean;
 var
   Key: String;
 begin
   Key := SchemeRegistryKey(SchemeName);
-  Result := WizardIsTaskSelected(TaskName) and
-    (OwnsScheme(SchemeName) or
-      (not HasOtherChoice(SchemeName, ProgIDValue) and not RegKeyExists(HKCU, Key)));
+  Result := OwnsScheme(SchemeName) or
+    (not HasOtherChoice(SchemeName, ProgIDValue) and not RegKeyExists(HKCU, Key));
 end;
 
-function NeedsChoiceForScheme(const SchemeName, ProgIDValue, TaskName: String): Boolean;
+function NeedsChoiceForScheme(const SchemeName, ProgIDValue: String): Boolean;
 var
   ChoiceKey: String;
 begin
   ChoiceKey := SchemeChoiceKey(SchemeName);
-  Result := WizardIsTaskSelected(TaskName) and
-    (HasOtherChoice(SchemeName, ProgIDValue) or
-      (not OwnsScheme(SchemeName) and not MatchesValue(ChoiceKey, 'ProgId', ProgIDValue)));
+  Result := HasOtherChoice(SchemeName, ProgIDValue) or
+    (not OwnsScheme(SchemeName) and not MatchesValue(ChoiceKey, 'ProgId', ProgIDValue));
 end;
 
 function NeedsArchipelagoChoice: Boolean;
 begin
-  Result := NeedsChoiceForScheme('archipelago', '{#ProgID}', 'protocol');
+  Result := WizardIsTaskSelected('protocol') and NeedsChoiceForScheme('archipelago', '{#ProgID}');
 end;
 
 function NeedsRandopolisChoice: Boolean;
 begin
-  Result := NeedsChoiceForScheme('randopolis', '{#RandopolisProgID}', 'randopolisprotocol');
+  Result := NeedsChoiceForScheme('randopolis', '{#RandopolisProgID}');
 end;
 
 function NeedsChoice: Boolean;
@@ -204,8 +202,9 @@ procedure CurStepChanged(Step: TSetupStep);
 begin
   if Step = ssInstall then
   begin
-    CanRegisterArchipelago := CanRegisterSchemeFor('archipelago', '{#ProgID}', 'protocol');
-    CanRegisterRandopolis := CanRegisterSchemeFor('randopolis', '{#RandopolisProgID}', 'randopolisprotocol');
+    CanRegisterArchipelago := WizardIsTaskSelected('protocol') and
+      CanRegisterSchemeFor('archipelago', '{#ProgID}');
+    CanRegisterRandopolis := CanRegisterSchemeFor('randopolis', '{#RandopolisProgID}');
   end;
   if Step = ssPostInstall then
   begin
@@ -216,8 +215,6 @@ begin
       RemoveOwnedRegisteredApplication('{#PreviousAppName}');
     if not WizardIsTaskSelected('protocol') then
       ReleaseScheme('archipelago');
-    if not WizardIsTaskSelected('randopolisprotocol') then
-      ReleaseScheme('randopolis');
   end;
 end;
 

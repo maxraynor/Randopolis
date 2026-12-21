@@ -1,12 +1,13 @@
-Please format your title with what portion of the project this pull request is
-targeting and what it's changing.
-
-ex. "MyGame4: implement new game" or "Docs: add new guide for customizing MyGame3"
+<!-- Name the affected part of Randopolis in the title. Check the target branch, especially for DEV work. -->
 
 ## What is this fixing or adding?
 
+<!-- Link the issue, if any. Mention the origin and license of any imported code or assets. -->
 
 ## How was this tested?
 
+<!-- List the commands, platforms and games tested. Mention compatibility with existing APWorlds and rooms if affected. -->
 
-## If this makes graphical changes, please attach screenshots.
+## Screenshots for visual changes
+
+<!-- Include relevant window sizes or mobile and desktop views. Hide private room links, codes and player details. -->

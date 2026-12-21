@@ -7,6 +7,7 @@ import os
 import threading
 import traceback
 import webbrowser
+from collections import deque
 from collections.abc import Callable, Sequence
 from functools import partial
 from typing import TYPE_CHECKING, ClassVar
@@ -33,7 +34,7 @@ from kivy.uix.textinput import TextInput
 from kivy.utils import get_color_from_hex
 
 import Utils
-from Launcher import create_shortcut, launch
+from Launcher import create_shortcut, handle_uri, launch
 from LauncherCatalog import (
     LAUNCHER_TITLE,
     card_text,
@@ -56,6 +57,8 @@ _SHORT_DESCRIPTIONS = {
     "SNI Client": "SNES",
     "APQuest Client": "Découverte",
 }
+
+_MAX_PENDING_ROOM_LINKS = 8
 
 
 class KioskAction(KioskButton):
@@ -305,6 +308,12 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
         self._collect_drops = Clock.create_trigger(self._install_drops, .12)
         self._installing_worlds = False
         self._stopped = False
+        # Room links contain join credentials. Keep them only in memory and never
+        # place their contents in a dialog or log message.
+        self._room_link_queue: deque[str] = deque()
+        self._active_room_uri: str | None = None
+        self._room_link_dialog: KioskDialog | None = None
+        self._show_room_link = Clock.create_trigger(self._show_pending_room_link)
 
     def build(self):
         self.prepare_window()
@@ -359,6 +368,9 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
 
     def _loading_failed(self, error, dt):
         if not self._stopped:
+            self._room_link_queue.clear()
+            self._active_room_uri = None
+            self._show_room_link.cancel()
             self.loading_error = error
             self.root.ids.splash.finish(failed=True)
 
@@ -373,12 +385,62 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
         if category == "favorites":
             self.navigate("favorites")
         if self.launch_components:
-            dialog = self.dialog("Rejoindre une partie", "Choisissez le client à utiliser pour cette connexion.")
-            for component in self.launch_components:
-                dialog.add_action(title(component), "gamepad-variant-outline",
-                                  partial(self.open_component, component, *self.launch_args))
+            self._present_room_chooser(self.launch_components, self.launch_args)
             self.launch_args = ()
             self.launch_components = None
+        self._show_room_link()
+
+    def _present_room_chooser(self, components: Sequence[Component], args: Sequence[str]):
+        # A second click may already be buffered while the initial link loads the worlds.
+        self._active_room_uri = args[0] if args else None
+        if self._active_room_uri in self._room_link_queue:
+            self._room_link_queue.remove(self._active_room_uri)
+        dialog = self.dialog("Rejoindre une partie", self._room_link_body())
+        self._room_link_dialog = dialog
+        for component in components:
+            dialog.add_action(title(component), "gamepad-variant-outline",
+                              partial(self.open_component, component, *args))
+
+    def receive_room_link(self, uri: str | None) -> None:
+        """Queue a validated room URI for the next safe kiosk dialog opportunity.
+
+        The IPC owner calls this on the Kivy thread. None means a focus-only
+        wake-up; native window activation is handled by the IPC owner.
+        """
+        if self._stopped or self.loading_error:
+            return
+        if uri is not None:
+            if uri == self._active_room_uri or uri in self._room_link_queue:
+                return
+            if len(self._room_link_queue) >= _MAX_PENDING_ROOM_LINKS:
+                self.notify("Trop de liens de partie sont déjà en attente.")
+                return
+            self._room_link_queue.append(uri)
+            if self._room_link_dialog:
+                self._room_link_dialog.body = self._room_link_body()
+        self._show_room_link()
+
+    def _room_link_body(self) -> str:
+        count = len(self._room_link_queue)
+        if not count:
+            return "Choisissez le client à utiliser pour cette connexion."
+        waiting = "Un autre lien" if count == 1 else f"{count} autres liens"
+        return f"Choisissez votre client. {waiting} en attente."
+
+    def _show_pending_room_link(self, dt):
+        if (self._stopped or not self.ready or self.loading_error or self._installing_worlds
+                or self._dialogs or not self._room_link_queue):
+            return
+
+        uri = self._room_link_queue.popleft()
+        client_components, text_client_component = handle_uri(uri)
+        components = [component for component in (text_client_component, *client_components)
+                      if component is not None]
+        if components:
+            self._present_room_chooser(components, (uri,))
+        else:
+            self.notify("Aucun client n'est disponible pour ce lien.")
+            self._show_room_link()
 
     def refresh_components(self):
         """Re-read the live registry; APWorlds can register components after startup."""
@@ -775,10 +837,15 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
         if self._dialogs is not dialog:
             return
         self._dialogs = None
+        if dialog is self._room_link_dialog:
+            self._room_link_dialog = None
+            self._active_room_uri = None
         self._set_focus(None)
         self._leave()
         if self._dropped_worlds and not self._stopped:
             self._collect_drops()
+        if self._room_link_queue and not self._stopped:
+            self._show_room_link()
 
     def notify(self, text):
         self.notice = text
@@ -924,6 +991,10 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
 
     def on_stop(self):
         self._stopped = True
+        self._room_link_queue.clear()
+        self._active_room_uri = None
+        self._room_link_dialog = None
+        self._show_room_link.cancel()
         self._collect_drops.cancel()
         if self.root and not self.ready and not self.loading_error:
             self.root.ids.splash.finish(failed=True)

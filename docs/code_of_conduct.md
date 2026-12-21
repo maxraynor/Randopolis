@@ -1,11 +1,15 @@
 # Code of Conduct
-We conduct ourselves openly and inclusively here. Please do not contribute to an environment which makes other people uncomfortable. This means that we expect all contributors or participants here to:
+
+Randopolis welcomes contributors and players of all experience levels. This code is adapted from
+[Archipelago’s community guidelines](https://github.com/ArchipelagoMW/Archipelago/blob/main/docs/code_of_conduct.md).
 
 * Be welcoming and inclusive in tone and language.
 * Be respectful of others and their abilities.
 * Show empathy when speaking with others.
 * Be gracious and accept feedback and constructive criticism.
 
-These guidelines apply to all channels of communication within this GitHub repository. Please be respectful in both public channels, such as issues, and private ones, such as private messaging or emails.
+These guidelines apply in the Randopolis repository and in public and private conversations about the project.
 
-Any incidents of abuse may be reported directly to eudaimonistic at eudaimonistic42@gmail.com
+To report abuse, contact the Randopolis team privately through the
+[community Discord](https://discord.com/invite/SM95hX9v5z). Keep personal details and private conversations
+out of public issues.

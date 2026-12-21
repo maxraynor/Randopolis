@@ -12,6 +12,7 @@ from werkzeug.utils import secure_filename
 from worlds.AutoWorld import AutoWorldRegister
 
 from . import app
+from .misc import FRENCH_TUTORIALS, RANDOPOLIS_GUIDES, tutorial_directory
 
 
 PUBLIC_ENDPOINTS = frozenset({
@@ -90,7 +91,7 @@ def _document_exists(game: str, filename: str) -> bool:
     safe_filename = secure_filename(filename)
     if not safe_game or not safe_filename:
         return False
-    path = os.path.join(app.static_folder, "generated", "docs", safe_game, f"{safe_filename}.md")
+    path = os.path.join(app.static_folder, tutorial_directory(game, safe_filename), f"{safe_filename}.md")
     return os.path.isfile(path)
 
 
@@ -102,8 +103,12 @@ def _is_public_request(endpoint: str | None, arguments: dict) -> bool:
         world = AutoWorldRegister.world_types.get(game)
         return bool(world and not world.hidden and _document_exists(game, f"{arguments.get('lang', '')}_{secure_filename(game)}"))
     if endpoint == "tutorial":
-        world = AutoWorldRegister.world_types.get(arguments.get("game", ""))
-        return bool(world and not world.hidden and _document_exists(arguments.get("game", ""), arguments.get("file", "")))
+        game = arguments.get("game", "")
+        filename = arguments.get("file", "")
+        world = AutoWorldRegister.world_types.get(game)
+        if game == "Archipelago" and filename in RANDOPOLIS_GUIDES:
+            return _document_exists(game, filename)
+        return bool(world and not world.hidden and _document_exists(game, filename))
     if endpoint in {"faq", "glossary"}:
         section = "faq" if endpoint == "faq" else "glossary"
         language = secure_filename(arguments.get("lang", ""))
@@ -120,30 +125,31 @@ def _page_metadata(endpoint: str | None, arguments: dict) -> tuple[str, str]:
             "Jouez ensemble à plusieurs jeux : générez une partie Archipelago, partagez des objets et hébergez votre multimonde.",
         )
     if endpoint == "start_playing":
-        return ("Commencer à jouer à Archipelago", "Suivez les étapes pour générer une partie Archipelago ou héberger un multimonde déjà prêt.")
+        return ("Commencer à jouer", "Installez Randopolis, rejoignez une salle ou préparez votre première seed multimonde.")
     if endpoint == "games":
-        return ("Jeux pris en charge par Archipelago", "Parcourez les jeux compatibles avec Archipelago et trouvez leurs pages d’information et guides d’installation.")
+        return ("Jeux pris en charge", "Parcourez les jeux disponibles sur Randopolis, leurs options et leurs guides d’installation.")
     if endpoint == "game_info":
-        return (f"Présentation de {game}", f"Découvrez {game} dans Archipelago : informations sur le jeu, configuration et liens utiles pour jouer en multimonde.")
+        return (f"Présentation de {game}", f"Découvrez {game} sur Randopolis et les réglages utiles pour jouer en multimonde.")
     if endpoint == "tutorial_landing":
-        return ("Guides d’installation Archipelago", "Consultez les guides Archipelago pour installer le jeu, configurer vos fichiers YAML et rejoindre un multimonde.")
+        return ("Guides d’installation", "Apprenez à utiliser Randopolis, à configurer vos YAML et à rejoindre une partie dans chaque jeu.")
     if endpoint == "tutorial":
         guide = file_name.replace("_", " ")
         world = AutoWorldRegister.world_types.get(game)
         if world:
             for tutorial in world.web.tutorials:
                 if secure_filename(tutorial.file_name).rsplit(".", 1)[0] == file_name:
-                    from .misc import FRENCH_TUTORIALS
                     guide, _ = FRENCH_TUTORIALS.get(
                         tutorial.tutorial_name, (tutorial.tutorial_name, tutorial.description))
                     if guide == "Multiworld Setup Guide":
                         guide = "Guide d’installation pour le multimonde"
                     break
-        return (f"{guide} — {game}", f"Consultez « {guide} » pour configurer {game} et préparer une partie multimonde avec Archipelago.")
+        if game == "Archipelago":
+            return (guide, f"Consultez le guide « {guide} » de Randopolis pour préparer votre multimonde.")
+        return (f"{guide} — {game}", f"Consultez « {guide} » pour configurer {game} et jouer en multimonde sur Randopolis.")
     if endpoint == "faq":
-        return ("Foire aux questions Archipelago", "Trouvez des réponses aux questions fréquentes sur Archipelago, la génération de parties et le jeu en multimonde.")
+        return ("Foire aux questions", "Trouvez des réponses sur Randopolis, la génération de seeds et le jeu en multimonde.")
     if endpoint == "glossary":
-        return ("Glossaire Archipelago", "Retrouvez les termes employés dans Archipelago et les explications utiles pour jouer en multimonde.")
+        return ("Glossaire du multimonde", "Retrouvez les termes employés par les joueurs de Randopolis et d’Archipelago.")
     if endpoint == "stats":
         return ("Statistiques des parties Archipelago", "Consultez les statistiques récentes des parties et des emplacements de joueur hébergés sur Randopolis.")
     if endpoint == "get_sitemap":
@@ -203,6 +209,10 @@ def _public_sitemap_paths() -> list[str]:
         section = "faq" if endpoint == "faq" else "glossary"
         if os.path.isfile(os.path.join(app.static_folder, "assets", section, f"{language}.md")):
             paths.append(url_for(endpoint, lang=language))
+
+    for filename in sorted(RANDOPOLIS_GUIDES):
+        if _document_exists("Archipelago", filename):
+            paths.append(url_for("tutorial", game="Archipelago", file=filename))
 
     for game, world in AutoWorldRegister.world_types.items():
         if world.hidden:

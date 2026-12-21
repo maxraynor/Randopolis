@@ -1,8 +1,8 @@
 # Entrance Randomization
 
-This document discusses the API and underlying implementation of the generic entrance randomization algorithm
-exposed in [entrance_rando.py](/entrance_rando.py). Throughout the doc, entrance randomization is frequently abbreviated
-as "ER."
+This document discusses the API and underlying implementation of the generic entrance randomization algorithm exposed
+in [entrance_rando.py](../entrance_rando.py). Throughout the doc, entrance randomization is frequently abbreviated as
+"ER."
 
 This doc assumes familiarity with Archipelago's graph logic model. If you don't have a solid understanding of how
 regions work, you should start there.
@@ -370,13 +370,8 @@ target_group_lookup = bake_target_group_lookup(world, get_target_groups)
 
 #### When to call `randomize_entrances`
 
-The correct step for this is `World.connect_entrances`.
-
-Currently, you could theoretically do it as early as `World.create_regions` or as late as `pre_fill`.
-However, there are upcoming changes to Item Plando and Generic Entrance Randomizer to make the two features work better
-together.
-These changes necessitate that entrance randomization is done exactly in `World.connect_entrances`.
-It is fine for your Entrances to be connected differently or not at all before this step.
+Call `randomize_entrances` from `World.connect_entrances`. This is the generation step for completing the region graph:
+entrances may be left disconnected or otherwise prepared earlier, but they must be connected by the end of this hook.
 
 #### Informing your client about randomized entrances
 

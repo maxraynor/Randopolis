@@ -1,5 +1,5 @@
 name: Bug Report
-description: File a bug report.
+description: Report a problem with Randopolis.
 title: "Bug: "
 labels:
   - bug / fix
@@ -7,13 +7,15 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to fill out this bug report! If this bug occurred during local generation check your 
-        Archipelago install for a log (probably `C:\ProgramData\Archipelago\logs`)
-        and upload it with this report, as well as all yaml files used.
+        Include your Randopolis version, platform and game or APWorld version if relevant.
+        For local errors, open **Mes fichiers → Dossier Randopolis** and check `logs`.
+        Share only a relevant excerpt or a minimal YAML. Remove passwords, room links, session codes
+        and personal details. Please keep ROMs and private saves out of public reports.
+        For a connection problem, tell us whether you clicked your name or **Jouer avec Archipelago**.
   - type: textarea
     id: what-happened
     attributes:
-      label: What happened?
+      label: What happened and how can we reproduce it?
     validations:
       required: true
   - type: textarea
@@ -28,8 +30,9 @@ body:
       label: Software
       description: Where did this bug occur?
       options:
-        - Website
+        - Launcher or installer
+        - WebHost or tracker
         - Local generation
-        - While playing
+        - While hosting or playing
     validations:
       required: true

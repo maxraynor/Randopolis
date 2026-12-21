@@ -163,12 +163,92 @@ def test_open_uri_sets_launcher_working_directory_before_module_updates(tmp_path
         raise RuntimeError("ModuleUpdate stub reached")
 
     monkeypatch.chdir(unrelated_dir)
+    activation = Mock()
+    monkeypatch.setitem(sys.modules, "LauncherActivation", activation)
     monkeypatch.setitem(sys.modules, "ModuleUpdate", Mock(update=check_directory))
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "executable", str(install_dir / filename))
     monkeypatch.setattr(sys, "argv", [launcher_path, "--open-uri", "archipelago://localhost:4184"])
     with pytest.raises(RuntimeError, match="ModuleUpdate stub reached"):
         runpy.run_path(launcher_path, run_name="__main__")
+    if sys.platform == "win32":
+        activation.claim_or_forward.return_value.close.assert_called_once_with()
+
+
+@pytest.mark.parametrize(("arguments", "link"), [
+    ([], None),
+    (["--open-uri", "randopolis://Alice%20B:None@localhost:4184?game=Demo%202&room=X"],
+     "archipelago://Alice%20B:None@localhost:4184?game=Demo%202&room=X"),
+    (["--open-uri", "archipelago://Lona:None@localhost:4184?game=APQuest"],
+     "archipelago://Lona:None@localhost:4184?game=APQuest"),
+])
+def test_activation_exits_before_loading_worlds_or_creating_another_window(monkeypatch, arguments, link):
+    launcher_path = str(Path(Launcher.__file__).resolve())
+    activation, update, ui = Mock(), Mock(), Mock()
+    activation.claim_or_forward.return_value = None
+    monkeypatch.setitem(sys.modules, "LauncherActivation", activation)
+    monkeypatch.setitem(sys.modules, "ModuleUpdate", update)
+    monkeypatch.setitem(sys.modules, "LauncherUI", ui)
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(sys, "argv", [launcher_path, *arguments])
+    with patch("os.chdir"), patch("Utils.init_logging") as init_logging, pytest.raises(SystemExit) as result:
+        runpy.run_path(launcher_path, run_name="__main__")
+    assert result.value.code == 0
+    assert activation.claim_or_forward.call_count == 1
+    received, validate = activation.claim_or_forward.call_args.args
+    assert received == link
+    assert not validate("https://example.com/")
+    update.update.assert_not_called()
+    init_logging.assert_not_called()
+    ui.RandopolisLauncher.assert_not_called()
+
+
+def test_failed_handoff_does_not_duplicate_the_kiosk_or_log_credentials(monkeypatch, capsys):
+    launcher_path = str(Path(Launcher.__file__).resolve())
+    uri = "randopolis://Alice:private-pass@localhost:4184?game=APQuest"
+    activation, update = Mock(), Mock()
+    activation.claim_or_forward.side_effect = OSError(uri)
+    monkeypatch.setitem(sys.modules, "LauncherActivation", activation)
+    monkeypatch.setitem(sys.modules, "ModuleUpdate", update)
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(sys, "argv", [launcher_path, "--open-uri", uri])
+    with patch("os.chdir"), pytest.raises(SystemExit) as result:
+        runpy.run_path(launcher_path, run_name="__main__")
+    assert result.value.code == 1
+    assert "private-pass" not in capsys.readouterr().err
+    update.update.assert_not_called()
+
+
+@pytest.mark.parametrize("minimized", [False, True])
+def test_activation_wakes_only_minimized_windows_and_uses_the_ui_thread(monkeypatch, minimized):
+    import ctypes
+
+    activation, app, user32, clock, window = (Mock() for _ in range(5))
+    app._stopped = False
+    user32.IsIconic.return_value = minimized
+    window.get_window_info.return_value.window = 4321
+    monkeypatch.setattr(ctypes, "WinDLL", Mock(return_value=user32), raising=False)
+    monkeypatch.setitem(sys.modules, "kivy.clock", Mock(Clock=clock))
+    monkeypatch.setitem(sys.modules, "kivy.core.window", Mock(Window=window))
+    Launcher._bind_activation(activation, app)
+    receive = activation.bind.call_args.args[0]
+    receive("randopolis://Lona:None@localhost:4184?game=APQuest")
+    if minimized:
+        user32.ShowWindowAsync.assert_called_once_with(4321, 9)
+    else:
+        user32.ShowWindowAsync.assert_not_called()
+    app.receive_room_link.assert_not_called()
+    window.raise_window.assert_not_called()
+    clock.schedule_once.call_args.args[0](0)
+    window.raise_window.assert_called_once_with()
+    app.receive_room_link.assert_called_once_with("archipelago://Lona:None@localhost:4184?game=APQuest")
+
+    # Queued callbacks must be harmless if the user closed the window meanwhile.
+    receive(None)
+    app._stopped = True
+    clock.schedule_once.call_args.args[0](0)
+    window.raise_window.assert_called_once_with()
+    app.receive_room_link.assert_called_once()
 
 
 def test_frozen_launcher_routing(monkeypatch):
@@ -224,6 +304,8 @@ def test_spawned_client_does_not_inherit_launcher_arguments(monkeypatch, request
 
     client = Component("Standalone", func=run, component_type=Type.CLIENT,
                        file_identifier=SuffixIdentifier(".apdemo"))
+    activation = Mock()
+    monkeypatch.setitem(sys.modules, "LauncherActivation", activation)
     monkeypatch.setitem(sys.modules, "ModuleUpdate", Mock())
     monkeypatch.setattr(LauncherComponents, "components", [client])
     monkeypatch.setattr(sys, "argv", [launcher_path, *request_args])
@@ -231,6 +313,7 @@ def test_spawned_client_does_not_inherit_launcher_arguments(monkeypatch, request
         runpy.run_path(launcher_path, run_name="__main__")
 
     assert calls == [(callback_args, client_argv)]
+    activation.claim_or_forward.assert_not_called()
 
 
 def test_protocol_hands_uri_to_chooser_without_leaking_it_to_spawned_clients(monkeypatch):
@@ -238,12 +321,20 @@ def test_protocol_hands_uri_to_chooser_without_leaking_it_to_spawned_clients(mon
     launcher_path = str(Path(Launcher.__file__).resolve())
     text = Component("Text Client", func=Mock())
     ui = Mock()
+    activation = Mock()
+    owner = activation.claim_or_forward.return_value
+    process = Mock()
+    process.join.side_effect = lambda: owner.close.assert_called_once_with()
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setitem(sys.modules, "LauncherActivation", activation)
     monkeypatch.setitem(sys.modules, "LauncherUI", ui)
     monkeypatch.setitem(sys.modules, "ModuleUpdate", Mock())
     monkeypatch.setattr(LauncherComponents, "components", [text])
+    monkeypatch.setattr(LauncherComponents, "processes", [process])
     monkeypatch.setattr(sys, "argv", [launcher_path, "--open-uri", uri])
     with patch("multiprocessing.set_start_method"), patch("Utils.init_logging"), patch("os.chdir"):
         runpy.run_path(launcher_path, run_name="__main__")
 
     ui.RandopolisLauncher.assert_called_once_with([text], (uri,))
+    process.join.assert_called_once_with()
     assert sys.argv == [launcher_path]

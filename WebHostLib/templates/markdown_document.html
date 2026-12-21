@@ -11,8 +11,11 @@
 
 {% block body %}
     <div class="randopolis-panel randopolis-prose randopolis-document">
-        {% if document_language == 'en' %}
+        {% if document_language == 'en' and (not tutorial_game or tutorial_game == 'Archipelago') %}
             <p class="randopolis-language-note">Ce document est disponible en anglais.</p>
+        {% endif %}
+        {% if tutorial_game %}
+            {% include 'guideLauncher.html' %}
         {% endif %}
         <article{% if document_language %} lang="{{ document_language }}"{% endif %}>
             {{ html_from_markdown | safe }}

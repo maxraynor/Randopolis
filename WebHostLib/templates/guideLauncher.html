@@ -1,0 +1,103 @@
+{# Keep game instructions and examples supplied by the APWorld in the article below. #}
+{% if tutorial_game != 'Archipelago' and document_language in ('fr', 'en', 'de', 'es', 'it', 'pt-BR', 'sv') %}
+    {% set setup = url_for('tutorial', game='Archipelago', file='setup_fr' if document_language == 'fr' else 'setup_en') %}
+    <aside class="randopolis-language-note randopolis-guide" lang="{{ document_language }}">
+        {% if document_language == 'en' %}
+            <small lang="fr">Guide en anglais</small>
+        {% endif %}
+        <div class="guide-platforms">
+            <span>Windows · <a href="https://github.com/maxraynor/Randopolis/releases">Randopolis V1</a></span>
+            <span><a href="https://github.com/ArchipelagoMW/Archipelago/releases">Linux</a>
+                · <a href="{{ url_for('tutorial', game='Archipelago', file='mac_fr' if document_language == 'fr' else 'mac_en') }}">macOS</a> → <b lang="fr">Jouer avec Archipelago</b></span>
+        </div>
+        {% if document_language == 'fr' %}
+            <p>Sous Windows, ouvrez <a href="{{ setup }}">Randopolis</a> à la place du lanceur Archipelago.</p>
+        {% elif document_language == 'de' %}
+            <p>Unter Windows ersetzt <a href="{{ setup }}">Randopolis</a> den Archipelago Launcher.</p>
+        {% elif document_language == 'es' %}
+            <p>En Windows, usa <a href="{{ setup }}">Randopolis</a> en lugar del lanzador de Archipelago.</p>
+        {% elif document_language == 'it' %}
+            <p>Su Windows, usa <a href="{{ setup }}">Randopolis</a> al posto del launcher di Archipelago.</p>
+        {% elif document_language == 'pt-BR' %}
+            <p>No Windows, use o <a href="{{ setup }}">Randopolis</a> no lugar do inicializador do Archipelago.</p>
+        {% elif document_language == 'sv' %}
+            <p>På Windows kan du använda <a href="{{ setup }}">Randopolis</a> i stället för Archipelago Launcher.</p>
+        {% else %}
+            <p>On Windows, use <a href="{{ setup }}">Randopolis</a> in place of the Archipelago Launcher.</p>
+        {% endif %}
+        {% if has_address_example %}
+            <p>{{ {
+                'fr': 'Utilisez l’adresse et le port de votre salle Randopolis.',
+                'en': 'Use the address and port shown in your Randopolis room.',
+                'de': 'Verwende statt der Beispieladresse die Adresse und den Port aus deinem Randopolis-Raum.',
+                'es': 'Sustituye la dirección y el puerto del ejemplo por los de tu sala de Randopolis.',
+                'it': 'Sostituisci l’indirizzo e la porta di esempio con quelli della tua stanza Randopolis.',
+                'sv': 'Ersätt adressen och porten i exemplet med dem som visas i ditt Randopolis-rum.',
+                'pt-BR': 'Substitua o endereço e a porta do exemplo pelos que aparecem na sua sala do Randopolis.'
+            }[document_language] }}</p>
+        {% endif %}
+        <details>
+            <summary>{{ {'fr': 'Clients, patchs et fichiers', 'en': 'Clients, patches and files',
+                         'de': 'Clients, Patches und Dateien', 'es': 'Clientes, parches y archivos',
+                         'it': 'Client, patch e file', 'sv': 'Klienter, patchar och filer',
+                         'pt-BR': 'Clientes, patches e arquivos'}[document_language] }}</summary>
+            <ul>
+                {% if document_language == 'fr' %}
+                    <li>Cliquez sur votre nom dans la salle ou double-cliquez sur le client dans <b>Bibliothèque</b>.</li>
+                    <li>Pour les patchs, choisissez <b>Ouvrir un patch</b>.</li>
+                {% elif document_language == 'de' %}
+                    <li>Klicke im Raum auf deinen Namen oder doppelklicke in der <b>Bibliothèque</b> auf den Client.</li>
+                    <li>Patches öffnest du mit <b>Ouvrir un patch</b>.</li>
+                {% elif document_language == 'es' %}
+                    <li>Haz clic en tu nombre en la sala o doble clic en el cliente en <b>Bibliothèque</b>.</li>
+                    <li>Para abrir un parche, elige <b>Ouvrir un patch</b>.</li>
+                {% elif document_language == 'it' %}
+                    <li>Fai clic sul tuo nome nella stanza o doppio clic sul client in <b>Bibliothèque</b>.</li>
+                    <li>Per aprire una patch, scegli <b>Ouvrir un patch</b>.</li>
+                {% elif document_language == 'pt-BR' %}
+                    <li>Clique no seu nome na sala ou dê um clique duplo no cliente em <b>Bibliothèque</b>.</li>
+                    <li>Para abrir um patch, escolha <b>Ouvrir un patch</b>.</li>
+                {% elif document_language == 'sv' %}
+                    <li>Klicka på ditt namn i rummet eller dubbelklicka på klienten i <b>Bibliothèque</b>.</li>
+                    <li>Välj <b>Ouvrir un patch</b> för att öppna en patch.</li>
+                {% else %}
+                    <li>Click your name in the room or double-click the client in <b>Bibliothèque</b>.</li>
+                    <li>For patches, choose <b>Ouvrir un patch</b>.</li>
+                {% endif %}
+                {% for original, equivalent in windows_guide_names.items() %}
+                    <li><code>{{ original }}</code> → <strong>{{ equivalent }}</strong></li>
+                {% endfor %}
+            </ul>
+        </details>
+    </aside>
+{% elif tutorial_game == 'Archipelago' and tutorial_file in ('mac_en', 'mac_fr') %}
+    <aside class="randopolis-language-note" lang="{{ document_language }}">
+        {% if document_language == 'fr' %}
+            La V1 de Randopolis est destinée à Windows. Sur Mac, utilisez un client Archipelago compatible
+            et saisissez l’adresse, le port et le nom de joueur indiqués dans la salle Randopolis.
+        {% else %}
+            Randopolis V1 is a Windows release. On macOS, use a compatible Archipelago client
+            and enter the host, port and player name shown in your Randopolis room.
+        {% endif %}
+    </aside>
+{% elif tutorial_game == 'Archipelago' and tutorial_file in ('plando_en', 'plando_fr') %}
+    <aside class="randopolis-language-note" lang="{{ document_language }}">
+        {% if document_language == 'fr' %}
+            Sur Randopolis, vérifiez les cases <b>Options de plando</b> avant de <a href="{{ url_for('generate') }}">générer</a>.
+            Dans le lanceur, ouvrez <b>Paramètres</b> pour modifier <code>host.yaml</code>.
+        {% else %}
+            On Randopolis, select the required <b>Options de plando</b> on the <a href="{{ url_for('generate') }}">generation page</a>.
+            In the launcher, open <b>Paramètres</b> to edit <code>host.yaml</code>.
+        {% endif %}
+    </aside>
+{% elif tutorial_game == 'Archipelago' and tutorial_file in ('commands_en', 'commands_fr') %}
+    <aside class="randopolis-language-note" lang="{{ document_language }}">
+        {% if document_language == 'fr' %}
+            Dans Randopolis, utilisez <b>Client texte</b> pour le chat et les commandes des joueurs.
+            Le propriétaire de la salle peut saisir les commandes de l’hôte dans <b>Commande serveur</b>.
+        {% else %}
+            In Randopolis, choose <b>Client texte</b> for chat and player commands.
+            The room owner can enter host commands in the <b>Commande serveur</b> field on the room page.
+        {% endif %}
+    </aside>
+{% endif %}

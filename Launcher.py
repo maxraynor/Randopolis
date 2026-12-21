@@ -17,13 +17,17 @@ import subprocess
 import sys
 import urllib.parse
 from collections.abc import Callable, Sequence
+from functools import partial
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from LauncherActivation import Activation
+    from LauncherUI import RandopolisLauncher
     from worlds.LauncherComponents import Component
 
 
 _ROOM_URI_SCHEMES = ("archipelago", "randopolis")
+_activation: "Activation | None" = None
 
 
 def _has_room_scheme(uri: str) -> bool:
@@ -68,30 +72,6 @@ def _set_launcher_working_directory() -> None:
     os.chdir(os.path.dirname(os.path.abspath(launcher_path)))
 
 
-if __name__ == "__main__":
-    try:
-        open_uri = _parse_open_uri_argument(sys.argv[1:])
-    except ValueError as error:
-        # Do not echo the URI: it can contain player names and passwords.
-        if sys.stderr:
-            sys.stderr.write(f"{error}\n")
-        raise SystemExit(2) from None
-
-    if open_uri is not None:
-        # Set this before ModuleUpdate, settings, worlds, or plugins can inspect relative paths.
-        _set_launcher_working_directory()
-
-    import ModuleUpdate
-
-    ModuleUpdate.update()
-
-import Utils  # noqa: E402 - resolve the installation before reading settings
-from Utils import init_logging, local_path  # noqa: E402
-
-if __name__ == "__main__":
-    init_logging("Launcher")
-
-
 def update_settings():
     from settings import get_settings
     get_settings().save()
@@ -117,6 +97,7 @@ def launch(exe: Sequence[str], in_terminal: bool = False) -> bool:
 
     If `in_terminal` is True, it will attempt to run in a terminal window,
     and the return value will indicate whether one was found."""
+    import Utils
     if in_terminal and Utils.run_in_terminal(exe):
         return True
     subprocess.Popen(exe)
@@ -125,6 +106,9 @@ def launch(exe: Sequence[str], in_terminal: bool = False) -> bool:
 
 def create_shortcut(component: "Component") -> None:
     from pyshortcuts import make_shortcut
+
+    import Utils
+
     env = os.environ
     if "APPIMAGE" in env:
         script = env["ARGV0"]
@@ -135,11 +119,39 @@ def create_shortcut(component: "Component") -> None:
 
     script = f'{script} "{component.display_name}"'
     make_shortcut(script, name=f"Randopolis {component.display_name}",
-                  icon=local_path("data", "randopolis", "mark.ico"), startmenu=False,
+                  icon=Utils.local_path("data", "randopolis", "mark.ico"), startmenu=False,
                   terminal=False, working_dir=wkdir, noexe=Utils.is_frozen())
 
 
 refresh_components: Callable[[], None] | None = None
+
+
+def _bind_activation(activation: "Activation", app: "RandopolisLauncher") -> None:
+    """Wake a minimized SDL window even when Kivy pauses its clock on minimize."""
+    import ctypes
+    from ctypes import wintypes
+
+    from kivy.clock import Clock
+    from kivy.core.window import Window
+
+    user32 = ctypes.WinDLL("user32")
+    user32.IsIconic.argtypes = [wintypes.HWND]
+    user32.ShowWindowAsync.argtypes = [wintypes.HWND, ctypes.c_int]
+    hwnd = getattr(Window.get_window_info(), "window", None)
+
+    def show(uri: str | None) -> None:
+        # This callback can run on the pipe thread. Never call Kivy widgets there.
+        if hwnd and user32.IsIconic(hwnd):
+            user32.ShowWindowAsync(hwnd, 9)  # SW_RESTORE
+
+        def deliver(dt):
+            if not app._stopped:
+                Window.raise_window()
+                app.receive_room_link(_normalize_room_uri(uri) if uri else None)
+
+        Clock.schedule_once(deliver)
+
+    activation.bind(show)
 
 
 def run_gui(launch_components: list["Component"] | None, args: Sequence[str]) -> None:
@@ -148,6 +160,8 @@ def run_gui(launch_components: list["Component"] | None, args: Sequence[str]) ->
 
     global refresh_components  # noqa: PLW0603 - live refresh hook for APWorld callbacks
     app = RandopolisLauncher(launch_components, args)
+    if _activation is not None:
+        app.bind(on_start=partial(_bind_activation, _activation))
     refresh_components = app.refresh_components
     try:
         app.run()
@@ -203,7 +217,13 @@ def main(args: argparse.Namespace | dict | None = None):
         run_gui(args.get("launch_components", None), args.get("args", ()))
 
 
-if __name__ == "__main__":
+def _run_cli(open_uri: str | None) -> None:
+    import ModuleUpdate
+
+    ModuleUpdate.update()
+    from Utils import init_logging
+
+    init_logging("Launcher")
     multiprocessing.freeze_support()
     multiprocessing.set_start_method("spawn")  # if launched process uses kivy, fork won't work
     if open_uri is not None:
@@ -231,6 +251,46 @@ if __name__ == "__main__":
     # patch paths and room links through the callback, not the inherited argv.
     sys.argv[1:] = launch_args.get("args", ())
     main(launch_args)
+
+
+if __name__ == "__main__":
+    try:
+        open_uri = _parse_open_uri_argument(sys.argv[1:])
+    except ValueError as error:
+        # Do not echo the URI: it can contain player names and passwords.
+        if sys.stderr:
+            sys.stderr.write(f"{error}\n")
+        raise SystemExit(2) from None
+
+    if open_uri is not None:
+        # Resolve the installation before settings, worlds or plugins see the browser's CWD.
+        _set_launcher_working_directory()
+        sys.argv[1:] = []  # Keep the URI out of libraries that inspect or log the command line.
+
+    # Only the kiosk and Windows protocol handler share a window. In particular,
+    # clients, patches, command-line tools and multiprocessing children run independently.
+    if sys.platform == "win32" and (open_uri is not None or len(sys.argv) == 1):
+        from LauncherActivation import claim_or_forward
+
+        try:
+            _activation = claim_or_forward(open_uri, _is_room_uri)
+        except OSError:
+            message = "Impossible de joindre le lanceur Randopolis. Réessayez dans quelques instants."
+            if sys.stderr:
+                sys.stderr.write(message + "\n")
+            else:
+                import ctypes
+                ctypes.windll.user32.MessageBoxW(None, message, "Randopolis", 0)
+            raise SystemExit(1) from None
+        if _activation is None:
+            raise SystemExit(0)
+
+    try:
+        _run_cli(open_uri)
+    finally:
+        # A closed kiosk may outlive its window while it waits on APWorld clients.
+        if _activation is not None:
+            _activation.close()
 
     # Closing the kiosk early or showing a startup error must not import worlds a second time.
     registry = sys.modules.get("worlds.LauncherComponents")

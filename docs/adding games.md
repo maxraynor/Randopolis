@@ -1,7 +1,9 @@
 # Adding Games
 
-Like all contributions to Archipelago, New Game implementations should follow the [Contributing](/docs/contributing.md)
-guide.
+For work on the Randopolis fork, use the [DEV branch](https://github.com/maxraynor/Randopolis/tree/DEV) and follow
+this repository's [Contributing](contributing.md) guide. Submitting a world to upstream Archipelago is a separate
+process; review its [contribution guide](https://github.com/ArchipelagoMW/Archipelago/blob/main/docs/contributing.md)
+and [world maintainer guidance](https://github.com/ArchipelagoMW/Archipelago/blob/main/docs/world%20maintainer.md).
 
 Adding a new game to Archipelago has two major parts:
 
@@ -16,9 +18,9 @@ it will not be detailed here.
 
 The client is an intermediary program between the game and the Archipelago server. This can either be a direct
 modification to the game, an external program, or both. This can be implemented in nearly any modern language, but it
-must fulfill a few requirements in order to function as expected. Libraries for most modern languages and the spec for 
-various packets can be found in the [network protocol](/docs/network%20protocol.md) API reference document. Additional help with specific game
-engines and rom formats can be found in the #ap-modding-help channel in the [Discord](https://archipelago.gg/discord).
+must fulfill a few requirements in order to function as expected. Libraries for most modern languages and the spec for
+various packets can be found in the [network protocol](network%20protocol.md) API reference document. For help with
+game engines and ROM formats, visit the [Randopolis community Discord](https://discord.com/invite/SM95hX9v5z).
 
 ### Hard Requirements
 
@@ -60,41 +62,52 @@ Receive and parse network packets from the server when the player receives an it
 These are "nice to have" features for a client, but they are not strictly required. It is encouraged to add them 
 if possible.
 
-* If your client appears in the Archipelago Launcher, you may define an icon for it that differentiates it from
-  other clients. The icon size is 48x48 pixels, but smaller or larger images will scale to that size.
+* Pick an icon that makes the client easy to recognize in the Randopolis library. Register its key in
+  `worlds.LauncherComponents.icon_paths` and pass the key as the component's `icon`.
 
 ### Launcher Integration
 
-If you have a python client or want to utilize the integration features of the Archipelago Launcher (ex. Slot links in
-webhost) you can define a Component to be a part of the Launcher. `LauncherComponents.components` can be appended to
-with additional Components in order to automatically add them to the Launcher. Most Components only need a
-`display_name` and `func`, but `supports_uri` and `game_name` can be defined to support launching by webhost links,
-`icon` and `description` can be used to customize display in the Launcher UI, and `file_identifier` can be used to
-launch by file.
+Register a client when the world loads. Keep `display_name` stable for people who launch components by name.
+Use the exact game name from your `World` class for `game_name`. Set `supports_uri=True` only if the
+client can parse a room link as a positional argument. The function must also work without a link when
+someone double-clicks the client in **Bibliothèque**.
 
-Additionally, if you use `func` you have access to LauncherComponent.launch or launch_subprocess to run your
-function as a subprocesses that can be utilized side by side other clients.
 ```py
-def my_func(*args: str):
-	from .client import run_client
-	LauncherComponent.launch(run_client, name="My Client", args=args)
+from worlds.LauncherComponents import Component, Type, components, launch
+
+
+def start_client(*args: str) -> None:
+    from .client import run_client
+    launch(run_client, name="My Client", args=args)
+
+
+components.append(Component(
+    "My Client", component_type=Type.CLIENT, func=start_client,
+    game_name="My Game", supports_uri=True,
+))
 ```
 
+Define `run_client` at module level so that `launch` can start it in a separate process while the GUI
+is running. Use `file_identifier` if the component also handles patch files. See
+[LauncherComponents.py](../worlds/LauncherComponents.py) for the full interface.
+
+On Windows, the [Randopolis room links](network%20diagram/network%20diagram.md) use the open launcher
+when possible. Randopolis passes both schemes to compatible clients as `archipelago://`, preserving the
+slot, address and query string. Avoid logging a full link as it can contain a password.
 
 ## World
 
-The world is your game integration for the Archipelago generator, webhost, and multiworld server. It contains all the
-information necessary for creating the items and locations to be randomized, the logic for item placement, the 
-datapackage information so other game clients can recognize your game data, and documentation. Your world must be
-written as a Python package to be loaded by Archipelago. This is currently done by creating a fork of the Archipelago
-repository and creating a new world package in `/worlds/` (see [running from source](/docs/running%20from%20source.md)
-for setup).
+The world is your game integration for the Randopolis fork's generator, WebHost, and multiworld server. It contains all
+the information necessary for creating the items and locations to be randomized, the logic for item placement, the
+datapackage information so other game clients can recognize your game data, and documentation rendered on the
+[Randopolis site](https://randopolis.fr/). For this fork, a world is a Python package in the local `/worlds/` folder
+(see [running from source](running%20from%20source.md) for setup). The core APIs use Archipelago names such as `World`
+and `WebWorld`; this guide links to the implementation in the current Randopolis checkout.
 
-The base World class can be found in [AutoWorld](/worlds/AutoWorld.py). Methods available for your world to call 
-during generation can be found in [BaseClasses](/BaseClasses.py) and [Fill](/Fill.py). Some examples and documentation 
-regarding the API can be found in the [world api doc](/docs/world%20api.md), and the [APQuest](/worlds/apquest/) world
-is a complete world implementation that functions as an introduction to world development. Before publishing, make sure
-to also check out [world maintainer.md](/docs/world%20maintainer.md).
+The base `World` class is in [AutoWorld.py](../worlds/AutoWorld.py). Methods available during generation are in
+[BaseClasses.py](../BaseClasses.py) and [Fill.py](../Fill.py). See the [world API](world%20api.md) and the local
+[APQuest example](../worlds/apquest/) for an introduction to world development. Before publishing, check the
+[world maintainer guide](world%20maintainer.md).
 
 ### Hard Requirements
 
@@ -111,27 +124,26 @@ A bare minimum world implementation must satisfy the following requirements:
 
 Within the `World` subclass you should also have:
 
-* A [unique game name](https://github.com/ArchipelagoMW/Archipelago/blob/main/worlds/AutoWorld.py#L260)
-* An [instance](https://github.com/ArchipelagoMW/Archipelago/blob/main/worlds/AutoWorld.py#L295) of a `WebWorld` 
+* A [unique game name](../worlds/AutoWorld.py)
+* An [instance](../worlds/AutoWorld.py) of a `WebWorld`
 subclass for webhost documentation and behaviors
   * In your `WebWorld`, if you wrote a game_info doc in more than one language, override the list of 
-    [game info languages](https://github.com/ArchipelagoMW/Archipelago/blob/main/worlds/AutoWorld.py#L210) with the 
+    [game info languages](../worlds/AutoWorld.py) with the
     ones you include.
   * In your `WebWorld`, override the list of 
-    [tutorials](https://github.com/ArchipelagoMW/Archipelago/blob/main/worlds/AutoWorld.py#L213) with each tutorial
+    [tutorials](../worlds/AutoWorld.py) with each tutorial
     or setup doc you included in the game folder.
 * A mapping for items and locations defining their names and ids for clients to be able to identify them. These are 
   `item_name_to_id` and `location_name_to_id`, respectively.
 * An implementation of `create_item` that can create an item when called by either your code or by another process 
   within Archipelago
 * At least one `Region` for your player to start from (i.e. the Origin Region)
-  * The default name of this region is "Menu" but you may configure a different name with 
-    [origin_region_name](https://github.com/ArchipelagoMW/Archipelago/blob/main/worlds/AutoWorld.py#L298-L299)
+  * The default name of this region is "Menu" but you may configure a different name with `origin_region_name` in
+    [AutoWorld.py](../worlds/AutoWorld.py).
 * A non-zero number of locations, added to your regions
 * A non-zero number of items **equal** to the number of locations, added to the multiworld itempool
   * In rare cases, there may be 0-location-0-item games, but this is extremely atypical.
-* A set 
-  [completion condition](https://github.com/ArchipelagoMW/Archipelago/blob/main/BaseClasses.py#L77) (aka "goal") for
+* A set [completion condition](../BaseClasses.py) (aka "goal") for
   the player.
   * Use your player as the index (`multiworld.completion_condition[player]`) for your world's completion goal.
 
@@ -140,21 +152,19 @@ subclass for webhost documentation and behaviors
 These are "nice to have" features for a world, but they are not strictly required. It is encouraged to add them 
 if possible.
 
-* An implementation of
-  [get_filler_item_name](https://github.com/ArchipelagoMW/Archipelago/blob/main/worlds/AutoWorld.py#L473)
+* An implementation of [`get_filler_item_name`](../worlds/AutoWorld.py)
   * By default, this function chooses any item name from `item_name_to_id`, which may include items you consider
   "non-repeatable".
 * An `options_dataclass` defining the options players have available to them
   * This should be accompanied by a type hint for `options` with the same class name
-* A [bug report page](https://github.com/ArchipelagoMW/Archipelago/blob/main/worlds/AutoWorld.py#L220)
-* A list of [option groups](https://github.com/ArchipelagoMW/Archipelago/blob/main/worlds/AutoWorld.py#L226) 
+* A [bug report page](../worlds/AutoWorld.py)
+* A list of [option groups](../worlds/AutoWorld.py)
   for better organization on the webhost
-* A dictionary of [options presets](https://github.com/ArchipelagoMW/Archipelago/blob/main/worlds/AutoWorld.py#L223)
+* A dictionary of [options presets](../worlds/AutoWorld.py)
   for player convenience
-* A dictionary of [item name groups](https://github.com/ArchipelagoMW/Archipelago/blob/main/worlds/AutoWorld.py#L273)
+* A dictionary of [item name groups](../worlds/AutoWorld.py)
   for player convenience
-* A dictionary of 
-  [location name groups](https://github.com/ArchipelagoMW/Archipelago/blob/main/worlds/AutoWorld.py#L276)
+* A dictionary of [location name groups](../worlds/AutoWorld.py)
   for player convenience
   * Other games may also benefit from your name group dictionaries for hints, features, etc.
 

@@ -15,17 +15,33 @@ from .models import Seed, Room, Command, UUID, uuid4
 from Utils import title_sorted, utcnow
 
 FRENCH_TUTORIALS = {
-    "Getting Started": ("Premiers pas", "Installer Archipelago, générer une partie, l’héberger et s’y connecter."),
+    "Getting Started": ("Premiers pas", "Installer Randopolis, générer une seed, créer une salle et la rejoindre."),
     "Advanced YAML Guide": ("Guide YAML avancé", "Lire et modifier les fichiers YAML pour personnaliser une partie."),
     "Archipelago Server and Client Commands": (
         "Commandes du serveur et du client", "Consulter les commandes disponibles pendant une partie."),
-    "Archipelago Setup Guide for Mac": ("Installation sur Mac", "Installer et lancer les clients Archipelago sur macOS."),
+    "Archipelago Setup Guide for Mac": (
+        "Installation sur Mac", "Rejoindre Randopolis avec les clients Archipelago sur macOS."),
     "Archipelago Plando Guide": ("Guide du plando", "Planifier le placement des objets et d’autres éléments de la partie."),
     "Archipelago Triggers Guide": (
         "Guide des déclencheurs", "Utiliser les déclencheurs dans la configuration d’une partie."),
-    "Other Games and Tools": ("Autres jeux et outils", "Découvrir d’autres jeux et outils compatibles avec Archipelago."),
+    "Other Games and Tools": ("Autres jeux et outils", "Ajouter des APWorlds à Randopolis et suivre sa progression."),
 }
-TUTORIAL_LANGUAGES = {"English": "Anglais", "French": "Français"}
+TUTORIAL_LANGUAGES = {"English": "Anglais", "French": "Français", "German": "Deutsch"}
+
+# Retain the original /tutorial/Archipelago/... URLs. Only the WebHost supplies
+# these adaptations, leaving the authors' original files in the APWorlds.
+RANDOPOLIS_GUIDES = {"setup_fr", "setup_en", "other_fr", "other_en"}
+WINDOWS_GUIDE_NAMES = {
+    "ArchipelagoLauncher.exe": "Randopolis.exe",
+    "ArchipelagoGenerate.exe": "RandopolisGenerate.exe",
+    "ArchipelagoServer.exe": "RandopolisServer.exe",
+    "ArchipelagoTextClient.exe": "RandopolisTextClient.exe",
+    "ArchipelagoBizHawkClient.exe": "RandopolisBizHawkClient.exe",
+    "ArchipelagoSNIClient.exe": "RandopolisSNIClient.exe",
+    "ArchipelagoZelda1Client.exe": "RandopolisZelda1Client.exe",
+    "ArchipelagoStarcraft2Client.exe": "Bibliothèque → Client StarCraft II",
+    r"C:\ProgramData\Archipelago": "Mes fichiers → Dossier Randopolis",
+}
 
 
 def get_visible_worlds() -> dict[str, type(World)]:
@@ -79,20 +95,36 @@ def games():
     return render_template("supportedGames.html", worlds=get_visible_worlds())
 
 
+def tutorial_directory(game: str, file: str) -> str:
+    """Return a path relative to the WebHost static directory."""
+    if game == "Archipelago" and file in RANDOPOLIS_GUIDES:
+        return "assets/guides"
+    return f"generated/docs/{secure_filename(game)}"
+
+
 @app.route('/tutorial/<string:game>/<string:file>')
 @cache.cached()
 def tutorial(game: str, file: str):
     try:
-        secure_game_name = secure_filename(game)
         file = secure_filename(file)
-        file_dir = os.path.join(app.static_folder, "generated", "docs", secure_game_name)
-        file_dir_url = url_for("static", filename=f"generated/docs/{secure_game_name}")
-        document = render_markdown(os.path.join(file_dir, f"{file}.md"), file_dir_url)
+        directory = tutorial_directory(game, file)
+        document = render_markdown(os.path.join(app.static_folder, directory, f"{file}.md"),
+                                   url_for("static", filename=directory))
+        language = file.rsplit("_", 1)[-1] if "_" in file else None
+        if file.endswith("_pt_br"):
+            language = "pt-BR"
+        # Show equivalents alongside the guide without rewriting filenames, commands or downloads.
+        folded = document.casefold().replace("/", "\\")
+        names = {old: new for old, new in WINDOWS_GUIDE_NAMES.items() if old.casefold() in folded}
         return render_template(
             "markdown_document.html",
-            title=f"Guide {game}",
+            title="Guide Randopolis" if game == "Archipelago" else f"Guide {game}",
             html_from_markdown=document,
-            document_language=file.rsplit("_", 1)[-1] if "_" in file else None,
+            document_language=language,
+            tutorial_game=game,
+            tutorial_file=file,
+            windows_guide_names=names,
+            has_address_example="archipelago.gg:" in folded,
         )
     except FileNotFoundError:
         return abort(404)
@@ -132,7 +164,8 @@ def tutorial_landing():
         )
     )
 
-    return render_template("tutorialLanding.html", worlds=worlds, tutorials=tutorials)
+    return render_template("tutorialLanding.html", worlds=worlds, tutorials=tutorials,
+                           randopolis_guides=RANDOPOLIS_GUIDES)
 
 
 @app.route('/faq/<string:lang>/')

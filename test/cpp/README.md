@@ -1,32 +1,26 @@
 # C++ tests
 
-Test framework for C and C++ code in AP.
+This folder contains C and C++ tests for Randopolis, a fork of Archipelago. The current CMake files add the `intset` tests to the `test_default` GoogleTest target.
 
 ## Adding a Test
 
 ### GoogleTest
 
-Adding GoogleTests is as simple as creating a directory with
-* one or more `test_*.cpp` files that define tests using
-  [GoogleTest API](https://google.github.io/googletest/)
-* a `CMakeLists.txt` that adds the .cpp files to `test_default` target using
-  [target_sources](https://cmake.org/cmake/help/latest/command/target_sources.html)
+To add GoogleTests, create a directory with:
+
+ * one or more `test_*.cpp` files that define tests using the [GoogleTest API](https://google.github.io/googletest/)
+ * a `CMakeLists.txt` that adds those files to the `test_default` target with [`target_sources`](https://cmake.org/cmake/help/latest/command/target_sources.html)
 
 ### CTest
 
-If either GoogleTest is not suitable for the test or the build flags / sources / libraries are incompatible,
-you can add another CTest to the project using add_target and add_test, similar to how it's done for `test_default`.
+If GoogleTest is not suitable for a test, or its build flags, sources, or libraries are incompatible, define a separate executable and register it with `add_test`, following the CMake files in this directory.
 
 ## Running Tests
 
-* Install [CMake](https://cmake.org/).
-* Build and/or install GoogleTest and make sure
-  [CMake can find it](https://cmake.org/cmake/help/latest/module/FindGTest.html), or
-  [create a parent `CMakeLists.txt` that fetches GoogleTest](https://google.github.io/googletest/quickstart-cmake.html).
-* Enter the directory with the top-most `CMakeLists.txt` and run
-  ```sh
-  mkdir build
-  cmake -S . -B build/ -DCMAKE_BUILD_TYPE=Release
-  cmake --build build/ --config Release && \
-  ctest --test-dir build/ -C Release --output-on-failure
-  ```
+Install [CMake](https://cmake.org/) and GoogleTest, and make sure CMake can find GoogleTest with [`FindGTest`](https://cmake.org/cmake/help/latest/module/FindGTest.html). From the repository root, configure, build, and run the C++ tests:
+
+```sh
+cmake -S test/cpp -B test/cpp/build -DCMAKE_BUILD_TYPE=Release
+cmake --build test/cpp/build --config Release
+ctest --test-dir test/cpp/build -C Release --output-on-failure
+```

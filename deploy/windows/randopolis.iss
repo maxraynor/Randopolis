@@ -63,13 +63,12 @@ WelcomeLabel1={#AppName}
 WelcomeLabel2=%nPréparez vos YAML, générez une seed et rejoignez vos amis depuis le même lanceur.%n%nL’assistant installe le lanceur, les clients et le serveur Archipelago {#AppVersion} pour votre compte Windows.
 WizardSelectTasks=Liens de partie et raccourcis
 SelectTasksDesc=Choisissez comment ouvrir {#AppName}.
-SelectTasksLabel2=Les liens de salle peuvent ouvrir le lanceur directement depuis votre navigateur. Windows peut vous demander de confirmer votre choix.
+SelectTasksLabel2=Les liens randopolis:// sont pris en charge automatiquement. Vous pouvez aussi ouvrir les liens archipelago:// avec {#AppName}.
 FinishedHeadingLabel=Installation terminée
 FinishedLabel=%nRetrouvez [name] dans le menu Démarrer.%n%nPour rejoindre une partie, cliquez sur votre nom dans la salle Randopolis et choisissez votre client.
 ConfirmUninstall=Désinstaller %1 de ce compte ?%n%nVos YAML personnels, vos seeds, vos sauvegardes et vos APWorlds ajoutés seront conservés.
 
 [Tasks]
-Name: "randopolisprotocol"; Description: "Ouvrir les liens randopolis:// avec {#AppName}"; GroupDescription: "Liens de partie"
 Name: "protocol"; Description: "Ouvrir les liens archipelago:// avec {#AppName}"; GroupDescription: "Liens de partie"
 Name: "desktopicon"; Description: "Créer le raccourci {#AppName} sur le Bureau"; GroupDescription: "Raccourcis"; Flags: unchecked
 
@@ -145,11 +144,7 @@ var
 begin
   if PageID <> wpFinished then
     Exit;
-  if not (WizardIsTaskSelected('protocol') or WizardIsTaskSelected('randopolisprotocol')) then
-    WizardForm.FinishedLabel.Caption := #13#10 +
-      'Retrouvez {#AppName} dans le menu Démarrer.' + #13#10#13#10 +
-      'Vous pourrez activer les liens de partie dans les applications par défaut de Windows.'
-  else if NeedsChoice then begin
+  if NeedsChoice then begin
     if NeedsRandopolisChoice and NeedsArchipelagoChoice then
       Schemes := 'RANDOPOLIS et ARCHIPELAGO'
     else if NeedsRandopolisChoice then

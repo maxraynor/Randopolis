@@ -8,22 +8,34 @@
 {% block body %}
 
     <div id="start-playing-wrapper">
-        <div id="start-playing" class="randopolis-panel {% if rooms %}wider{% endif %}">
+        <div id="start-playing" class="randopolis-panel randopolis-prose">
             <h1>Commencer à jouer</h1>
             <p>
-                Si vous souhaitez jouer sans savoir par où commencer, consultez la page des
-                <a href="{{ url_for('tutorial_landing') }}">guides d’installation</a>. Vous y trouverez tout le nécessaire
-                pour créer un fichier de configuration et vous lancer. Si vous en avez déjà un, ou une archive ZIP qui
-                en contient plusieurs, poursuivez la lecture.
-                <br /><br />
-
-                Pour commencer, vous devez d’abord <a href="{{ url_for('generate') }}">générer une partie aléatoire</a>.
-                Vous devrez téléverser un ou plusieurs fichiers de configuration (YAML), ou une archive ZIP qui en contient.
-                <br /><br />
-
-                Si vous avez déjà généré une partie et souhaitez simplement l’héberger, ce site peut<br />
-                <a href="{{ url_for('uploads') }}">héberger une partie déjà générée</a> pour vous.
+                Sous Windows, téléchargez <strong>Randopolis-Setup-win-x64.exe</strong> dans la
+                <a href="https://github.com/maxraynor/Randopolis/releases">V1 de Randopolis</a>.
+                Le <a href="{{ url_for('tutorial', game='Archipelago', file='setup_fr') }}">guide de démarrage</a>
+                explique comment installer le lanceur et choisir l’application qui ouvre les liens de salle.
             </p>
+            <p>
+                Sous Linux, utilisez <a href="https://github.com/ArchipelagoMW/Archipelago/releases">l’AppImage d’Archipelago</a>.
+                Sur Mac, suivez le <a href="{{ url_for('tutorial', game='Archipelago', file='mac_fr') }}">guide Archipelago pour macOS</a>.
+                Vous jouez dans la même salle Randopolis.
+            </p>
+            <h2>Vous avez reçu un lien de salle</h2>
+            <p>
+                Suivez le <a href="{{ url_for('tutorial_landing') }}">guide de votre jeu</a> pour préparer son client et son éventuel patch.
+                Sous Windows, cliquez sur votre nom pour choisir un client dans Randopolis.
+                Sous Linux ou macOS, choisissez <strong>Jouer avec Archipelago</strong> si votre système reconnaît
+                les liens <code>archipelago://</code>. Sinon, recopiez l’adresse, le port et votre nom dans le client du jeu.
+            </p>
+            <h2>Vous organisez la partie</h2>
+            <p>
+                Préparez les YAML dans <strong>Options Creator</strong> ou depuis le <a href="{{ url_for('games') }}">catalogue</a>.
+                <a href="{{ url_for('generate') }}">Générez la seed</a> avec les fichiers de votre groupe.
+                Si elle est déjà prête, <a href="{{ url_for('uploads') }}">importez son archive</a>.
+                Sur la page de la seed, choisissez <strong>Créer une nouvelle salle</strong> et partagez son lien.
+            </p>
+            <p>Pour reprendre une partie, ouvrez la salle existante dans <a href="{{ url_for('user_content') }}">Mon contenu</a>.</p>
         </div>
     </div>
 {% endblock %}

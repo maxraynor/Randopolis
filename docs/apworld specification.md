@@ -2,7 +2,9 @@
 
 Archipelago depends on worlds to provide game-specific details like items, locations and output generation.
 These are called "APWorlds".
-They are located in the `worlds/` folder (source) or `<install dir>/lib/worlds/` (when installed).
+Bundled worlds are in the `worlds/` folder in source or `<install dir>/lib/worlds/` in an installed build. The loader
+also scans a user-writable folder for extra world folders and `.apworld` files. Its current path is available as
+`worlds.user_folder`; in a writable source checkout, this is `<repository root>/custom_worlds/`.
 See [world api.md](world%20api.md) for details.
 APWorlds can either be a folder, or they can be packaged as an .apworld file.
 
@@ -30,13 +32,14 @@ If the APWorld is a folder, the only required field is "game":
 ```
 
 There are also the following optional fields:
-* `minimum_ap_version` and `maximum_ap_version` - which if present will each be compared against the current
-  Archipelago version respectively to filter those files from being loaded.
+* `minimum_ap_version` and `maximum_ap_version` - if present, each is compared against the version of the
+  Archipelago-derived core that loads the world. For Randopolis, use the version reported by this fork; when targeting
+  upstream Archipelago, check compatibility against that installation separately.
 * `world_version` - an arbitrary version for that world in order to only load the newest valid world.
   An APWorld without a world_version is always treated as older than one with a version
   (**Must** use exactly the format `"major.minor.build"`, e.g. `1.0.0`)
-* `authors` - a list of authors of the world. Displayed in user-facing places like the Supported Games page
-  on WebHost. Should always be a list of strings.
+* `authors` - a list of authors of the world. Displayed in user-facing places like the Supported Games page on the
+  [Randopolis WebHost](https://randopolis.fr/). Should always be a list of strings.
 
 If the APWorld is packaged as an `.apworld` zip file, it also needs to have `version` and `compatible_version`,
 which refer to the version of the APContainer packaging scheme defined in [Files.py](../worlds/Files.py).  
@@ -48,16 +51,16 @@ which is the correct way to package your `.apworld` as a world developer. Do not
 
 Both fields are optional, and most worlds only ever need `minimum_ap_version`.
 
-* **`minimum_ap_version`** - the most cost-effective approach is to set it to the latest stable Archipelago
-  version when you first create your world, then only raise it when you deliberately start using a new core
-  feature that requires a newer version. When you want such a feature you can choose to either bump
+* **`minimum_ap_version`** - set it to the latest stable version of the core distribution you target (Randopolis or
+  upstream Archipelago) when you first create your world. Raise it when you deliberately use a core feature that needs
+  a newer version. When you want such a feature you can choose to either bump
   `minimum_ap_version`, write code that supports both the old and new core conditionally (for example a
   `try`/`except` around a moved import), or decide the feature is not worth it and leave it alone. There is
   usually no need to determine your world's "true" minimum version, since most players run the latest release
   or close to it.
-* **`maximum_ap_version`** - rarely needed. Only set it when you already know a particular Archipelago version
-  breaks your world and you cannot quickly fix it or handle the difference conditionally. Most incompatibilities
-  are better resolved by updating the world instead. The main legitimate use case is a world or tool that is
+* **`maximum_ap_version`** - rarely needed. Only set it when you already know a particular version of the targeted
+  core distribution breaks your world and you cannot quickly fix the issue or handle it conditionally. Most
+  incompatibilities are better resolved by updating the world instead. The main legitimate use case is a world or tool
   tightly coupled to core's generation behavior, where supporting both sides of a breaking change in a single
   release is not feasible.
 
@@ -66,13 +69,17 @@ for example `"0.6.4"`.
 
 ### "Build APWorlds" Launcher Component
 
-In the Archipelago Launcher (on [source only](/docs/running%20from%20source.md)), there is a "Build APWorlds"
-component that will package all world folders to `.apworld`, and add `archipelago.json` manifest files to them.  
-These .apworld files will be output to `build/apworlds` (relative to the Archipelago root directory).  
-The `archipelago.json` file in each .apworld will automatically include the appropriate
-`version` and `compatible_version`.  
-The component can also be called from the command line to allow for specifying a certain list of worlds to build.
-For example, running `Launcher.py "Build APWorlds" -- "Game Name"` will build only the game called `Game Name`.
+In a [source checkout](running%20from%20source.md), choose **Créer des APWorlds** to package the
+world folders. The component writes the archives to `build/apworlds` and fills in `version` and
+`compatible_version` in each `archipelago.json` manifest. The Randopolis release name **V1** is
+separate from both these fields and the core version used by `minimum_ap_version`.
+
+The command line keeps the name `Build APWorlds`. To package just one game without opening the
+output directory, run the following command from the repository root.
+
+```sh
+python Launcher.py "Build APWorlds" -- "Game Name" --skip_open_folder
+```
 
 If a world folder has an `archipelago.json` in its root, any fields it contains will be carried over.  
 So, a world folder with an `archipelago.json` that looks like this:

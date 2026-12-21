@@ -48,7 +48,7 @@ It defaults to `{folder_name}_options` if undefined, i.e. `worlds/factorio/...` 
 
 Worlds define the layout of their config section using type annotation of the variable `settings` in the class.
 The type has to inherit from `settings.Group`. Each value in the config can have a comment by subclassing a built-in
-type. Some helper types are defined in `settings.py`, see [Types](#Types) for a list.```
+type. Some helper types are defined in `settings.py`, see [Types](#types) for a list.
 
 Inside the class code, you can then simply use `self.settings.rom_file` to get the value.
 In case of paths they will automatically be read as absolute file paths. No need to use user_path or local_path.
@@ -122,7 +122,7 @@ Will open a file browser if the file is missing when in GUI mode.
 
 If the file is used in the world's `generate_output`, make sure to add a `stage_assert_generate` that checks if the
 file is available, otherwise generation may fail at the very end.
-See also [world api.md](https://github.com/ArchipelagoMW/Archipelago/blob/main/docs/world%20api.md#generation).
+See also [world api.md](world%20api.md#generation).
 
 #### class method validate(cls, path: str)
 
@@ -141,6 +141,7 @@ Human-readable name to use in file browser
 
 Instead of storing the path, copy the file.
 
+<a id="md5s"></a>
 #### md5s: list[str | bytes]
 
 Provide md5 hashes as hex digests or raw bytes for automatic validation.

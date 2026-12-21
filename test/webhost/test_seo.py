@@ -56,6 +56,9 @@ class TestSEO(TestBase):
         root = ElementTree.fromstring(response.data)
         locations = [entry.text for entry in root.findall("{*}url/{*}loc")]
         self.assertGreater(len(locations), 7)
+        for guide in ("setup_fr", "setup_en", "other_fr", "other_en"):
+            self.assertIn(f"https://xolan.zerandia.fr/tutorial/Archipelago/{guide}", locations)
+        self.assertNotIn("https://xolan.zerandia.fr/tutorial/Archipelago/commands_en", locations)
         self.assertEqual(len(locations), len(set(locations)))
         for location in locations:
             with self.subTest(location=location):

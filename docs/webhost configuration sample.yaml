@@ -1,65 +1,78 @@
-# This is a sample configuration for the Web host.
-# If you wish to change any of these,  rename this file to config.yaml
-# Default values are shown here.  Uncomment and change the values as desired.
+# Sample configuration for the Randopolis WebHost.
+# Copy this file to config.yaml in the repository root and uncomment the options you want to change.
+# The two enabled values are for a local test. Change HOST_ADDRESS before inviting remote players.
+# WebHostLib/__init__.py defines the application defaults.
 
-# TODO
+# Serve the website from WebHost.py. Set to false when serving the Flask app through a WSGI server such as Gunicorn.
 #SELFHOST: true
 
-# Maximum concurrent world gens
+# Start the WebHost generation worker pool in this process.
+#SELFGEN: true
+
+# Maximum number of concurrent generator worker processes when SELFGEN is enabled.
 #GENERATORS: 8
 
-# TODO
+# Start room-hosting processes from this WebHost process.
+# Set false when another process or service manages room hosting.
 #SELFLAUNCH: true
 
-# TODO
+# Number of concurrent room-hoster processes when SELFLAUNCH is enabled.
+#HOSTERS: 8
+
+# Enable Flask debug mode. Leave disabled for deployed instances.
 #DEBUG: false
 
-# Web hosting port
-#PORT: 80
+# Website port used when SELFHOST is true. The application default is 80.
+PORT: 8080
 
-# Ports used for game hosting. Values can be specific ports, port ranges or both. Default is: [49152-65535, 0]
-# Zero means it will use a random free port if there is no free port in the ranges specified
-# Examples of valid values: [40000-41000, 49152-65535]
-# If ports within the range(s) are already in use, the WebHost will fallback to the default [49152-65535, 0] range.
-#GAME_PORTS: [49152-65535, 0]
+# Ports available to hosted game rooms. Values can be individual ports, ranges, or 0.
+# Including 0 allows the operating system to choose a free ephemeral port when configured ports are unavailable.
+#GAME_PORTS: ["49152-65535", 0]
 
-# Place where uploads go.
+# Maximum time in seconds since a room's last activity for it to be hosted automatically.
+#MAX_ROOM_TIMEOUT: 259200
+
+# Delete rooms after this many inactive days and old seeds without rooms.
+# Zero disables age-based deletion. Keep a backup before enabling cleanup.
+#ROOM_AUTO_DELETE: 0
+
+# Directory for uploaded files. Relative paths are resolved from the repository root.
 #UPLOAD_FOLDER: uploads
 
-# Maximum upload size.  Default is 64 megabyte (64 * 1024 * 1024)
+# Maximum request upload size, in bytes. Default is 64 MiB.
 #MAX_CONTENT_LENGTH: 67108864
 
-# Secret key used to determine important things like cookie authentication of room/seed page ownership.
-# If you wish to deploy, uncomment the following line and set it to something not easily guessable.
-# SECRET_KEY: "Your secret key here"
+# Set a unique, unpredictable secret for a deployed instance. Keep the value private and do not reuse this placeholder.
+#SECRET_KEY: "replace-with-a-private-random-secret"
 
-# Slot limit to post a generation to Generator process pool instead of rolling directly in WebHost process
+# Player-slot count at which a generation request is sent to generator workers instead of running in the WebHost request.
 #JOB_THRESHOLD: 1
 
-# After what time in seconds should generation be aborted, freeing the queue slot. Can be set to None to disable.
+# Abort a queued generation after this many seconds. Set to null to disable the timeout.
 #JOB_TIME: 600
 
-# Memory limit for Generator processes in bytes, -1 for unlimited. Currently only works on Linux.
+# Memory limit for each generator process, in bytes. This setting currently applies only on Linux; -1 is unlimited.
 #GENERATOR_MEMORY_LIMIT: 4294967296
 
-# waitress uses one thread for I/O, these are for processing of view that get sent
+# Number of threads used by Waitress when SELFHOST is true. Gunicorn has its own worker and thread settings.
 #WAITRESS_THREADS: 10
 
-# Database provider details:
+# Database provider configuration. The SQLite filename must be an absolute path.
 #PONY:
 #  provider: "sqlite"
-#  filename: "ap.db3" # This MUST be the ABSOLUTE PATH to the file.
+#  filename: "/absolute/path/to/ap.db3"
 #  create_db: true
 
-# Maximum number of players that are allowed to be rolled on the server. After this limit, one should roll locally and upload the results.
+# Maximum number of player slots accepted by WebHost generation requests.
 #MAX_ROLL: 20
 
-# TODO
-#CACHE_TYPE: "simple"
+# Flask-Caching backend. SimpleCache is the in-process default.
+#CACHE_TYPE: "SimpleCache"
 
-# Host Address.  This is the address encoded into the patch that will be used for client auto-connect.
-#HOST_ADDRESS: archipelago.gg
+# Address encoded into generated game patches for clients to use when connecting to a hosted room.
+# Leave unset to let WebHost attempt to detect a public IPv4 address, or set a reachable hostname/IP explicitly.
+HOST_ADDRESS: 127.0.0.1
 
-# Asset redistribution rights.  If true, the host affirms they have been given explicit permission to redistribute
-# the proprietary assets in WebHostLib
-#ASSET_RIGHTS: false
+# Optional origin used for canonical links and the sitemap when the website has a different address.
+# Include the scheme and, if needed, a port. Use the site root without a path, query or fragment.
+#PUBLIC_WEB_URL: "https://play.example.org"

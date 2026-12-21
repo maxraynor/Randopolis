@@ -1,13 +1,13 @@
-# Archipelago API
+<a id="archipelago-api"></a>
+# Randopolis World API
 
-This document tries to explain some aspects of the Archipelago World API used when implementing the generation logic of
-a game.
+This document explains the Archipelago World API as used by the Randopolis fork when implementing game generation.
 
 Client implementation is out of scope of this document. Please refer to an existing game that provides a similar API to
 yours, and the following documents:
 
-* [network protocol.md](https://github.com/ArchipelagoMW/Archipelago/blob/main/docs/network%20protocol.md)
-* [adding games.md](https://github.com/ArchipelagoMW/Archipelago/blob/main/docs/adding%20games.md)
+* [network protocol.md](network%20protocol.md)
+* [adding games.md](adding%20games.md)
 
 Archipelago will be abbreviated as "AP" from now on.
 
@@ -18,7 +18,7 @@ Clients that connect to the server to sync items can be in any language that all
 
 ## Coding style
 
-AP follows a [style guide](https://github.com/ArchipelagoMW/Archipelago/blob/main/docs/style.md).
+Randopolis follows the local [style guide](style.md).
 When in doubt, use an IDE with a code-style linter, for example PyCharm Community Edition.
 
 ## Docstrings
@@ -42,7 +42,7 @@ class MyGameWorld(World):
 
 This section covers various classes and objects you can use for your world. While some of the attributes and methods
 are mentioned here, not all of them are, but you can find them in
-[`BaseClasses.py`](https://github.com/ArchipelagoMW/Archipelago/blob/main/BaseClasses.py).
+[`BaseClasses.py`](../BaseClasses.py).
 
 ### World Class
 
@@ -52,7 +52,7 @@ for each player of the game for any given generated multiworld.
 ### WebWorld Class
 
 A `WebWorld` class contains specific attributes and methods that can be modified for your world specifically on the
-webhost:
+[Randopolis WebHost](https://randopolis.fr/):
 
 * `options_page` can be changed to a link instead of an AP-generated options page.
 
@@ -60,7 +60,7 @@ webhost:
   defaults to `False`, but world authors are encouraged to set it to `True` for nicer-looking documentation that looks
   good on both the WebHost and the YAML template.
 
-  [Option documentation]: /docs/options%20api.md#option-documentation
+  [Option documentation]: options%20api.md#option-documentation
 
 * `theme` to be used for your game-specific AP pages. Available themes:
 
@@ -213,7 +213,7 @@ These settings are accessible through `self.settings.<setting_name>` or `cls.set
 
 Users can set these in their `host.yaml` file. Some settings may automatically open a file browser if a file is missing.
 
-Refer to [settings api.md](https://github.com/ArchipelagoMW/Archipelago/blob/main/docs/settings%20api.md) for details.
+Refer to [settings api.md](settings%20api.md) for details.
 
 ### Locations
 
@@ -277,7 +277,8 @@ like entrance randomization in logic.
 
 Regions have a list called `exits`, containing `Entrance` objects representing transitions to other regions.
 
-There must be one special region (Called "Menu" by default, but configurable using [origin_region_name](https://github.com/ArchipelagoMW/Archipelago/blob/main/worlds/AutoWorld.py#L310-L311)),
+There must be one special region (called "Menu" by default, but configurable with `origin_region_name` in
+[`AutoWorld.py`](../worlds/AutoWorld.py)),
 from which the logic unfolds. AP assumes that a player will always be able to return to this starting region by resetting the game ("Save and quit").
 
 ### Entrances
@@ -292,7 +293,7 @@ generation (entrance randomization).
 An access rule is a function that returns `True` or `False` for a `Location` or `Entrance` based on the current `state`
 (items that have been collected).
 
-The two possible ways to make a [CollectionRule](https://github.com/ArchipelagoMW/Archipelago/blob/main/worlds/generic/Rules.py#L10) are:
+The two possible ways to make a [CollectionRule](../BaseClasses.py) are:
 - `def rule(state: CollectionState) -> bool:`
 - `lambda state: ... boolean expression ...`
 
@@ -317,7 +318,7 @@ Even doing `state.can_reach_location` or `state.can_reach_entrance` is problemat
 You can use `multiworld.register_indirect_condition(region, entrance)` to explicitly tell the generator that, when a given region becomes accessible, it is necessary to re-check a specific entrance.
 You **must** use `multiworld.register_indirect_condition` if you perform this kind of `can_reach` from an entrance access rule, unless you have a **very** good technical understanding of the relevant code and can reason why it will never lead to problems in your case.
 
-Alternatively, you can set [world.explicit_indirect_conditions = False](https://github.com/ArchipelagoMW/Archipelago/blob/main/worlds/AutoWorld.py#L301-L304),
+Alternatively, you can set [`world.explicit_indirect_conditions = False`](../worlds/AutoWorld.py),
 avoiding the need for indirect conditions at the expense of performance.
 
 ### Item Rules
@@ -438,7 +439,7 @@ class MyGameItem(Item):
 
 By convention, this class definition will either be placed in your `__init__.py` or your `items.py`. For a more
 elaborate example see
-[`worlds/oot/Items.py`](https://github.com/ArchipelagoMW/Archipelago/blob/main/worlds/oot/Items.py).
+[`worlds/oot/Items.py`](../worlds/oot/Items.py).
 
 ### Your Location Type
 
@@ -703,10 +704,10 @@ def set_rules(self) -> None:
 
 Custom methods can be defined for your logic rules. The access rule that ultimately gets assigned to the Location or
 Entrance should be
-a [`CollectionRule`](https://github.com/ArchipelagoMW/Archipelago/blob/main/worlds/generic/Rules.py#L10).
+a [`CollectionRule`](../BaseClasses.py).
 Typically, this is done by defining a lambda expression on demand at the relevant bit, typically calling other
 functions, but this can also be achieved by defining a method with the appropriate format and assigning it directly.
-For an example, see [The Messenger](/worlds/messenger/rules.py).
+For an example, see [The Messenger](../worlds/messenger/rules.py).
 
 ```python
 # logic.py
@@ -910,16 +911,15 @@ the `.md` files in your world's `/docs` directory.
 
 The game info page is for a short breakdown of what your game is and how it works in Archipelago. Any additional
 information that may be useful to the player when learning your randomizer should also go here. The file name format
-is `<language key>_<game name>.md`. While you can write these docs for multiple languages, currently only the english
-version is displayed on the website.
+is `<language key>_<game name>.md`. Keep each supported language in `game_info_languages` with a matching file. The
+Randopolis site's supported-games page links to French pages and falls back to English when a French file is missing.
 
 #### Tutorials
 
-Your game can have as many tutorials in as many languages as you like, with each one having a relevant `Tutorial`
-defined in the `WebWorld`. The file name you use isn't particularly important, but it should be descriptive of what
-the tutorial covers, and the name of the file must match the relative URL provided in the `Tutorial`. Currently,
-the JS that determines this ignores the provided file name and will search for `game/document_lang.md`, where
-`game/document/lang` is the provided URL.
+Your game can have tutorials in multiple languages, with one `Tutorial` in the `WebWorld` for each guide file. Set
+`Tutorial.file_name` to the Markdown file in the world's `docs/` folder (for example, `setup_en.md`); the WebHost uses
+that filename to serve the page. `Tutorial.link` is currently unused. Give translations the same tutorial name and
+description so the landing page groups them together, and set each `Tutorial.language` to the language of its file.
 
 ### Tests
 

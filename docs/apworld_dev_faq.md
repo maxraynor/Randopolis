@@ -76,7 +76,7 @@ In an ideal situation your system for producing locations and items wouldn't lea
 unbalanced. But in real, complex situations, that might be unfeasible.
 
 If that's the case, you can create extra filler based on the difference between your unfilled locations and your
-itempool by comparing [get_unfilled_locations](https://github.com/ArchipelagoMW/Archipelago/blob/main/BaseClasses.py#:~:text=get_unfilled_locations)
+itempool by comparing [`get_unfilled_locations`](../BaseClasses.py)
 to your list of items to submit
 
 Note: to use self.create_filler(), self.get_filler_item_name() should be defined to only return valid filler item names

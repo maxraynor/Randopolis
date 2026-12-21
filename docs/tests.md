@@ -6,7 +6,7 @@ steps on how to write your own.
 ## Generic Tests
 
 Some generic tests are run on every World to ensure basic functionality with default options. These basic tests can be
-found in the [general test directory](/test/general).
+found in the [general test directory](../test/general).
 
 ## Defining World Tests
 
@@ -22,7 +22,7 @@ it complicates test discovery because some worlds also put actual tests into `__
 ### WorldTestBase
 
 In order to test basic functionality of varying options, as well as to test specific edge cases or that certain
-interactions in the world interact as expected, you will want to use the [WorldTestBase](/test/bases.py). This class
+interactions in the world interact as expected, you will want to use the [WorldTestBase](../test/bases.py). This class
 comes with the basics for test setup as well as a few preloaded tests that most worlds might want to check on varying
 options combinations.
 
@@ -78,7 +78,7 @@ When tests are run, this class will create a multiworld with a single player hav
 generic tests, as well as the new custom test. Each test method definition will create its own separate solo multiworld
 that will be cleaned up after. If you don't want to run the generic tests on a base, `run_default_tests` can be
 overridden. For more information on what methods are available to your class, check the
-[WorldTestBase definition](/test/bases.py#L106).
+[WorldTestBase definition](../test/bases.py).
 
 #### Alternatives to WorldTestBase
 
@@ -98,7 +98,7 @@ for multiple inputs) the base test. Some important things to consider when attem
   timing data, so they are not suitable for slow tests.
 
 * Archipelago's tests are test-runner-agnostic. That means tests are not allowed to use e.g. `@pytest.mark.parametrize`.
-  Instead, we define our own parametrization helpers in [test.param](/test/param.py).
+  Instead, we define our own parametrization helpers in [test.param](../test/param.py).
 
 * Classes inheriting from `WorldTestBase`, including those created by the helpers in `test.param`, will run all
   base tests by default, make sure the produced tests actually do what you aim for and do not waste a lot of
@@ -128,10 +128,11 @@ You can run ModuleUpdate.py by right-clicking ModuleUpdate.py and selecting `Run
 After running ModuleUpdate.py you may still get a `ModuleNotFoundError: No module named 'flask'` for the webhost tests. 
 If this happens, run WebHost.py by right-clicking it and selecting `Run 'WebHost'`. Make sure to press enter when prompted. 
 Unless you configured PyCharm to use pytest as a test runner, you may get import failures. To solve this, 
-edit the run configuration, and set the working directory to the Archipelago directory which contains all the project files. 
+edit the run configuration, and set the working directory to the Randopolis repository root, which contains all the
+project files.
 
 If you only want to run your world's defined tests, repeat the steps for the test directory within your world.
-Your working directory should be the root Archipelago directory and the script should be the 
+Your working directory should be the Randopolis repository root and the script should be the
 tests folder within your world.
 
 You can also find the 'Archipelago Unittests' as an option in the dropdown at the top of the window
@@ -143,24 +144,27 @@ variable to your world's folder name.
 
 #### Running Tests without Pycharm
 
-Run `pip install pytest pytest-subtests`, then use your IDE to run tests or run `pytest` from the source folder.
+After setting up the repository using [running from source](running%20from%20source.md), install the test dependencies
+with `pip install -r ci-requirements.txt`. Then use your IDE or run `pytest` from the repository root.
 
 #### Running Tests for Specific Worlds
 
-Set the `AP_TEST_WORLDS` environment variable to a comma-separated list of world **folder** names to scope a run
-to just those worlds:
+Set the `AP_TEST_WORLDS` environment variable to a comma-separated list of world **folder** names to scope a run to
+just those worlds. In PowerShell, for example:
 
-```
-AP_TEST_WORLDS=apquest pytest
+```powershell
+$env:AP_TEST_WORLDS = "apquest"
+pytest
 ```
 
-Pass several worlds with a comma, e.g. `AP_TEST_WORLDS=apquest,pokemon_emerald`. Add
-`--continue-on-collection-errors` if your environment is missing the webhost requirements (`flask`, etc.).
+In Command Prompt, use `set AP_TEST_WORLDS=apquest` before running `pytest`. In macOS or Linux shells, use
+`AP_TEST_WORLDS=apquest pytest`.
+
+Set the value to `apquest,pokemon_emerald` to test more than one world. Add `--continue-on-collection-errors` if your
+environment is missing the WebHost requirements (`flask`, etc.).
 
 #### Running Tests Multithreaded
 
-pytest can run multiple test runners in parallel with the pytest-xdist extension.
+pytest can run multiple test runners in parallel with pytest-xdist, which is included in `ci-requirements.txt`.
 
-Install with `pip install pytest-xdist`.
-
-Run with `pytest -n12` to spawn 12 process that each run 1/12th of the tests.
+Run with `pytest -n 12` to start 12 workers that divide the tests.

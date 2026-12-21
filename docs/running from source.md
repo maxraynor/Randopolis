@@ -1,105 +1,107 @@
 # Running From Source
 
-If you just want to play and there is a compiled version available on the
-[Archipelago releases page](https://github.com/ArchipelagoMW/Archipelago/releases),
-use that version. These steps are for developers or platforms without compiled releases available.
+**Just joining a room?** The Randopolis V1 launcher is for Windows x64. Download `Randopolis-Setup-win-x64.exe`
+from [Randopolis Releases](https://github.com/maxraynor/Randopolis/releases) and follow the
+[installation guide](../deploy/windows/README.md). On [Linux](#linux) and [macOS](#macos), use the Archipelago
+client for your game. Keep the same Randopolis room, select **Jouer avec Archipelago** if a protocol handler
+is available, or enter the host, port and player name manually.
+
+The rest of this guide is for contributors and server operators. Get the [Randopolis source](https://github.com/maxraynor/Randopolis/tree/DEV)
+or [clone the development branch](#optional-git). Run all commands from the repository root.
+Randopolis uses Archipelago’s game modules, generator, server and network protocol.
 
 ## General
 
-What you'll need:
- * [Python 3.12.10 or newer but less than 3.14](https://www.python.org/downloads/), not the Windows Store version
-   * On Windows, please consider only using the latest supported version in production environments since security
-     updates for older versions are not easily available.
- * pip: included in downloads from python.org, separate in many Linux distributions
- * Matching C compiler
-   * possibly optional, read operating system specific sections
+- Use Python 3.12.10 through 3.13.x on Windows and macOS. Linux accepts 3.12.0 through 3.13.x.
+  See [ModuleUpdate.py](../ModuleUpdate.py) for the version checks.
+- Use pip inside a virtual environment. Some dependencies need a matching C/C++ compiler if a wheel is unavailable.
+- Run `python ModuleUpdate.py` to check the project and bundled world dependencies. It prompts before installing
+  packages. Use `-y` to accept those prompts automatically.
 
-Then run any of the starting point scripts, like Generate.py, and the included ModuleUpdater should prompt to install or update the
-required modules and after pressing enter proceed to install everything automatically.
-After this, you should be able to run the programs.
+| Task | From an activated environment |
+| --- | --- |
+| Open the Windows launcher | Run `python Launcher.py`. Use **Options Creator** for an individual YAML or **Créer les modèles d'options** for templates. |
+| Generate locally | Put the player YAMLs in `Players` and run `python Generate.py`. The output directory defaults to `output`. |
+| Host a generated seed | Run `python MultiServer.py "output/AP_12345.zip"` with the actual archive path. |
+| Run the WebHost | Install its additional dependencies with `python ModuleUpdate.py -a WebHostLib/requirements.txt`. Prepare a local configuration as described below, then run `python WebHost.py`. |
 
- * `Launcher.py` gives access to many components, including clients registered in `worlds/LauncherComponents.py`.
-    * The Launcher button "Generate Template Options" will generate default yamls for all worlds.
- * With yaml(s) in the `Players` folder, `Generate.py` will generate the multiworld archive.
- * `MultiServer.py`, with the filename of the generated archive as a command line parameter, will host the multiworld locally.
-    * `--log_network` is a command line parameter useful for debugging.
- * `WebHost.py` will host the website on your computer.
-    * You can copy `docs/webhost configuration sample.yaml` to `config.yaml`
-    to change WebHost options (like the web hosting port number).
+For a local WebHost, create `config.yaml` in the repository root. Start with a web port you can bind
+and a room address reachable from the test client. For example, when both run on the same machine, use
 
+```yaml
+PORT: 8080
+HOST_ADDRESS: 127.0.0.1
+GAME_PORTS: ["38281-38290"]
+```
+
+Open [the local WebHost](http://127.0.0.1:8080/) and check the room port separately.
+Keep test instances isolated from live databases and use a private, persistent `SECRET_KEY` for deployments.
+See the [configuration reference](webhost%20configuration%20sample.yaml), [WebHost guide](../WebHostLib/README.md)
+and [container setup](deploy%20using%20containers.md).
 
 ## Windows
 
-Recommended steps
- * Download and install a "Windows installer (64-bit)" from the [Python download page](https://www.python.org/downloads)
-   * [read above](#General) which versions are supported
+Install 64-bit [Python](https://www.python.org/downloads/) from python.org with the Python launcher.
+If pip needs a compiler, install the **Desktop development with C++** workload in
+[Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/).
 
- * **Optional**: Download and install Visual Studio Build Tools from
-   [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/).
-   * Refer to [Windows Compilers on the python wiki](https://wiki.python.org/moin/WindowsCompilers) for details. 
-     Generally, selecting the box for "Desktop Development with C++" will provide what you need.
-   * Build tools are not required if all modules are installed pre-compiled. Pre-compiled modules are pinned on
-     [Discord in #ap-core-dev](https://discord.com/channels/731205301247803413/731214280439103580/905154456377757808)
+In PowerShell, use the following commands. Substitute `-3.12` if you installed a supported Python 3.12 build.
 
- * It is recommended to use [PyCharm IDE](https://www.jetbrains.com/pycharm/)
- * Run ModuleUpdate.py which will prompt installation of missing modules, press enter to confirm
-   * In PyCharm: right-click ModuleUpdate.py and select `Run 'ModuleUpdate'`
-   * Without PyCharm: open a command prompt in the source folder and type `py ModuleUpdate.py`
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python ModuleUpdate.py
+python Launcher.py
+```
 
+The [Windows packaging guide](../deploy/windows/README.md) covers executable names, installer creation
+and the registration of `randopolis://` and `archipelago://`. Running from source alone does not register them.
 
 ## macOS
 
-Refer to [Guide to Run Archipelago from Source Code on macOS](../worlds/generic/docs/mac_en.md).
-
+Follow the [Archipelago macOS guide](https://archipelago.gg/tutorial/Archipelago/mac_en) using the upstream
+Archipelago sources. Use the settings shown on your Randopolis room page when connecting to the server.
 
 ## Linux
 
-If your Linux distribution ships a compatible Python version (see [General](#general)) and pip, you can use that,
-otherwise you may need to install Python from a 3rd party. Refer to documentation of your Linux distribution.
+For play, use the [Archipelago AppImage](https://github.com/ArchipelagoMW/Archipelago/releases)
+and the [game’s setup guide](https://randopolis.fr/tutorial/).
 
-Installing a C compiler is usually optional. The package is typically named `gcc`, sometimes another package with the
-base build tools may be required, i.e. `build-essential` (Debian/Ubuntu) or `base-devel` (Arch).
+For development or hosting on Linux, install Python and pip. Native builds may need a compiler toolchain such
+as `build-essential` on Debian or Ubuntu. Activate the environment before running the relevant command in
+[General](#general).
 
-After getting the source code, it is strongly recommended to create a
-[venv](https://docs.python.org/3/tutorial/venv.html) (Virtual Environment)
-by hand or using an IDE, such as PyCharm, because Archipelago requires specific versions of Python packages.
-
-Run `python ModuleUpdate.py` in the project root to install packages, run `python Launcher.py` to run the Launcher.
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python ModuleUpdate.py
+```
 
 ### Building
 
-Builds contain (almost) all dependencies to run Archipelago on any Linux distribution that is as new or newer than the
-one it was built on. Beware that currently only the oldest Ubuntu LTS available in GitHub actions is supported for that.
-This means the easiest way to generate a build is by running the `Build` action from GitHub actions instead of building
-locally. If you still want to, e.g. for local testing, you can by running
-
-`python setup.py build_exe` to generate a binary distribution of Archipelago in `build/`. Or to generate an AppImage
-first generate the binary distribution and then run `python setup.py bdist_appimage` to populate `dist/`. You need to
-put an `appimagetool` into the directory you run the command from, rename it to `appimagetool` and make it executable.
-
+The [packaging script](../setup.py) retains Archipelago’s build targets for contributors.
+`python setup.py build_exe` builds into `build/`. The Linux `bdist_appimage` target also requires an executable
+`appimagetool` in the working directory. Randopolis V1 distributes the Windows installer.
 
 ## Optional: SNI
 
-[SNI](https://github.com/alttpo/sni/blob/main/README.md) is required to use SNIClient. If not integrated into the project, it has to be started manually.
-
-You can get the latest SNI release at [SNI Github releases](https://github.com/alttpo/sni/releases).
-It should be dropped as "SNI" into the root folder of the project. Alternatively, you can point the sni setting in
-host.yaml at your SNI folder.
-
+[SNI](https://github.com/alttpo/sni/blob/main/README.md) connects supported SNES games to the client.
+Download a compatible [SNI release](https://github.com/alttpo/sni/releases) and place the extracted `SNI` folder
+in the repository root, configure the `sni` setting in `host.yaml`, or start SNI separately.
 
 ## Optional: Git
 
-[Git](https://git-scm.com) is required to install some of the packages that Archipelago depends on.
-It may be possible to run Archipelago from source without it, at your own risk.
+To clone the Randopolis development branch, run
 
-It is also generally recommended to have Git installed and understand how to use it, especially if you're thinking about contributing.
+```sh
+git clone --branch DEV https://github.com/maxraynor/Randopolis.git
+cd Randopolis
+```
 
-You can download the latest release of Git at [The downloads page on the Git website](https://git-scm.com/downloads).
-
-Beyond that, there are also graphical interfaces for Git that make it more accessible.
-For repositories on GitHub (such as this one), [GitHub Desktop](https://desktop.github.com) is one such option.
-PyCharm has a built-in version control integration that supports Git.
+You can also download the [DEV source archive](https://github.com/maxraynor/Randopolis/archive/refs/heads/DEV.zip).
+Some dependencies, including the Python 3.13 WebHost database package, require Git during installation.
 
 ## Running tests
 
-Information about running tests can be found in [tests.md](https://github.com/ArchipelagoMW/Archipelago/blob/main/docs/tests.md#running-tests)
+See [Running tests](tests.md#running-tests) for the Python suite and the [C++ test guide](../test/cpp/README.md)
+for native extensions.

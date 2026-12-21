@@ -3,7 +3,7 @@
 This document covers some of the generic options available using Archipelago's options handling system.
 
 For more information on where these options go in your world please refer to:
- - [world api.md](/docs/world%20api.md)
+ - [world api.md](world%20api.md)
 
 Archipelago will be abbreviated as "AP" from now on.
 
@@ -90,7 +90,7 @@ class ExampleWorld(World):
 Options' [docstrings] are used as their user-facing documentation. They're displayed on the WebHost setup page when a
 user hovers over the yellow "(?)" icon, and included in the YAML templates generated for each game.
 
-[docstrings]: /docs/world%20api.md#docstrings
+[docstrings]: world%20api.md#docstrings
 
 The WebHost can display Option documentation either as plain text with all whitespace preserved (other than the base
 indentation), or as HTML generated from the standard Python [reStructuredText] format. Although plain text is the

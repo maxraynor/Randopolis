@@ -1,5 +1,6 @@
 import re
 from collections import Counter
+from urllib.parse import unquote
 
 import mistune
 from werkzeug.utils import secure_filename
@@ -9,6 +10,21 @@ __all__ = [
     "ImgUrlRewriteInlineParser",
     'render_markdown',
 ]
+
+
+def _heading_slug(text: str) -> str:
+    return re.sub(r"[^\w\- ]", "", text.lower()).replace(" ", "-").strip("-")
+
+
+# Map obsolete fragments and hosted actions in game guides to this WebHost.
+# Keep upstream downloads, documentation and APWorld files intact.
+_GUIDE_LINKS = {
+    "../../Archipelago/setup/en#generating-a-game": "/tutorial/Archipelago/setup_en#generating-a-game",
+    "/tutorial/Archipelago/commands/en#remote-commands": "/tutorial/Archipelago/commands_en#server-commands",
+    "/glossary/en/#burger-king-/-bk-mode": "/glossary/en/#burger-king--bk-mode",
+    "https://archipelago.gg/generate": "/generate",
+    "https://archipelago.gg/games/Kingdom%20Hearts/player-options": "/games/Kingdom%20Hearts/player-options",
+}
 
 
 class ImgUrlRewriteInlineParser(mistune.InlineParser):
@@ -29,9 +45,23 @@ class ImgUrlRewriteInlineParser(mistune.InlineParser):
 
     def parse_link(self, m: re.Match[str], state: mistune.InlineState) -> int | None:
         res = super().parse_link(m, state)
-        if res is not None and state.tokens and state.tokens[-1]["type"] == "image":
-            image_token = state.tokens[-1]
-            url: str = image_token["attrs"]["url"]
+        if res is None or not state.tokens:
+            return res
+
+        token = state.tokens[-1]
+        if token["type"] == "link":
+            attrs = token["attrs"]
+            target = attrs["url"]
+            if target in _GUIDE_LINKS:
+                attrs["url"] = _GUIDE_LINKS[target]
+            elif target.startswith("#"):
+                fragment = unquote(target[1:])
+                headings = state.env.get("heading_ids", ())
+                slug = _heading_slug(fragment)
+                if fragment not in headings and slug in headings:
+                    attrs["url"] = "#" + slug
+        elif token["type"] == "image":
+            url: str = token["attrs"]["url"]
             if not url.startswith("/") and not "://" in url:
                 # replace relative URL to another world's doc folder with the webhost folder layout
                 if url.startswith("../../") and "/docs/" in self.relative_url_base:
@@ -42,7 +72,7 @@ class ImgUrlRewriteInlineParser(mistune.InlineParser):
                             url = "/".join(parts[1:2] + [secure_filename(game_name)] + parts[4:])
                 # change relative URL to point to deployment folder
                 url = f"{self.relative_url_base}/{url}"
-                image_token['attrs']['url'] = url
+                token["attrs"]["url"] = url
         return res
 
 
@@ -60,10 +90,7 @@ def render_markdown(path: str, img_url_base: str | None = None) -> str:
     heading_id_count: Counter[str] = Counter()
 
     def heading_id(text: str) -> str:
-        nonlocal heading_id_count
-
-        # there is no good way to do this without regex
-        s = re.sub(r"[^\w\- ]", "", text.lower()).replace(" ", "-").strip("-")
+        s = _heading_slug(text)
         n = heading_id_count[s]
         heading_id_count[s] += 1
         if n > 0:
@@ -71,13 +98,16 @@ def render_markdown(path: str, img_url_base: str | None = None) -> str:
         return s
 
     def id_hook(_: mistune.Markdown, state: mistune.BlockState) -> None:
+        state.env["heading_ids"] = set()
         for tok in state.tokens:
-            if tok["type"] == "heading" and tok["attrs"]["level"] < 4:
+            if tok["type"] == "heading":
                 text = tok["text"]
                 assert isinstance(text, str)
                 unique_id = heading_id(text)
+                state.env["heading_ids"].add(unique_id)
                 tok["attrs"]["id"] = unique_id
-                tok["text"] = f"<a href=\"#{unique_id}\">{text}</a>"  # make header link to itself
+                if tok["attrs"]["level"] < 4:
+                    tok["text"] = f"<a href=\"#{unique_id}\">{text}</a>"  # make header link to itself
 
     markdown.before_render_hooks.append(id_hook)
     if img_url_base:
