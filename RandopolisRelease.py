@@ -15,7 +15,7 @@ if sys.platform == "win32" and getattr(sys, "frozen", False):
     from BUILD_CONSTANTS import RANDOPOLIS_PIN as _PIN  # type: ignore[import-not-found]
     from BUILD_CONSTANTS import RANDOPOLIS_TAG as CURRENT_TAG
 else:
-    CURRENT_TAG = "V1.1.0-beta.2"
+    CURRENT_TAG = "V1.1.0"
     _PIN = ""
 
 INSTALLER = "Randopolis-Setup-win-x64.exe"
