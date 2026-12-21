@@ -71,6 +71,7 @@
     RPGlyph:
         text: app.icons.get(root.glyph, "")
         color: root.foreground
+        disabled_color: ink if root.selected else muted
         font_size: "19sp" if root.variant in ("nav", "filter", "link", "footer") else "22sp"
         width: self.font_size + dp(1) if root.glyph else 0
     RPText:
@@ -83,6 +84,7 @@
         font_name: "LexendMedium"
         font_size: sp(13 if root.variant in ("footer", "link", "filter") or app.small else 15)
         color: root.foreground
+        disabled_color: ink if root.selected else muted
 
 <ArtTile>:
     on_release: app.open_builtin(self.action)
@@ -275,6 +277,135 @@
             Rectangle:
                 pos: self.x, self.center_y
                 size: self.width, 1
+
+<ReleaseControls@BoxLayout>:
+    busy: app.update_state in ("downloading", "canceling", "preparing")
+    available: app.update_state == "available" and app.update_installable
+    orientation: "vertical"
+    spacing: dp(12)
+    size_hint_y: None
+    height: self.minimum_height
+    BoxLayout:
+        size_hint_y: None
+        height: dp(42)
+        spacing: dp(10)
+        disabled: root.busy
+        opacity: .7 if root.busy else 1
+        KioskAction:
+            id: release_stable
+            variant: "filter"
+            active: app.release_channel == "stable"
+            size_hint_x: 1
+            caption: "Stable"
+            glyph: "shield-check-outline"
+            on_release: app.updates.change_channel("stable")
+        KioskAction:
+            id: release_beta
+            variant: "filter"
+            active: app.release_channel == "beta"
+            size_hint_x: 1
+            caption: "Bêta"
+            glyph: "flask-outline"
+            on_release: app.updates.change_channel("beta")
+    RPText:
+        text: "Versions finales uniquement." if app.release_channel == "stable" else "Versions de test et versions finales, sans retour en arrière."
+        color: muted
+        font_size: "14sp"
+        size_hint_y: None
+        height: self.texture_size[1]
+        text_size: self.width, None
+    BoxLayout:
+        size_hint_y: None
+        height: max(dp(68 if root.available else 64), status_text.texture_size[1] + dp(28))
+        padding: dp(14), dp(10)
+        spacing: dp(11)
+        canvas.before:
+            Color:
+                rgba: rgb("#170e2b")
+            RoundedRectangle:
+                pos: self.pos
+                size: self.size
+                radius: [dp(10)]
+        RPGlyph:
+            text: app.icons["alert-circle-outline" if app.update_state == "error" else "check-circle-outline" if app.update_state == "current" else "download-outline" if app.update_state == "available" else "update"]
+            color: pink if app.update_state == "error" else rgb("#80e0bd") if app.update_state == "current" else gold
+        RPText:
+            id: status_text
+            text: app.update_message
+            text_size: self.width, None
+            font_name: "LexendMedium"
+            font_size: "15sp"
+        # A burst of clicks on Check must never turn into consent to install.
+        KioskAction:
+            id: release_install
+            glyph: "download-outline"
+            caption: "Installer et redémarrer"
+            variant: "primary"
+            visible: root.available
+            on_release: app.updates.install(consented=True)
+    Widget:
+        size_hint_y: None
+        height: dp(6) if root.busy else 0
+        opacity: 1 if root.busy else 0
+        canvas:
+            Color:
+                rgba: line
+            RoundedRectangle:
+                pos: self.pos
+                size: self.size
+                radius: [dp(3)]
+            Color:
+                rgba: gold
+            RoundedRectangle:
+                pos: self.pos
+                size: self.width * app.update_progress, self.height
+                radius: [dp(3)]
+    BoxLayout:
+        size_hint_y: None
+        height: dp(48)
+        spacing: dp(8)
+        KioskAction:
+            id: release_github
+            glyph: "open-in-new"
+            caption: "Versions sur GitHub"
+            variant: "link"
+            visible: not root.busy
+            on_release: app.updates.open_page()
+        Widget:
+        BoxLayout:
+            size_hint_x: None
+            width: self.minimum_width if root.available else 0
+            opacity: 1 if root.available else 0
+            spacing: dp(6)
+            RPGlyph:
+                text: app.icons["shield-check-outline"]
+                color: rgb("#80e0bd")
+            RPText:
+                text: "Signature vérifiée"
+                size_hint_x: None
+                width: self.texture_size[0]
+                text_size: None, None
+                color: rgb("#80e0bd")
+                font_size: "14sp"
+        BoxLayout:
+            size_hint_x: None
+            width: self.minimum_width
+            disabled: app.update_state == "checking" or app.update_wait > 0
+            opacity: .9 if self.disabled else 1
+            KioskAction:
+                id: release_check
+                glyph: "refresh"
+                caption: ("Vérifier dans %d:%02d" % (int(app.update_wait) // 60, int(app.update_wait) % 60)) if app.update_wait > 0 else "Vérifier"
+                variant: "secondary"
+                visible: not root.busy and not root.available
+                on_release: app.updates.check()
+        KioskAction:
+            id: release_cancel
+            glyph: "close"
+            caption: "Annuler le téléchargement"
+            variant: "secondary"
+            visible: app.update_state == "downloading"
+            on_release: app.updates.cancel()
 
 <KioskDialog>:
     auto_dismiss: not self.busy
@@ -780,13 +911,22 @@ FloatLayout:
             KioskAction:
                 id: failures
                 glyph: "alert-outline"
-                caption: (str(app.failure_count) + " en erreur") if app.failure_count else ""
+                caption: str(app.failure_count) if app.small else (str(app.failure_count) + " en erreur") if app.failure_count else ""
                 variant: "footer"
                 active: True
                 visible: bool(app.failure_count)
                 pos_hint: {"center_y": .5}
                 on_release: app.show_failures()
             Widget:
+            KioskAction:
+                id: launcher_update
+                variant: "footer"
+                caption: "Mise à jour" if app.update_state == "available" else app.updates.version
+                glyph: "download-outline" if app.update_state == "available" else "update"
+                active: app.update_state == "available"
+                hint: app.update_message if app.update_state == "available" else "Mises à jour de Randopolis"
+                pos_hint: {"center_y": .5}
+                on_release: app.updates.open()
             KioskAction:
                 id: generation_status
                 visible: bool(app.generation_status) and app.page != "players"
@@ -799,7 +939,7 @@ FloatLayout:
             KioskAction:
                 id: files
                 variant: "footer"
-                caption: "" if app.small and generation_status.visible else "Mes fichiers"
+                caption: "" if app.small or (app.compact and generation_status.visible) else "Mes fichiers"
                 hint: "Mes fichiers"
                 glyph: "folder-outline"
                 on_release: app.show_files()
@@ -807,13 +947,13 @@ FloatLayout:
             KioskAction:
                 id: config
                 variant: "footer"
-                caption: "" if app.small and generation_status.visible else "Paramètres"
+                caption: "" if app.small or (app.compact and generation_status.visible) else "Paramètres"
                 hint: "Paramètres"
                 glyph: "cog-outline"
                 on_release: app.open_builtin("Open host.yaml")
                 pos_hint: {"center_y": .5}
             RPText:
-                text: "Archipelago " + app.version if not app.small else ""
+                text: "Archipelago " + app.version if not app.compact else ""
                 size_hint_x: None
                 width: self.texture_size[0] + dp(12)
                 text_size: None, None

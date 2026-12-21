@@ -41,6 +41,9 @@ $outputPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromP
 if (Test-Path -LiteralPath $outputPath -PathType Leaf) { throw "Output path is a file: $outputPath" }
 New-Item -ItemType Directory -Path $outputPath -Force | Out-Null
 $outputPath = (Resolve-Path -LiteralPath $outputPath).Path
+if (Test-Path -LiteralPath (Join-Path $outputPath 'Randopolis-Setup-win-x64.exe.sig')) {
+    throw 'A signed release already exists here. Choose a new -OutputDir to preserve the tested installer.'
+}
 
 function Test-X64Pe([string] $Path) {
     $stream = [IO.File]::OpenRead($Path)
@@ -104,6 +107,9 @@ try {
 
             $name = [IO.Path]::GetFileName($path)
             $ext = [IO.Path]::GetExtension($name).ToLowerInvariant()
+            if ($ext -in @('.rpkey', '.pfx', '.p12', '.key')) {
+                throw "Signing keys do not belong in the Windows distribution: $path"
+            }
             $parts = $path.Split('/')
             if ($files.Contains($path) -and ($name -like 'Archipelago*.exe' -or $path -eq 'RandopolisLauncher.exe')) {
                 throw "Portable archive still contains a retired executable: $path"
@@ -157,10 +163,19 @@ try {
     try { $manifest = Get-Content -LiteralPath (Join-Path $payload 'manifest.json') -Raw | ConvertFrom-Json }
     catch { throw "Portable archive has an invalid manifest.json: $($_.Exception.Message)" }
     if (-not $manifest.version) { throw 'Portable archive manifest.json has no version.' }
-
     $buildOutput = Join-Path $buildRoot 'out'
     New-Item -ItemType Directory -Path $buildOutput | Out-Null
-    $compilerArgs = @("/DPayloadDir=$payload", "/O$buildOutput", $installerSource)
+    $compilerArgs = @("/DPayloadDir=$payload", "/O$buildOutput")
+    # Pre-updater portable archives can still be packaged for a manual installation.
+    # Their engine-only version cannot be signed as a Randopolis release.
+    if ($manifest.PSObject.Properties['randopolis_tag']) {
+        $tag = $manifest.randopolis_tag
+        if ($tag -isnot [string] -or $tag -cnotmatch '\AV(0|[1-9][0-9]{0,8})(\.(0|[1-9][0-9]{0,8})){2}(-beta\.[1-9][0-9]{0,8})?\z') {
+            throw 'Invalid Randopolis release tag in manifest.json. Expected e.g. V1.1.0 or V1.1.0-beta.1.'
+        }
+        $compilerArgs += "/DRandopolisTag=$tag"
+    }
+    $compilerArgs += $installerSource
     & $compilerPath @compilerArgs
     if ($LASTEXITCODE -ne 0) { throw "Inno Setup compiler failed with exit code $LASTEXITCODE." }
     # Let the installer source define both the display name and the filename.
@@ -171,6 +186,9 @@ try {
 
     $installer = $installers[0]
     $outputExe = Join-Path $outputPath $installer.Name
+    if (Test-Path -LiteralPath "$outputExe.sig") {
+        throw 'A signed release already exists here. Choose a new -OutputDir to preserve the tested installer.'
+    }
     Copy-Item -LiteralPath $installer.FullName -Destination $outputExe -Force
     $hash = (Get-FileHash -LiteralPath $outputExe -Algorithm SHA256).Hash.ToLowerInvariant()
     [IO.File]::WriteAllText("$outputExe.sha256", "$hash  $($installer.Name)`n", [Text.UTF8Encoding]::new($false))

@@ -12,13 +12,17 @@
 #define LegacyLauncher "ArchipelagoLauncher.exe"
 #define LegacyDebugLauncher "ArchipelagoLauncherDebug.exe"
 #define BuildVersion GetVersionNumbersString(PayloadDir + "\" + Launcher)
-#define AppVersion GetStringFileInfo(PayloadDir + "\" + Launcher, "ProductVersion")
+#define EngineVersion GetStringFileInfo(PayloadDir + "\" + Launcher, "ProductVersion")
+#ifndef RandopolisTag
+  #define RandopolisTag EngineVersion
+#endif
+#define AppVersion RandopolisTag
 
 [Setup]
 AppId={{03D0CF1C-2BC3-4D7B-9E6E-A40E36A4EE10}
 AppName={#AppName}
 AppVersion={#AppVersion}
-AppVerName={#AppName} · Archipelago {#AppVersion}
+AppVerName={#AppName} {#AppVersion}
 AppPublisher=Randopolis
 AppPublisherURL=https://randopolis.fr/
 AppSupportURL=https://discord.com/invite/SM95hX9v5z
@@ -26,6 +30,7 @@ VersionInfoCompany=Randopolis
 VersionInfoDescription=Installation de {#AppName}
 VersionInfoVersion={#BuildVersion}
 VersionInfoProductName={#AppName}
+VersionInfoProductTextVersion={#RandopolisTag}
 DefaultDirName={localappdata}\Programs\Randopolis
 DefaultGroupName={#AppName}
 ; Keep user data in place on upgrades, but replace the old Start menu group.
@@ -60,7 +65,7 @@ Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
 
 [Messages]
 WelcomeLabel1={#AppName}
-WelcomeLabel2=%nPréparez vos YAML, générez une seed et rejoignez vos amis depuis le même lanceur.%n%nL’assistant installe le lanceur, les clients et le serveur Archipelago {#AppVersion} pour votre compte Windows.
+WelcomeLabel2=%nPréparez vos YAML, générez une seed et rejoignez vos amis depuis le même lanceur.%n%nL’assistant installe le lanceur {#AppVersion}, les clients et le serveur Archipelago {#EngineVersion} pour votre compte Windows.
 WizardSelectTasks=Liens de partie et raccourcis
 SelectTasksDesc=Choisissez comment ouvrir {#AppName}.
 SelectTasksLabel2=Les liens randopolis:// sont pris en charge automatiquement. Vous pouvez aussi ouvrir les liens archipelago:// avec {#AppName}.
@@ -83,6 +88,7 @@ Name: "{userdesktop}\{#AppName}"; Filename: "{app}\{#Launcher}"; WorkingDir: "{a
 [Run]
 Filename: "{code:DefaultAppsUri}"; Description: "Ouvrir les applications par défaut de Windows"; Flags: postinstall shellexec nowait skipifsilent; Check: NeedsChoice
 Filename: "{app}\{#Launcher}"; WorkingDir: "{app}"; Description: "Lancer {#AppName}"; Flags: nowait postinstall skipifsilent; Check: not NeedsChoice
+Filename: "{app}\{#Launcher}"; WorkingDir: "{app}"; Flags: nowait; Check: IsHandoff
 
 #include "protocol.iss"
 #include "shortcuts.iss"
@@ -91,16 +97,105 @@ Filename: "{app}\{#Launcher}"; WorkingDir: "{app}"; Description: "Lancer {#AppNa
 [Code]
 var
   PreviousInstallDir: String;
+  HandoffProcess: THandle;
+  HandoffReadyFile: String;
+
+function OpenProcess(dwDesiredAccess: LongWord; bInheritHandle: LongBool; dwProcessId: LongWord): THandle;
+  external 'OpenProcess@kernel32.dll stdcall';
+function WaitForSingleObject(hHandle: THandle; dwMilliseconds: LongWord): LongWord;
+  external 'WaitForSingleObject@kernel32.dll stdcall';
+function CloseHandle(hObject: THandle): LongBool;
+  external 'CloseHandle@kernel32.dll stdcall';
+
+function IsHandoff: Boolean;
+begin
+  Result := HandoffReadyFile <> '';
+end;
+
+function IsValidHandoffToken(const Value: String): Boolean;
+var
+  I: Integer;
+begin
+  Result := Length(Value) = 32;
+  if not Result then
+    Exit;
+  for I := 1 to Length(Value) do
+    if Pos(Value[I], '0123456789abcdef') = 0 then begin
+      Result := False;
+      Exit;
+    end;
+end;
+
+function IsDecimal(const Value: String): Boolean;
+var
+  I: Integer;
+begin
+  Result := Value <> '';
+  for I := 1 to Length(Value) do
+    if Pos(Value[I], '0123456789') = 0 then begin
+      Result := False;
+      Exit;
+    end;
+end;
+
+function InitializeSetup: Boolean;
+var
+  Token, ProcessIdText: String;
+  ProcessId: LongInt;
+begin
+  Result := True;
+  HandoffProcess := 0;
+  HandoffReadyFile := '';
+  Token := ExpandConstant('{param:RandopolisHandoff|}');
+  ProcessIdText := ExpandConstant('{param:RandopolisWaitPid|}');
+  if (Token = '') and (ProcessIdText = '') then
+    Exit;
+
+  if not IsValidHandoffToken(Token) or not IsDecimal(ProcessIdText) then begin
+    MsgBox('Le transfert de mise à jour est invalide. Relancez Randopolis et réessayez.', mbError, MB_OK);
+    Result := False;
+    Exit;
+  end;
+  ProcessId := StrToIntDef(ProcessIdText, 0);
+  if ProcessId <= 0 then begin
+    MsgBox('Le transfert de mise à jour est invalide. Relancez Randopolis et réessayez.', mbError, MB_OK);
+    Result := False;
+    Exit;
+  end;
+
+  { Open and pin the exact launcher process before reporting readiness, so its
+    PID cannot be reused after the UI starts shutting it down. }
+  HandoffProcess := OpenProcess($00100000, False, ProcessId);
+  if HandoffProcess = 0 then begin
+    MsgBox('Randopolis n’a pas pu être arrêté proprement pour la mise à jour.', mbError, MB_OK);
+    Result := False;
+    Exit;
+  end;
+
+  HandoffReadyFile := ExpandConstant('{src}') + '\.randopolis-handoff-' + Token + '.ready';
+end;
+
+procedure DeinitializeSetup;
+begin
+  if HandoffReadyFile <> '' then
+    DeleteFile(HandoffReadyFile);
+  if HandoffProcess <> 0 then begin
+    CloseHandle(HandoffProcess);
+    HandoffProcess := 0;
+  end;
+end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
-  Target, Previous: String;
+  Target, Previous, Registered: String;
+  WaitResult: LongWord;
 begin
   Result := '';
   Target := ExpandConstant('{app}');
   Previous := GetPreviousData('InstallDir', '');
   PreviousInstallDir := Previous;
-  if ((Previous <> '') and (CompareText(Previous, Target) <> 0)) or
+  if ((Previous <> '') and
+      (CompareText(RemoveBackslashUnlessRoot(Previous), RemoveBackslashUnlessRoot(Target)) <> 0)) or
      ((Previous = '') and (FileExists(Target + '\{#Launcher}') or
        FileExists(Target + '\{#DebugLauncher}') or
        FileExists(Target + '\{#PreviousLauncher}') or
@@ -108,6 +203,30 @@ begin
        FileExists(Target + '\{#LegacyDebugLauncher}') or
        FileExists(Target + '\Launcher.py') or DirExists(Target + '\lib'))) then
     Result := 'Ce dossier contient déjà une autre installation. Choisissez un dossier réservé à {#AppName}.';
+  if IsHandoff and (Result = '') then begin
+    if (Previous = '') or
+       (CompareText(RemoveBackslashUnlessRoot(Previous), RemoveBackslashUnlessRoot(Target)) <> 0) then
+      Result := 'La mise à jour doit utiliser le dossier de l’installation Randopolis existante.'
+    else if not RegQueryStringValue(HKCU,
+      'Software\Microsoft\Windows\CurrentVersion\Uninstall\{03D0CF1C-2BC3-4D7B-9E6E-A40E36A4EE10}_is1',
+      'InstallLocation', Registered) or
+       (CompareText(RemoveBackslashUnlessRoot(Registered), RemoveBackslashUnlessRoot(Target)) <> 0) then
+      Result := 'L’installation Randopolis enregistrée ne correspond pas au dossier de mise à jour.'
+    else if HandoffProcess = 0 then
+      Result := 'Impossible de vérifier l’arrêt de Randopolis avant la mise à jour.'
+    else if FileExists(HandoffReadyFile) or
+            not SaveStringToFile(HandoffReadyFile, 'RANDOPOLIS-READY', False) then
+      Result := 'Impossible de préparer le transfert de mise à jour. Randopolis reste ouvert.'
+    else begin
+      { Only now has the exact existing directory been verified. Python waits
+        for this marker before it allows the launcher UI to stop. }
+      WaitResult := WaitForSingleObject(HandoffProcess, 120000);
+      if WaitResult <> 0 then
+        Result := 'Randopolis ne s’est pas fermé dans le délai prévu. La mise à jour a été annulée.';
+      CloseHandle(HandoffProcess);
+      HandoffProcess := 0;
+    end;
+  end;
   { The DEV installer recorded the directory but no shortcut selection. }
   if Previous <> '' then
     PreviousShortcuts := GetPreviousData('Shortcuts', 'legacy');

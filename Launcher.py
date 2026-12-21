@@ -167,6 +167,24 @@ def run_gui(launch_components: list["Component"] | None, args: Sequence[str]) ->
         app.run()
     finally:
         refresh_components = None
+        try:
+            # A user can reopen Randopolis as soon as the window disappears.
+            # Stop accepting activations before tearing down the native window.
+            _release_activation()
+        finally:
+            # SDL2 can otherwise leave a frozen window on screen while the
+            # launcher process waits for independent APWorld clients to exit.
+            from kivy.core.window import Window
+
+            if Window.initialized:
+                Window.close()
+
+
+def _release_activation() -> None:
+    global _activation  # noqa: PLW0603 - one activation receiver per kiosk
+    if _activation is not None:
+        _activation.close()
+        _activation = None
 
 
 def run_component(component: "Component", *args):
@@ -288,9 +306,8 @@ if __name__ == "__main__":
     try:
         _run_cli(open_uri)
     finally:
-        # A closed kiosk may outlive its window while it waits on APWorld clients.
-        if _activation is not None:
-            _activation.close()
+        # Also release the receiver if startup failed before entering the GUI.
+        _release_activation()
 
     # Closing the kiosk early or showing a startup error must not import worlds a second time.
     registry = sys.modules.get("worlds.LauncherComponents")

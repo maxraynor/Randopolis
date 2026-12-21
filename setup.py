@@ -60,6 +60,7 @@ if __name__ == "__main__":
 # These modules require the dependencies prepared by ModuleUpdate above.
 from Cython.Build import cythonize  # noqa: E402
 
+from RandopolisRelease import CURRENT_TAG, read_public_key, version_key  # noqa: E402
 from Utils import is_linux, is_windows, version_tuple  # noqa: E402
 from worlds.LauncherComponents import (  # noqa: E402
     components,
@@ -81,6 +82,16 @@ non_apworlds: set[str] = {
     "VVVVVV",
     "Wargroove",
 }
+
+
+# Set these only on the publisher's machine, before freezing. There is no
+# run-time key override. Unconfigured builds cannot auto-install updates.
+randopolis_tag = os.environ.get("RANDOPOLIS_TAG", CURRENT_TAG)
+version_key(randopolis_tag)
+public_file = os.environ.get("RANDOPOLIS_PUBLIC_KEY_FILE")
+if is_windows and "RANDOPOLIS_TAG" in os.environ and not public_file:
+    raise ValueError("A tagged Windows build requires RANDOPOLIS_PUBLIC_KEY_FILE (a public .pub file).")
+randopolis_pin = read_public_key(Path(public_file)).hex() if is_windows and public_file else ""
 
 
 def download_SNI() -> None:
@@ -150,24 +161,27 @@ def download_SNI() -> None:
 
 
 signtool: str | None = None
-try:
-    import socket
+# Hybrid releases are signed locally after testing the finished installer.
+# Never probe the upstream LAN signing service for these builds.
+if not randopolis_pin:
+    try:
+        import socket
 
-    sign_host, sign_port = "192.168.206.4", 12345
-    # check if the sign_host is on a local network
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    s.connect((sign_host, sign_port))
-    if s.getsockname()[0].rsplit(".", 1)[0] != sign_host.rsplit(".", 1)[0]:
-        raise ConnectionError()  # would go through default route
-    # configure signtool
-    with urllib.request.urlopen(f"http://{sign_host}:{sign_port}/connector/status") as response:
-        html = response.read()
-    if b"status=OK\n" in html:
-        signtool = (r'signtool sign /sha1 6df76fe776b82869a5693ddcb1b04589cffa6faf /fd sha256 /td sha256 '
-                    r'/tr http://timestamp.digicert.com/ ')
-        print("Using signtool")
-except (ConnectionError, TimeoutError, urllib.error.URLError) as e:
-    pass
+        sign_host, sign_port = "192.168.206.4", 12345
+        # check if the sign_host is on a local network
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect((sign_host, sign_port))
+        if s.getsockname()[0].rsplit(".", 1)[0] != sign_host.rsplit(".", 1)[0]:
+            raise ConnectionError()  # would go through default route
+        # configure signtool
+        with urllib.request.urlopen(f"http://{sign_host}:{sign_port}/connector/status") as response:
+            html = response.read()
+        if b"status=OK\n" in html:
+            signtool = (r'signtool sign /sha1 6df76fe776b82869a5693ddcb1b04589cffa6faf /fd sha256 /td sha256 '
+                        r'/tr http://timestamp.digicert.com/ ')
+            print("Using signtool")
+    except (ConnectionError, TimeoutError, urllib.error.URLError) as e:
+        pass
 
 
 build_platform = sysconfig.get_platform()
@@ -328,6 +342,8 @@ class BuildExeCommand(cx_Freeze.command.build_exe.build_exe):
             "buildtime": self.buildtime.isoformat(sep=" ", timespec="seconds"),
             "hashes": {path: hash.result() for path, hash in hashes.items()},
             "version": version_tuple}
+        if is_windows:
+            manifest["randopolis_tag"] = randopolis_tag
 
         json.dump(manifest, open(manifestpath, "wt"), indent=4)
         print("Created Manifest")
@@ -392,18 +408,20 @@ class BuildExeCommand(cx_Freeze.command.build_exe.build_exe):
             for folder in sdl2.dep_bins + glew.dep_bins:
                 shutil.copytree(folder, self.libfolder, dirs_exist_ok=True)
                 print(f"copying {folder} -> {self.libfolder}")
-            # windows needs Visual Studio C++ Redistributable
-            # Installer works for x64 and arm64
-            print("Downloading VC Redist")
-            import certifi
-            import ssl
-            context = ssl.create_default_context(ssl.Purpose.SERVER_AUTH, cafile=certifi.where())
-            with urllib.request.urlopen(r"https://aka.ms/vs/17/release/vc_redist.x64.exe",
-                                        context=context) as download:
-                vc_redist = download.read()
-            print(f"Download complete, {len(vc_redist) / 1024 / 1024:.2f} MBytes downloaded.", )
-            with open("VC_redist.x64.exe", "wb") as vc_file:
-                vc_file.write(vc_redist)
+            # Tagged packages embed the runtime via cx_Freeze.
+            if not randopolis_pin:
+                # windows needs Visual Studio C++ Redistributable
+                # Installer works for x64 and arm64
+                print("Downloading VC Redist")
+                import certifi
+                import ssl
+                context = ssl.create_default_context(ssl.Purpose.SERVER_AUTH, cafile=certifi.where())
+                with urllib.request.urlopen(r"https://aka.ms/vs/17/release/vc_redist.x64.exe",
+                                            context=context) as download:
+                    vc_redist = download.read()
+                print(f"Download complete, {len(vc_redist) / 1024 / 1024:.2f} MBytes downloaded.", )
+                with open("VC_redist.x64.exe", "wb") as vc_file:
+                    vc_file.write(vc_redist)
 
         for data in self.extra_data:
             self.installfile(Path(data))
@@ -699,16 +717,18 @@ cx_Freeze.setup(
     ext_modules=cythonize("_speedups.pyx"),
     options={
         "build_exe": {
+            "constants": [f"RANDOPOLIS_TAG={randopolis_tag!r}", f"RANDOPOLIS_PIN={randopolis_pin!r}"],
             "packages": ["worlds", "kivy", "cymem", "websockets", "kivymd"],
-            "includes": ["rule_builder.cached_world"],
+            "includes": ["rule_builder.cached_world"] + (["cryptography.hazmat.primitives.asymmetric.ed25519"]
+                                                         if is_windows else []),
             "excludes": ["numpy", "Cython", "PySide2", "PIL",
                          "pandas"],
             "zip_includes": [],
             "zip_include_packages": ["*"],
             "zip_exclude_packages": ["worlds", "sc2", "kivymd"],
             "include_files": [],  # broken in cx 6.14.0, we use more special sauce now
-            "include_msvcr": False,
-            "replace_paths": ["*."],
+            "include_msvcr": bool(randopolis_pin),
+            "replace_paths": [("*", "."), (sysconfig.get_path("purelib"), ".")] if randopolis_pin else ["*."],
             "optimize": 1,
             "build_exe": buildfolder,
             "extra_data": extra_data,

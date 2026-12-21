@@ -115,6 +115,15 @@ class RandopolisWindow:
         except (AttributeError, NotImplementedError, RuntimeError):
             logging.warning("The window provider does not support a custom title bar", exc_info=True)
         if self.window_controls:
+            try:
+                from RandopolisCaption import NativeCaptionGuard
+                hwnd = getattr(Window.get_window_info(), "window", None)
+                if hwnd:
+                    self._native_caption_guard = NativeCaptionGuard(hwnd, lambda: bool(Window.fullscreen))
+            except Exception as error:
+                # The integrated Kivy title bar remains usable without the
+                # optional activation repaint guard.
+                logging.warning("Could not protect the integrated Randopolis title bar: %s", error)
             # SDL has already moved the window. Kivy 2.3 also queues a frame rebuild
             # for top/left notifications. Keep the real resize and fullscreen bindings.
             trigger = Window.trigger_create_window
@@ -170,6 +179,10 @@ class RandopolisWindow:
         Window.fullscreen = False if Window.fullscreen else "auto"
 
     def _release_frame(self, *_):
+        caption_guard = getattr(self, "_native_caption_guard", None)
+        if caption_guard:
+            caption_guard.release()
+            self._native_caption_guard = None
         Window.unbind(on_move=self._window_moved, on_maximize=self._maximized, on_restore=self._restored)
         self._move_end.cancel()
         self._restore_frame_rate()

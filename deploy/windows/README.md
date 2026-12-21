@@ -1,10 +1,25 @@
 # Installateur Windows de Randopolis
 
-Dans les [Releases de Randopolis](https://github.com/maxraynor/Randopolis/releases), ouvrez la **V1** et téléchargez `Randopolis-Setup-win-x64.exe` sous **Assets**. Les archives de code source servent au développement.
+Dans les [Releases de Randopolis](https://github.com/maxraynor/Randopolis/releases), ouvrez la dernière version stable et téléchargez `Randopolis-Setup-win-x64.exe` sous **Assets**. Les archives de code source servent au développement.
 
 L’assistant installe le lanceur, les clients, le générateur et le serveur dans le profil Windows courant. Sur un nouveau poste, il propose `%LOCALAPPDATA%\Programs\Randopolis`. L’installation d’Archipelago d’origine reste indépendante.
 
-## Mise à jour d’une ancienne installation
+## Mises à jour depuis le lanceur
+
+Cliquez sur le numéro de version en bas du kiosque, à côté du bouton des fichiers. Quand une nouvelle version vérifiée est disponible, le bouton affiche **Mise à jour**. La fenêtre indique séparément la version de Randopolis et celle du moteur Archipelago.
+
+- **Stable** est le canal par défaut. Il suit la dernière version finale publiée.
+- **Bêta** inclut les versions de test et les versions finales plus récentes. Vous pouvez revenir à Stable à tout moment. La version installée sera conservée jusqu’à la prochaine version finale plus récente.
+
+Le lanceur installé vérifie les versions en arrière-plan après avoir chargé les mondes. Les versions portables proposent une vérification manuelle.
+
+Le bouton **Vérifier** indique le temps restant avant une nouvelle recherche. Le lanceur garde les résultats de chaque canal pendant trois minutes. Si vous changez plusieurs fois de canal pendant la recherche, il termine la vérification en cours puis affiche le résultat du dernier canal sélectionné.
+
+En cas de panne réseau, vous pouvez réessayer après 15 secondes. Si [GitHub limite les requêtes](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api), le délai s’applique aux deux canaux et reste valable après un redémarrage du lanceur. Vous pouvez fermer cette fenêtre et continuer à jouer. Une fois le délai écoulé, cliquez sur **Vérifier**.
+
+Terminez la génération en cours et fermez les clients et les serveurs locaux. **Installer et redémarrer** télécharge le paquet complet du lanceur et des outils fournis. Le téléchargement est annulable. Une fois le fichier contrôlé, l’assistant réutilise le dossier de l’installation Windows, affiche sa progression et rouvre le kiosque. Les APWorlds personnels restent sous votre contrôle.
+
+## Première mise à jour depuis la V1.0.0
 
 Fermer le lanceur, ses clients et les éventuels serveurs locaux avant la mise à jour. Exécuter le nouvel installateur sans désinstaller l’ancien. L’assistant réutilise le dossier choisi précédemment, y compris les installations nommées `Randopolis Launcher V1` ou `Randopolis DEV`. Le même identifiant d’installation est conservé. Les fichiers personnels restent à leur emplacement.
 
@@ -40,7 +55,9 @@ pwsh -File .\deploy\windows\build-installer.ps1 -Archive .\Randopolis-win-x64.zi
 
 Utiliser `-Compiler` pour indiquer le chemin de `ISCC.exe` si nécessaire et `-OutputDir` pour choisir le dossier de sortie. Par défaut, le script écrit `Randopolis-Setup-win-x64.exe` et son fichier `.sha256` dans `setups`.
 
-Le script vérifie la présence et l’architecture x64 des 18 exécutables Randopolis et de `python3.dll`. Il refuse les fichiers `Archipelago*.exe` dans toute l’archive ainsi que l’ancien lanceur `RandopolisLauncher.exe` à la racine. La version d’Archipelago provient de `Randopolis.exe`. Le script ne signe pas le paquet.
+Le script vérifie la présence et l’architecture x64 des 18 exécutables Randopolis et de `python3.dll`. Il refuse les fichiers `Archipelago*.exe` dans toute l’archive ainsi que l’ancien lanceur `RandopolisLauncher.exe` à la racine. La version d’Archipelago provient de `Randopolis.exe` et le tag Randopolis du manifeste. La signature intervient après les essais du paquet.
+
+Voir le [guide de compilation locale et de signature des versions](updates.md) pour préparer les deux canaux GitHub sans GitHub Actions.
 
 ## Liens de partie
 

@@ -45,6 +45,7 @@ from LauncherCatalog import (
     serialize_filter,
     title,
 )
+from LauncherReleases import ReleaseController
 from RandopolisUI import KioskButton, RandopolisWindow, artwork, gradient
 
 if TYPE_CHECKING:
@@ -289,6 +290,12 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
     dense = BooleanProperty(False)
     notice = StringProperty("")
     generation_status = StringProperty("")
+    release_channel = StringProperty("stable")
+    update_state = StringProperty("idle")
+    update_message = StringProperty("")
+    update_wait = NumericProperty(0)
+    update_progress = NumericProperty(0)
+    update_installable = BooleanProperty(False)
 
     def __init__(self, launch_components: list[Component] | None = None, args: Sequence[str] = ()):
         super().__init__()
@@ -308,6 +315,7 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
         self._collect_drops = Clock.create_trigger(self._install_drops, .12)
         self._installing_worlds = False
         self._stopped = False
+        self.updates = ReleaseController(self)
         # Room links contain join credentials. Keep them only in memory and never
         # place their contents in a dialog or log message.
         self._room_link_queue: deque[str] = deque()
@@ -389,6 +397,7 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
             self.launch_args = ()
             self.launch_components = None
         self._show_room_link()
+        self.updates.start()
 
     def _present_room_chooser(self, components: Sequence[Component], args: Sequence[str]):
         # A second click may already be buffered while the initial link loads the worlds.
@@ -991,6 +1000,7 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
 
     def on_stop(self):
         self._stopped = True
+        self.updates.stop()
         self._room_link_queue.clear()
         self._active_room_uri = None
         self._room_link_dialog = None
