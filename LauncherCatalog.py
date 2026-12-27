@@ -53,6 +53,7 @@ _TITLES = {
     "Starcraft 2 Client": "Client StarCraft II",
     "The Messenger": "Client The Messenger",
     "The Wind Waker Client": "Client The Wind Waker",
+    "The Wind Waker Patcher": "Patcher The Wind Waker",
     "Undertale Client": "Client Undertale",
     "Wargroove Client": "Client Wargroove",
 }
@@ -66,6 +67,7 @@ _DESCRIPTIONS = {
     "SNI Client": "Connecter une Super Nintendo via Super Nintendo Interface.",
     "BizHawk Client": "Jouer à des jeux émulés avec BizHawk.",
     "The Messenger": "Installer ou mettre à jour le randomizer et lancer The Messenger.",
+    "The Wind Waker Patcher": "Appliquer un patch .aptww à une ISO GameCube américaine avec le randomizer 2.6.0.",
     "Open host.yaml": "Ouvrir host.yaml pour modifier les paramètres de génération, les jeux et d'autres options.",
     "Open Patch": "Ouvrir un fichier de patch téléchargé depuis la page du salon ou fourni par l'hôte.",
     "Generate Template Options": "Créer les modèles YAML des jeux installés.",
@@ -107,6 +109,8 @@ def double_click_hint(component: Component) -> str:
 def card_text(component: Component) -> tuple[str, str]:
     """Keep the game name prominent and reserve the second line for its role."""
     label = title(component)
+    if component.display_name == "The Wind Waker Patcher":
+        return "The Wind Waker", "Patcher 2.6.0"
     if component.display_name in _TITLES:
         if label.startswith("Client ") and component.display_name != "Text Client":
             return label.removeprefix("Client "), "Client de jeu"

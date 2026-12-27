@@ -678,6 +678,75 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
             logging.exception("Could not start %s", component.display_name)
             self.dialog("Ouverture impossible", str(exc))
 
+    def open_wind_waker(self, patch=None):
+        from LauncherWindWaker import patcher_path
+
+        if patcher_path().is_file():
+            self._start_wind_waker(patch)
+        else:
+            self._offer_wind_waker(patch)
+
+    def _offer_wind_waker(self, patch, error=""):
+        dialog = self.dialog("The Wind Waker · Patcher 2.6.0", error or (
+            "Téléchargez le randomizer de tanjo3 depuis GitHub via nightly.link (73 Mo), "
+            "ou choisissez son archive ZIP Windows. Randopolis vérifiera le fichier avant de "
+            "l'ouvrir. Vous pourrez ensuite utiliser le patcher hors ligne."))
+        dialog.add_action("Télécharger et ouvrir", "download", partial(self._start_wind_waker, patch, install=True))
+
+        def choose_zip():
+            try:
+                archive = Utils.open_filename("Choisir wwrando_ap-2.6.0-windows.zip", (("Archive ZIP", [".zip"]),))
+            except Exception as exc:
+                self.dialog("Archive inaccessible", str(exc))
+                return
+            if archive:
+                self._start_wind_waker(patch, install=True, archive=archive)
+
+        dialog.add_action("Importer le ZIP et ouvrir", "folder-open-outline", choose_zip)
+
+    def _start_wind_waker(self, patch, *, install=False, archive=None):
+        from LauncherWindWaker import PatcherUnavailable, launch_patcher
+        from LauncherWindWakerDownload import install_patcher
+
+        body = "Téléchargement du patcher…" if install and not archive else "Vérification du patcher…"
+        dialog = self.present(KioskDialog(heading="The Wind Waker · Patcher 2.6.0", busy=True, body=body))
+
+        def finish(error, repair, dt):
+            if self._stopped or self._dialogs is not dialog:
+                return
+            dialog.dismiss(animation=False)
+            if repair:
+                self._offer_wind_waker(patch, error)
+            elif error:
+                self.dialog("Ouverture impossible", error)
+            else:
+                self.notify("Ouverture du patcher The Wind Waker")
+
+        def display_progress(percent, dt):
+            if self._dialogs is dialog and not self._stopped:
+                dialog.body = f"Téléchargement du patcher… {percent} %" if percent < 100 else "Vérification du patcher…"
+
+        def prepare():
+            installing = install
+            try:
+                if install:
+                    if archive:
+                        install_patcher(archive)
+                    else:
+                        install_patcher(progress=lambda value: Clock.schedule_once(partial(display_progress, value)))
+                    installing = False
+                if not self._stopped:
+                    launch_patcher(patch)
+            except Exception as exc:
+                Clock.schedule_once(partial(finish, str(exc), installing or isinstance(exc, PatcherUnavailable)))
+            else:
+                Clock.schedule_once(partial(finish, None, False))
+
+        try:
+            threading.Thread(target=prepare, name="WindWaker", daemon=True).start()
+        except RuntimeError as exc:
+            finish(str(exc), False, 0)
+
     def _open_uploads(self):
         url = "https://randopolis.fr/uploads"
         try:

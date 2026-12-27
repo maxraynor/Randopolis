@@ -397,6 +397,22 @@ def export_datapackage() -> None:
 
     open_file(path)
 
+
+def _launch_wind_waker(patch: str | None = None) -> None:
+    from LauncherWindWaker import launch_patcher
+    from Utils import is_kivy_running, messagebox
+
+    if is_kivy_running():
+        from kivy.app import App
+        App.get_running_app().open_wind_waker(patch)
+        return
+    try:
+        launch_patcher(patch)
+    except (OSError, RuntimeError) as exc:
+        messagebox("Patcher The Wind Waker", str(exc), error=True)
+        raise SystemExit(1) from exc
+
+
 def open_patch():
     from os.path import isfile
 
@@ -407,6 +423,8 @@ def open_patch():
                 isinstance(c.file_identifier, SuffixIdentifier) and \
                 (c.script_name is None or isfile(get_exe(c)[-1])):
             suffixes += c.file_identifier.suffixes
+    if is_windows and ".aptww" not in suffixes:
+        suffixes.append(".aptww")
     try:
         filename = open_filename("Select patch", (("Patches", suffixes),))
     except Exception as e:
@@ -414,6 +432,10 @@ def open_patch():
     else:
         file, component = identify(filename)
         if file and component:
+            if component.func is _launch_wind_waker:
+                # Keep the same process guard as the tile and drag-and-drop.
+                component.run(file)
+                return
             exe = get_exe(component)
             if exe is None or not isfile(exe[-1]):
                 exe = get_exe("Launcher")
@@ -577,6 +599,16 @@ components: list[Component] = [
     Component("Export Datapackage", func=export_datapackage, component_type=Type.TOOL,
               description="Write item/location data for installed worlds to a file and open it."),
 ]
+
+
+if is_windows:
+    # Register before the core world. Its client connects to Dolphin and does
+    # not accept an APTWW path as a command-line argument.
+    components.append(Component(
+        "The Wind Waker Patcher", component_type=Type.TOOL, icon="The Wind Waker",
+        func=_launch_wind_waker, file_identifier=lambda path: path.lower().endswith(".aptww"),
+        description="Apply a .aptww patch to a North American GameCube ISO.",
+    ))
 
 
 # if registering an icon from within an apworld, the format "ap:module.name/path/to/file.png" can be used

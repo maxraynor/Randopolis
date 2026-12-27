@@ -43,6 +43,16 @@ Les 18 exécutables Windows de Randopolis portent la même icône que le lanceur
 
 Le lanceur continue à reconnaître les anciens noms via `worlds.LauncherComponents.get_exe`. Si un script, un raccourci personnel ou une extension appelle directement un ancien fichier, remplacez sa cible par le nouveau nom dans le même dossier. Les utilitaires SNI, les outils de compression et les programmes fournis par des APWorlds externes conservent leurs noms.
 
+## The Wind Waker sous Windows
+
+Dans **Bibliothèque > Outils**, double-cliquez sur **The Wind Waker · Patcher 2.6.0**. Vous pouvez aussi déposer le fichier `.aptww` sur le lanceur ou utiliser **Ouvrir un patch** pour le présélectionner.
+
+1. Au premier lancement, choisissez **Télécharger et ouvrir** ou **Importer le ZIP et ouvrir**. Utilisez l’archive Windows standard `wwrando_ap-2.6.0-windows.zip` de la [compilation de tanjo3](https://github.com/tanjo3/wwrando/actions/runs/51728635413). La variante Qt 5 est différente.
+2. Dans la fenêtre du randomizer, sélectionnez votre ISO GameCube nord-américaine, le dossier de sortie et le fichier du joueur. Cliquez sur **Randomize**.
+3. Lancez l’ISO générée dans Dolphin, puis ouvrez **The Wind Waker** dans **Bibliothèque > Clients** pour rejoindre la salle.
+
+Le téléchargement utilise [nightly.link](https://nightly.link/) pour accéder à la compilation GitHub. Randopolis vérifie les empreintes SHA-256 du ZIP et du programme, puis conserve le patcher dans `tools/WindWaker`. L’archive GitHub peut expirer. Gardez une copie du ZIP pour une installation hors ligne. Les réglages et les modèles personnalisés restent dans `WindWaker/settings.txt` et `WindWaker/models` du dossier utilisateur Randopolis.
+
 ## Construction
 
 Utiliser Windows x64, PowerShell 7 et [Inno Setup 6.7 ou plus récent](https://jrsoftware.org/inno-setup/downloads). Préparer une archive portable propre de Randopolis avec les exécutables, les bibliothèques Python et le runtime Visual C++ à la racine. Le répertoire `lib` et les ressources `data` doivent conserver leur arborescence. L’archive doit provenir d’une compilation de confiance.

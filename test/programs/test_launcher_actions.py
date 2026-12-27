@@ -75,6 +75,40 @@ if __name__ == "__main__":
             assert time.monotonic() < deadline
             Clock.tick()
 
+    if Utils.is_windows:
+        import LauncherWindWaker
+        import LauncherWindWakerDownload
+
+        with (
+            patch.object(LauncherWindWakerDownload, "install_patcher") as install,
+            patch.object(LauncherWindWaker, "launch_patcher") as start,
+            patch.object(Utils, "open_filename", return_value="wwrando.zip"),
+        ):
+            app.open_builtin("The Wind Waker Patcher")
+            assert "nightly.link" in app._dialogs.body
+            app._dialogs.dismiss(animation=False)
+            install.assert_not_called()
+            start.assert_not_called()
+
+            app._drop_file(None, b"partie.aptww")
+            install.side_effect = RuntimeError("Hors ligne")
+            choose("Télécharger et ouvrir")
+            wait_for(lambda: app._dialogs and app._dialogs.body == "Hors ligne")
+            start.assert_not_called()
+            install.side_effect = None
+            choose("Importer le ZIP et ouvrir")
+            wait_for(lambda: not app._dialogs)
+            install.assert_called_with("wwrando.zip")
+            start.assert_called_once_with("partie.aptww")
+
+            exe = LauncherWindWaker.patcher_path()
+            exe.parent.mkdir(parents=True, exist_ok=True)
+            exe.touch()
+            app.open_builtin("The Wind Waker Patcher")
+            wait_for(lambda: not app._dialogs)
+            assert install.call_count == 2
+            start.assert_called_with(None)
+
     release = threading.Event()
     updates = []
     imports = []
