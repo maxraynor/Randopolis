@@ -344,6 +344,9 @@ class BuildExeCommand(cx_Freeze.command.build_exe.build_exe):
             "version": version_tuple}
         if is_windows:
             manifest["randopolis_tag"] = randopolis_tag
+            # The installer adds the verified third-party executable at packaging time.
+            if randopolis_pin:
+                manifest["wind_waker_patcher"] = "2.6.0"
 
         json.dump(manifest, open(manifestpath, "wt"), indent=4)
         print("Created Manifest")

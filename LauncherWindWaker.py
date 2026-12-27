@@ -1,4 +1,4 @@
-"""Launch the separately installed Wind Waker Archipelago patcher."""
+"""Launch the bundled or recovered Wind Waker Archipelago patcher."""
 
 from __future__ import annotations
 
@@ -23,12 +23,29 @@ _launch_lock = threading.Lock()
 
 
 class PatcherUnavailable(RuntimeError):
-    """The Wind Waker patcher needs to be downloaded or repaired."""
+    """The Wind Waker patcher needs to be restored or repaired."""
 
 
 def patcher_path() -> Path:
-    """Return the location of the downloaded patcher."""
+    """Return the writable destination for a recovered patcher."""
     return Path(Utils.user_path("tools", "WindWaker", _PATCHER_NAME)).absolute()
+
+
+def _verified_patcher() -> Path:
+    """Prefer the bundled executable, falling back to a verified recovery copy."""
+    bundled = Path(Utils.local_path("tools", "WindWaker", _PATCHER_NAME)).absolute()
+    for executable in dict.fromkeys((bundled, patcher_path())):
+        try:
+            with executable.open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest().upper()
+        except OSError:
+            continue
+        if digest == _PATCHER_SHA256:
+            return executable
+    raise PatcherUnavailable(
+        "Le patcher Wind Waker 2.6.0 est absent, inaccessible ou invalide. "
+        "Réinstallez Randopolis ou utilisez la récupération dans Bibliothèque > Outils."
+    )
 
 
 def _settings_with_patch(text: str, patch: Path) -> str:
@@ -106,17 +123,7 @@ def launch_patcher(patch: str | None = None) -> None:
         if _patcher_process is not None and _patcher_process.poll() is None:
             raise RuntimeError("Le patcher Wind Waker est déjà ouvert.")
 
-        executable = patcher_path()
-        download_message = (
-            "Dans Randopolis, ouvrez Bibliothèque > Outils > The Wind Waker pour télécharger la version 2.6.0."
-        )
-        try:
-            with executable.open("rb") as stream:
-                digest = hashlib.file_digest(stream, "sha256").hexdigest().upper()
-        except OSError as exc:
-            raise PatcherUnavailable(f"Patcher Wind Waker introuvable ou inaccessible. {download_message}") from exc
-        if digest != _PATCHER_SHA256:
-            raise PatcherUnavailable(f"Le patcher Wind Waker téléchargé est invalide. {download_message}")
+        executable = _verified_patcher()
 
         patch_path = None
         if patch is not None:

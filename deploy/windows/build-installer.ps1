@@ -2,7 +2,8 @@
 param(
     [Parameter(Mandatory)] [string] $Archive,
     [string] $Compiler,
-    [string] $OutputDir
+    [string] $OutputDir,
+    [string] $WindWakerArchive
 )
 
 Set-StrictMode -Version Latest
@@ -60,6 +61,46 @@ function Test-X64Pe([string] $Path) {
     finally { $stream.Dispose() }
 }
 
+function Add-WindWakerPatcher([string] $ArchivePath, [string] $PayloadPath) {
+    $patcherName = 'The Wind Waker Archipelago Randomizer.exe'
+    # Keep the executable hash in sync with _PATCHER_SHA256 in LauncherWindWaker.py.
+    $patcherHash = '71ed5bc599b8ee71b55f770abf445acb79402e94125ddf454c0cb99578d27776'
+    $archiveHash = '6f697fd0f62e51f21605f03c14cb4a206a5540cdd4b5756b61726a6b6b3945fe'
+    $toolPath = Join-Path $PayloadPath 'tools/WindWaker'
+    if (-not (Test-Path -LiteralPath $ArchivePath -PathType Leaf)) { throw 'The Wind Waker 2.6.0 ZIP is missing. Pass -WindWakerArchive.' }
+    $noticePath = Join-Path $PSScriptRoot 'windwaker'
+    $notices = @('LICENSE.txt', 'NOTICE.txt', 'GPL-3.txt', 'LGPL-3.txt')
+    foreach ($notice in $notices) {
+        $file = Get-Item -LiteralPath (Join-Path $noticePath $notice)
+        if ($file.PSIsContainer -or $file.Length -eq 0 -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "Invalid Wind Waker notice: $notice"
+        }
+    }
+
+    $stream = [IO.File]::Open((Resolve-Path -LiteralPath $ArchivePath).Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+    try {
+        if ($stream.Length -ne 76168411) { throw 'Unexpected Wind Waker ZIP size.' }
+        $actualHash = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash
+        if ($actualHash -ne $archiveHash) { throw 'Unexpected Wind Waker ZIP SHA256.' }
+        $stream.Position = 0
+        $zip = [IO.Compression.ZipArchive]::new($stream, [IO.Compression.ZipArchiveMode]::Read, $true)
+        try {
+            $entry = $zip.GetEntry($patcherName)
+            if (-not $entry -or $entry.Length -ne 76672731) { throw 'The verified ZIP is missing the expected Wind Waker executable.' }
+            New-Item -ItemType Directory -Path $toolPath -Force | Out-Null
+            $patcher = Join-Path $toolPath $patcherName
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $patcher, $false)
+            if ((Get-FileHash -LiteralPath $patcher -Algorithm SHA256).Hash -ne $patcherHash -or
+                -not (Test-X64Pe $patcher)) { throw 'Wind Waker executable failed SHA256 or x64 validation.' }
+        }
+        finally { $zip.Dispose() }
+    }
+    finally { $stream.Dispose() }
+    foreach ($notice in $notices) {
+        [IO.File]::Copy((Join-Path $noticePath $notice), (Join-Path $toolPath $notice), $false)
+    }
+}
+
 $tempRoot = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).Path.TrimEnd([char[]]@('\', '/'))
 $buildRoot = Join-Path $tempRoot ("Randopolis Installer Build-{0}" -f [guid]::NewGuid().ToString('N'))
 $ownsBuildRoot = $false
@@ -114,9 +155,9 @@ try {
             if ($files.Contains($path) -and ($name -like 'Archipelago*.exe' -or $path -eq 'RandopolisLauncher.exe')) {
                 throw "Portable archive still contains a retired executable: $path"
             }
-            if ($parts[0] -in @('output', 'uploads') -or $parts -contains 'custom_worlds' -or
+            if ($parts[0] -in @('output', 'uploads', 'WindWaker') -or $parts -contains 'custom_worlds' -or
                 $parts -contains 'logs' -or $parts -contains '.archipelago' -or
-                $ext -in @('.log', '.archipelago', '.apsave', '.db3', '.sqlite', '.sqlite3')) {
+                $ext -in @('.log', '.archipelago', '.apsave', '.aptww', '.db3', '.sqlite', '.sqlite3')) {
                 throw "Portable archive contains local user data: $path"
             }
             if ($name -match '^(?i:host)\.(?:ya?ml)$' -or
@@ -163,6 +204,18 @@ try {
     try { $manifest = Get-Content -LiteralPath (Join-Path $payload 'manifest.json') -Raw | ConvertFrom-Json }
     catch { throw "Portable archive has an invalid manifest.json: $($_.Exception.Message)" }
     if (-not $manifest.version) { throw 'Portable archive manifest.json has no version.' }
+    # Older portable distributions have no patcher marker and remain buildable.
+    if (Test-Path -LiteralPath (Join-Path $payload 'tools/WindWaker')) {
+        throw 'Portable archive must not contain files or user data in tools/WindWaker.'
+    }
+    if ($manifest.PSObject.Properties['wind_waker_patcher']) {
+        $marker = $manifest.wind_waker_patcher
+        if ($marker -isnot [string] -or $marker -cne '2.6.0') { throw 'Unsupported Wind Waker patcher version in manifest.json.' }
+        if (-not $WindWakerArchive) {
+            $WindWakerArchive = Join-Path ([IO.Path]::GetDirectoryName($archivePath)) 'wwrando_ap-2.6.0-windows.zip'
+        }
+    }
+    if ($WindWakerArchive) { Add-WindWakerPatcher $WindWakerArchive $payload }
     $buildOutput = Join-Path $buildRoot 'out'
     New-Item -ItemType Directory -Path $buildOutput | Out-Null
     $compilerArgs = @("/DPayloadDir=$payload", "/O$buildOutput")

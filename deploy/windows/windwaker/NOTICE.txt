@@ -1,0 +1,32 @@
+The Wind Waker Archipelago Randomizer 2.6.0 (Windows x64)
+
+Le programme autonome de tanjo3 est fourni sans modification. Il adapte le
+Wind Waker Randomizer de LagoLunatic à Archipelago. La licence MIT du projet
+et de gclib figure dans LICENSE.txt. Aucun jeu ni fichier de joueur n’est fourni.
+
+Code du randomizer et instructions de compilation
+https://github.com/tanjo3/wwrando/tree/d9f34559728841ef3d5f4d793cefa9e2aecb2b39
+https://github.com/tanjo3/wwrando/actions/runs/51728635413
+
+Code de gclib et versions des dépendances
+https://github.com/LagoLunatic/gclib/tree/4e8f48000b757defc05179e341c3a2b06dfaadee
+https://github.com/tanjo3/wwrando/blob/d9f34559728841ef3d5f4d793cefa9e2aecb2b39/requirements_full.txt
+
+Les bibliothèques tierces conservent leurs licences respectives. Le
+randomizer utilise notamment Qt et Qt for Python (PySide6), de The Qt
+Company et de leurs contributeurs. Selon le module, les conditions de la
+GNU LGPL v3 ou de la GNU GPL v3 s’appliquent. Les textes de ces licences
+figurent dans LGPL-3.txt et GPL-3.txt. Le contrôle d’intégrité effectué
+par le lanceur concerne l’ouverture automatique du programme fourni.
+Vous pouvez exécuter une version modifiée séparément.
+
+Sources et licences de Qt et de PySide6
+https://download.qt.io/official_releases/qt/6.11/6.11.3/single/
+https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.11.3-src/
+https://doc.qt.io/qt-6/licensing.html
+https://doc.qt.io/qtforpython-6/licenses.html
+
+Imagequant utilise libimagequant de Kornel Lesiński, disponible sous
+GNU GPL v3 ou ultérieure.
+https://pypi.org/project/imagequant/1.1.5/
+https://github.com/ImageOptim/libimagequant

@@ -38,8 +38,11 @@ Les étapes suivantes utilisent la paire choisie dans `$key`. Un lanceur de test
 
 Partez d’une copie propre du code à distribuer sans données de joueur, avec [l’environnement Windows de développement](../../docs/running%20from%20source.md) et Inno Setup 6.7 ou plus récent. La commande suivante suppose Python 3.13 x64. Utilisez une sortie neuve à chaque compilation. Conservez le même fichier public pour toutes les versions destinées à une installation donnée.
 
+Préparez aussi le [ZIP Windows standard du patcher Wind Waker 2.6.0](README.md#construction). Une compilation avec clé publique exige cette archive lors de la création de l’installeur. Adaptez son chemin si nécessaire.
+
 ```powershell
 $ErrorActionPreference = 'Stop'
+$windWaker = (Resolve-Path -LiteralPath "$env:USERPROFILE\Downloads\wwrando_ap-2.6.0-windows.zip").Path
 $tag = 'V1.1.0-beta.2'
 $public = [IO.Path]::ChangeExtension($key, '.pub')
 $env:RANDOPOLIS_TAG = $tag
@@ -52,12 +55,12 @@ python setup.py build_exe --yes
 if ($LASTEXITCODE) { throw 'Échec de la compilation' }
 $payload = (Resolve-Path 'build\exe.win-amd64-3.13').Path
 [IO.Compression.ZipFile]::CreateFromDirectory($payload, $archive)
-& .\deploy\windows\build-installer.ps1 -Archive $archive -OutputDir $dist
+& .\deploy\windows\build-installer.ps1 -Archive $archive -WindWakerArchive $windWaker -OutputDir $dist
 ```
 
 Le tag et la clé publique sont figés dans le programme. Modifier une variable d’environnement sur le poste du joueur ne change aucun des deux. Le moteur Archipelago conserve sa propre version. Une compilation sans clé intégrée refuse toute mise à jour automatique.
 
-Testez l’installeur sur un profil dédié. Vérifiez le lancement, une génération, un client connecté, la fermeture du kiosque, les fichiers de joueur et les deux protocoles. Pour les contrôles de distribution, consultez la [liste de vérification Windows](README.md#contrôle-avant-diffusion).
+Testez l’installeur sur un profil dédié. Hors ligne, vérifiez l’ouverture du patcher Wind Waker par la tuile, le dépôt d’un fichier `.aptww` et **Ouvrir un patch**. Vérifiez aussi le lancement, une génération, un client connecté, la fermeture du kiosque, les fichiers de joueur et les deux protocoles. Pour les contrôles de distribution, consultez la [liste de vérification Windows](README.md#contrôle-avant-diffusion).
 
 ## Signer le fichier testé
 

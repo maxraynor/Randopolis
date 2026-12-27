@@ -17,9 +17,12 @@ def test_launcher_actions(tmp_path):
 
 
 if __name__ == "__main__":
+    import hashlib
     import threading
     import time
-    from unittest.mock import patch
+    from unittest.mock import Mock, patch
+
+    import yaml
 
     import Utils
 
@@ -79,21 +82,36 @@ if __name__ == "__main__":
         import LauncherWindWaker
         import LauncherWindWakerDownload
 
+        installation = Path.cwd() / "isolated installation"
+        original_local_path = Utils.local_path
+
+        def isolated_local_path(*parts):
+            if parts[:2] == ("tools", "WindWaker"):
+                return str(installation.joinpath(*parts))
+            return original_local_path(*parts)
+
         with (
             patch.object(LauncherWindWakerDownload, "install_patcher") as install,
             patch.object(LauncherWindWaker, "launch_patcher") as start,
             patch.object(Utils, "open_filename", return_value="wwrando.zip"),
         ):
+            start.side_effect = LauncherWindWaker.PatcherUnavailable("Patcher absent")
             app.open_builtin("The Wind Waker Patcher")
+            wait_for(lambda: app._dialogs and not app._dialogs.busy)
             assert "nightly.link" in app._dialogs.body
             app._dialogs.dismiss(animation=False)
             install.assert_not_called()
-            start.assert_not_called()
+            start.assert_called_once_with(None)
+            start.reset_mock()
 
             app._drop_file(None, b"partie.aptww")
+            wait_for(lambda: app._dialogs and not app._dialogs.busy)
+            start.assert_called_once_with("partie.aptww")
+            start.reset_mock()
+            start.side_effect = None
             install.side_effect = RuntimeError("Hors ligne")
             choose("Télécharger et ouvrir")
-            wait_for(lambda: app._dialogs and app._dialogs.body == "Hors ligne")
+            wait_for(lambda: app._dialogs and "Hors ligne" in app._dialogs.body)
             start.assert_not_called()
             install.side_effect = None
             choose("Importer le ZIP et ouvrir")
@@ -101,13 +119,52 @@ if __name__ == "__main__":
             install.assert_called_with("wwrando.zip")
             start.assert_called_once_with("partie.aptww")
 
-            exe = LauncherWindWaker.patcher_path()
-            exe.parent.mkdir(parents=True, exist_ok=True)
-            exe.touch()
+            assert install.call_count == 2
+
+        # A packaged executable works offline from the tool, a drop and the patch picker.
+        bundled = installation / "tools" / "WindWaker" / "The Wind Waker Archipelago Randomizer.exe"
+        bundled.parent.mkdir(parents=True)
+        bundled.write_bytes(b"bundled patcher fixture")
+        profile = Path(Utils.user_path("WindWaker"))
+        models = profile / "models"
+        models.mkdir(parents=True, exist_ok=True)
+        model = models / "custom.dat"
+        model.write_bytes(b"user model")
+        settings = profile / "settings.txt"
+        settings.write_text("plando_file: previous.aptww\nbase_file: original.iso\n", encoding="utf-8")
+        drop = Path.cwd() / "dropped.aptww"
+        selected = Path.cwd() / "selected.aptww"
+        drop.write_bytes(b"drop")
+        selected.write_bytes(b"selected")
+        process = Mock()
+        process.poll.return_value = None
+        digest = hashlib.sha256(bundled.read_bytes()).hexdigest().upper()
+        with (
+            patch.object(Utils, "local_path", side_effect=isolated_local_path),
+            patch.object(LauncherWindWaker, "_PATCHER_SHA256", digest),
+            patch.object(LauncherWindWaker, "_patcher_process", None),
+            patch.object(LauncherWindWaker.subprocess, "Popen", return_value=process) as popen,
+            patch.object(LauncherWindWakerDownload, "install_patcher", side_effect=AssertionError("offline")),
+            patch.object(LauncherComponents, "open_filename", return_value=str(selected)),
+        ):
             app.open_builtin("The Wind Waker Patcher")
             wait_for(lambda: not app._dialogs)
-            assert install.call_count == 2
-            start.assert_called_with(None)
+            assert settings.read_text(encoding="utf-8").startswith("plando_file: previous.aptww")
+            process.poll.return_value = 0
+            app._drop_file(None, os.fsencode(drop))
+            wait_for(lambda: not app._dialogs)
+            assert Path(yaml.safe_load(settings.read_text(encoding="utf-8"))["plando_file"]) == drop
+            app.open_builtin("Open Patch")
+            wait_for(lambda: not app._dialogs)
+            config = yaml.safe_load(settings.read_text(encoding="utf-8"))
+            assert Path(config["plando_file"]) == selected
+            assert config["base_file"] == "original.iso"
+            assert model.read_bytes() == b"user model"
+            assert popen.call_count == 3
+            for args, kwargs in popen.call_args_list:
+                assert args[0] == [str(bundled)]
+                assert Path(kwargs["cwd"]) == profile
+            assert not (Path(Utils.user_path()) / "tools" / "WindWaker").exists()
 
     release = threading.Event()
     updates = []

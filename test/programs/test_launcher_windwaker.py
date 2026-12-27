@@ -17,14 +17,23 @@ import LauncherWindWakerDownload
 import Utils
 
 
-@pytest.fixture
-def patcher(tmp_path, monkeypatch):
+def _patcher_layout(tmp_path, monkeypatch, *, bundled):
     user = tmp_path / "profile"
-    executable = user / "tools" / "WindWaker" / "The Wind Waker Archipelago Randomizer.exe"
+    installation = tmp_path / "installation"
+    root = installation if bundled else user
+    executable = root / "tools" / "WindWaker" / "The Wind Waker Archipelago Randomizer.exe"
     executable.parent.mkdir(parents=True)
     executable.write_bytes(b"isolated patcher fixture")
     profile = user / "WindWaker"
     profile.mkdir(parents=True)
+    original_local_path = Utils.local_path
+
+    def local_path(*parts):
+        if parts[:2] == ("tools", "WindWaker"):
+            return str(installation.joinpath(*parts))
+        return original_local_path(*parts)
+
+    monkeypatch.setattr(Utils, "local_path", local_path)
     monkeypatch.setattr(Utils, "user_path", lambda *parts: str(user.joinpath(*parts)))
     digest = hashlib.sha256(executable.read_bytes()).hexdigest().upper()
     monkeypatch.setattr(LauncherWindWaker, "_PATCHER_SHA256", digest)
@@ -33,12 +42,96 @@ def patcher(tmp_path, monkeypatch):
     process.poll.return_value = None
     popen = Mock(return_value=process)
     monkeypatch.setattr("subprocess.Popen", popen)
+    monkeypatch.setattr(LauncherWindWakerDownload, "install_patcher", Mock(side_effect=AssertionError("offline")))
     return executable, profile, popen
+
+
+@pytest.fixture
+def patcher(tmp_path, monkeypatch):
+    return _patcher_layout(tmp_path, monkeypatch, bundled=False)
+
+
+@pytest.fixture
+def bundled_patcher(tmp_path, monkeypatch):
+    return _patcher_layout(tmp_path, monkeypatch, bundled=True)
 
 
 def test_patcher_pin_is_the_reviewed_release():
     expected = "71ED5BC599B8EE71B55F770ABF445ACB79402E94125DDF454C0CB99578D27776"
     assert LauncherWindWaker._PATCHER_SHA256.upper() == expected
+
+
+def test_bundled_patcher_runs_offline_with_separate_writable_profile(bundled_patcher, tmp_path):
+    executable, profile, popen = bundled_patcher
+    settings = profile / "settings.txt"
+    settings.write_text("plando_file: old.aptww\nbase_file: original.iso\n", encoding="utf-8")
+    models = profile / "models"
+    models.mkdir()
+    model = models / "custom.dat"
+    model.write_bytes(b"user model")
+    patch = tmp_path / "seed.aptww"
+    patch.write_bytes(b"patch")
+
+    LauncherWindWaker.launch_patcher()
+    assert settings.read_text(encoding="utf-8") == "plando_file: old.aptww\nbase_file: original.iso\n"
+    popen.return_value.poll.return_value = 0
+    LauncherWindWaker.launch_patcher(str(patch))
+
+    assert yaml.safe_load(settings.read_text(encoding="utf-8"))["base_file"] == "original.iso"
+    assert Path(yaml.safe_load(settings.read_text(encoding="utf-8"))["plando_file"]) == patch.resolve()
+    assert model.read_bytes() == b"user model"
+    assert executable.read_bytes() == b"isolated patcher fixture"
+    assert not (profile.parent / "tools").exists()
+    assert popen.call_count == 2
+    for args, kwargs in popen.call_args_list:
+        assert args[0] == [str(executable)]
+        assert Path(kwargs["cwd"]) == profile
+        assert not kwargs.get("shell", False)
+
+
+def test_corrupt_bundled_patcher_never_runs_or_changes_user_data(bundled_patcher, tmp_path):
+    executable, profile, popen = bundled_patcher
+    executable.write_bytes(b"corrupt bundled executable")
+    settings = profile / "settings.txt"
+    settings.write_bytes(b"plando_file: old.aptww\nbase_file: original.iso\n")
+    models = profile / "models"
+    models.mkdir()
+    model = models / "custom.dat"
+    model.write_bytes(b"user model")
+    patch = tmp_path / "seed.aptww"
+    patch.write_bytes(b"patch")
+    before = settings.read_bytes()
+
+    with pytest.raises(LauncherWindWaker.PatcherUnavailable):
+        LauncherWindWaker.launch_patcher(str(patch))
+    popen.assert_not_called()
+    assert settings.read_bytes() == before
+    assert model.read_bytes() == b"user model"
+
+
+def test_bundled_patcher_is_preferred_without_overwriting_a_recovery_copy(bundled_patcher):
+    executable, _, popen = bundled_patcher
+    recovery = LauncherWindWaker.patcher_path()
+    recovery.parent.mkdir(parents=True)
+    recovery.write_bytes(executable.read_bytes())
+
+    LauncherWindWaker.launch_patcher()
+
+    assert popen.call_args.args[0] == [str(executable)]
+    assert recovery.read_bytes() == executable.read_bytes()
+
+
+def test_corrupt_installation_uses_only_a_verified_recovery_copy(bundled_patcher):
+    executable, _, popen = bundled_patcher
+    recovery = LauncherWindWaker.patcher_path()
+    recovery.parent.mkdir(parents=True)
+    recovery.write_bytes(executable.read_bytes())
+    executable.write_bytes(b"invalid")
+
+    LauncherWindWaker.launch_patcher()
+
+    assert popen.call_args.args[0] == [str(recovery)]
+    assert executable.read_bytes() == b"invalid"
 
 
 def test_patch_updates_only_plando_and_launches_in_profile(patcher, tmp_path):

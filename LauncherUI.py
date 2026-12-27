@@ -678,20 +678,12 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
             logging.exception("Could not start %s", component.display_name)
             self.dialog("Ouverture impossible", str(exc))
 
-    def open_wind_waker(self, patch=None):
-        from LauncherWindWaker import patcher_path
-
-        if patcher_path().is_file():
-            self._start_wind_waker(patch)
-        else:
-            self._offer_wind_waker(patch)
-
-    def _offer_wind_waker(self, patch, error=""):
-        dialog = self.dialog("The Wind Waker · Patcher 2.6.0", error or (
-            "Téléchargez le randomizer de tanjo3 depuis GitHub via nightly.link (73 Mo), "
-            "ou choisissez son archive ZIP Windows. Randopolis vérifiera le fichier avant de "
-            "l'ouvrir. Vous pourrez ensuite utiliser le patcher hors ligne."))
-        dialog.add_action("Télécharger et ouvrir", "download", partial(self._start_wind_waker, patch, install=True))
+    def _offer_wind_waker(self, patch, error):
+        message = error + (
+            "\n\nVous pouvez aussi importer le ZIP Windows d'origine ou le télécharger "
+            "depuis GitHub via nightly.link (73 Mo).")
+        dialog = self.dialog("The Wind Waker · Patcher 2.6.0", message)
+        dialog.add_action("Télécharger et ouvrir", "download", partial(self.open_wind_waker, patch, install=True))
 
         def choose_zip():
             try:
@@ -700,11 +692,11 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
                 self.dialog("Archive inaccessible", str(exc))
                 return
             if archive:
-                self._start_wind_waker(patch, install=True, archive=archive)
+                self.open_wind_waker(patch, install=True, archive=archive)
 
         dialog.add_action("Importer le ZIP et ouvrir", "folder-open-outline", choose_zip)
 
-    def _start_wind_waker(self, patch, *, install=False, archive=None):
+    def open_wind_waker(self, patch=None, *, install=False, archive=None):
         from LauncherWindWaker import PatcherUnavailable, launch_patcher
         from LauncherWindWakerDownload import install_patcher
 
