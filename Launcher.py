@@ -93,24 +93,49 @@ def handle_uri(path: str) -> tuple[list["Component"], "Component"]:
 
 
 def room_client_choices(components: Sequence["Component"]) -> list["Component"]:
-    """Add the active Universal Tracker to the room chooser when it is loaded."""
+    """Offer the installed Universal Tracker alongside the native room clients."""
+    from inspect import signature
+
+    from worlds import AutoWorldRegister
     from worlds.LauncherComponents import Type, components as registered_components
 
     choices = list(components)
-    # A registration may outlive a failed import or a module replacement.
-    tracker = sys.modules.get("worlds.tracker")
-    callback = getattr(tracker, "launch_client", None)
-    if not callable(callback):
+    tracker = AutoWorldRegister.world_types.get("Universal Tracker")
+    if tracker is None:
+        return choices
+
+    # The world and client may live in different submodules of the same APWorld.
+    # Resolve the package from the registered game on each opening of the dialog.
+    package = ".".join(tracker.__module__.split(".", 2)[:2])
+    if sys.modules.get(package) is None:
         return choices
 
     def is_tracker(component: "Component") -> bool:
-        return (component.type == Type.CLIENT and component.display_name == "Universal Tracker"
-                and component.func is callback)
+        if component.type != Type.CLIENT or not callable(component.func):
+            return False
+        # A room URI may include credentials. Never offer an unrelated tool
+        # merely because it was shipped in the same package as the tracker.
+        if tracker.game not in (component.display_name, component.game_name):
+            return False
+        callback = component.func.func if isinstance(component.func, partial) else component.func
+        owner = getattr(callback, "__module__", None)
+        if not isinstance(owner, str) or (owner != package and not owner.startswith(package + ".")):
+            return False
+        # A stale registration can survive a failed import or module replacement.
+        module = sys.modules.get(owner)
+        if module is None or getattr(callback, "__globals__", module.__dict__) is not module.__dict__:
+            return False
+        try:
+            # Check that the entry point still accepts one positional room URI.
+            signature(component.func).bind("archipelago://localhost")
+        except (TypeError, ValueError):
+            return False
+        return True
 
     if not any(is_tracker(component) for component in choices):
-        tracker_component = next((component for component in registered_components if is_tracker(component)), None)
-        if tracker_component is not None:
-            choices.append(tracker_component)
+        candidate = next((component for component in registered_components if is_tracker(component)), None)
+        if candidate is not None:
+            choices.append(candidate)
     return choices
 
 

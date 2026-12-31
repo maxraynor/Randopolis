@@ -66,19 +66,21 @@ def _exercise(tmp):
     with patch("platformdirs.user_config_dir", return_value=str(tmp)):
         from LauncherUI import RandopolisLauncher, _MAX_PENDING_ROOM_LINKS, title
         from kivy.clock import Clock
-        from worlds import LauncherComponents
+        from worlds import AutoWorldRegister, LauncherComponents
 
     text_client = next(c for c in LauncherComponents.components if c.display_name == "Text Client")
     apquest_client = next(c for c in LauncherComponents.components
                           if c.supports_uri and c.game_name == "APQuest")
     # The archive-loading path is covered in test_launcher_apworlds.
     tracker_module = ModuleType("worlds.tracker")
-
-    def launch_tracker(*args):
-        raise AssertionError("The chooser must not launch automatically")
-
-    tracker_module.launch_client = launch_tracker
-    tracker = LauncherComponents.Component("Universal Tracker", func=launch_tracker,
+    exec(
+        "class TrackerWorld:\n"
+        "    game = 'Universal Tracker'\n"
+        "def connect_room(uri):\n"
+        "    raise AssertionError('The chooser must not launch automatically')\n",
+        vars(tracker_module),
+    )
+    tracker = LauncherComponents.Component("Universal Tracker", func=tracker_module.connect_room,
                                            component_type=LauncherComponents.Type.CLIENT)
     LauncherComponents.components.append(tracker)
     secret = "TEST-ROOM-CREDENTIAL-DO-NOT-DISPLAY"
@@ -93,6 +95,7 @@ def _exercise(tmp):
         patch.object(app, "refresh_components"),
         patch.object(app, "open_component") as open_component,
         patch.dict(sys.modules, {"worlds.tracker": tracker_module}),
+        patch.dict(AutoWorldRegister.world_types, {"Universal Tracker": tracker_module.TrackerWorld}),
     ):
         # A forwarded copy received during loading must coalesce into the cold chooser.
         app.receive_room_link(cold_uri)

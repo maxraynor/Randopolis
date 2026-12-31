@@ -4,6 +4,7 @@ import json
 import sys
 import types
 import zipfile
+from functools import partial
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -27,13 +28,15 @@ def isolated_world_registry(tmp_path, monkeypatch):
             sys.modules.pop(module_name, None)
 
 
-def make_apworld(path: Path, module_name: str, game: str, init: str = "") -> Path:
+def make_apworld(path: Path, module_name: str, game: str, init: str = "", *, world_version: str = "") -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     manifest = {
         "game": game,
         "version": 7,
         "compatible_version": 7,
     }
+    if world_version:
+        manifest["world_version"] = world_version
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr(f"{module_name}/__init__.py", init)
         archive.writestr(f"{module_name}/archipelago.json", json.dumps(manifest))
@@ -102,9 +105,9 @@ def test_new_apworld_client_is_available_without_restarting(tmp_path: Path, monk
         assert custom.func(uri) == normalized
 
 
-@pytest.mark.usefixtures("isolated_world_registry")
-def test_tracker_is_offered_only_when_its_apworld_is_loaded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A newly installed Tracker joins the chooser without changing native URI routing."""
+@pytest.fixture
+def future_tracker(isolated_world_registry, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """Install a Tracker with a different package and a renamed callback in a submodule."""
     import Launcher
 
     text = LauncherComponents.Component("Text Client", func=Mock())
@@ -114,64 +117,113 @@ def test_tracker_is_offered_only_when_its_apworld_is_loaded(tmp_path: Path, monk
                                             component_type=LauncherComponents.Type.CLIENT)
     registry = [text, game, impostor]
     monkeypatch.setattr(LauncherComponents, "components", registry)
-    # Preserve a pre-existing module if the test runner has already imported one.
-    monkeypatch.setitem(sys.modules, "worlds.tracker", None)
-    sys.modules.pop("worlds.tracker")
-    monkeypatch.setattr(worlds, "tracker", None, raising=False)
+    # Preserve any existing modules if the test runner has already imported them.
+    for name in ("worlds.future_tracker", "worlds.future_tracker.client"):
+        monkeypatch.setitem(sys.modules, name, None)
+        sys.modules.pop(name)
+    monkeypatch.setattr(worlds, "future_tracker", None, raising=False)
 
-    link = "randopolis://Test%20Player:private-test-value@[::1]:38281?game=Example%20Game&room=%2f"
-    native_link = "archipelago://Test%20Player:private-test-value@[::1]:38281?game=Example%20Game&room=%2f"
-    assert Launcher.handle_uri(native_link) == ([game], text)
     assert Launcher.room_client_choices([text, game]) == [text, game]
 
-    # This small archive uses the same registration shape as Universal Tracker.
-    # It never opens a client and has no dependency on an external download.
     archive = make_apworld(
-        tmp_path / "tracker.apworld", "tracker", "Universal Tracker",
+        tmp_path / "future_tracker.apworld", "future_tracker", "Universal Tracker",
         world_class("Universal Tracker")
         + "from worlds.LauncherComponents import Component, Type, components\n"
-        + "calls = []\n"
-        + "def launch_client(*args):\n"
-        + "    calls.append(args)\n"
-        + "components.append(Component('Universal Tracker', func=launch_client, component_type=Type.CLIENT))\n",
+        + "from .client import connect_room\n"
+        + "components.append(Component('Universal Tracker', func=connect_room, component_type=Type.CLIENT, "
+        + "supports_uri=True, game_name='Example Game'))\n",
+        world_version="99.0.0",
     )
+    with zipfile.ZipFile(archive, "a") as package:
+        package.writestr(
+            "future_tracker/client.py",
+            "calls = []\n"
+            "def connect_room(uri):\n"
+            "    calls.append(uri)\n"
+            "def auxiliary(uri):\n"
+            "    raise AssertionError('unexpected launch')\n"
+            "def no_arguments():\n"
+            "    raise AssertionError('unexpected launch')\n"
+            "def keyword_only(*, uri):\n"
+            "    raise AssertionError('unexpected launch')\n",
+        )
     result, = LauncherComponents.install_apworlds([str(archive)])
     assert result.status == "installed"
+    assert worlds.AutoWorldRegister.world_types["Universal Tracker"].world_version == (99, 0, 0)
     tracker = registry[-1]
-    module = sys.modules["worlds.tracker"]
-    assert tracker.func is module.launch_client
-    assert not tracker.supports_uri
-    assert Launcher.handle_uri(native_link) == ([game], text)
+    module = sys.modules["worlds.future_tracker.client"]
+    assert tracker.func is module.connect_room
+    return text, game, impostor, tracker, module
+
+
+def test_future_tracker_uses_native_room_link_once(future_tracker):
+    import Launcher
+
+    text, game, impostor, tracker, module = future_tracker
+    link = "randopolis://Test%20Player:private-test-value@[::1]:38281?game=Example%20Game&room=%2f"
+    native_link = "archipelago://Test%20Player:private-test-value@[::1]:38281?game=Example%20Game&room=%2f"
+    assert Launcher.handle_uri(native_link) == ([game, tracker], text)
     assert Launcher.room_client_choices([text, game]) == [text, game, tracker]
+    # The native URI route already included this client, so it must appear once.
     assert Launcher.room_client_choices([text, game, tracker]) == [text, game, tracker]
     assert module.calls == []
 
     # The browser route still passes the original native payload to the chooser.
     with patch.object(Launcher, "run_gui") as gui:
         Launcher.main({"Patch|Game|Component|url": link, "open_uri": True})
-    gui.assert_called_once_with([text, game], (native_link,))
+    gui.assert_called_once_with([text, game, tracker], (native_link,))
     # A positional link without a matching game retains its legacy direct route.
     unmatched_link = "archipelago://Test%20Player:private-test-value@localhost:38281?game=Unmatched"
     Launcher.main({"Patch|Game|Component|url": unmatched_link})
     text.func.assert_called_once_with(unmatched_link)
     text.func.reset_mock()
     tracker.run(native_link)
-    assert module.calls == [(native_link,)]
+    assert module.calls == [native_link]
     text.func.assert_not_called()
     game.func.assert_not_called()
     impostor.func.assert_not_called()
 
-    # Stale, misclassified, or merely similarly named entries must not qualify.
+
+def test_ignore_stale_or_incompatible_tracker_components(future_tracker):
+    import Launcher
+
+    text, game, _, tracker, module = future_tracker
+    native_link = "archipelago://Test:None@localhost:38281?game=Example%20Game"
     with patch.object(tracker, "type", LauncherComponents.Type.TOOL):
         assert Launcher.room_client_choices([text, game]) == [text, game]
-    with patch.object(tracker, "func", impostor.func):
+    foreign = types.ModuleType("worlds.future_tracker_extra")
+    exec("def connect_room(uri): pass", vars(foreign))
+    with (
+        patch.dict(sys.modules, {"worlds.future_tracker_extra": foreign}),
+        patch.object(tracker, "func", foreign.connect_room),
+    ):
         assert Launcher.room_client_choices([text, game]) == [text, game]
-    with patch.dict(sys.modules, {"worlds.tracker": None}):
+    with patch.dict(worlds.AutoWorldRegister.world_types, clear=True):
         assert Launcher.room_client_choices([text, game]) == [text, game]
-    replacement = types.ModuleType("worlds.tracker")
-    replacement.launch_client = lambda *args: None
-    with patch.dict(sys.modules, {"worlds.tracker": replacement}):
+    with patch.dict(sys.modules, {"worlds.future_tracker": None}):
         assert Launcher.room_client_choices([text, game]) == [text, game]
+    replacement = types.ModuleType("worlds.future_tracker.client")
+    with patch.dict(sys.modules, {"worlds.future_tracker.client": replacement}):
+        assert Launcher.room_client_choices([text, game]) == [text, game]
+    for callback in (module.no_arguments, module.keyword_only):
+        with patch.object(tracker, "func", callback):
+            assert Launcher.room_client_choices([text, game]) == [text, game]
+            assert Launcher.handle_uri(native_link) == ([game, tracker], text)
+
+    # A new display name is fine when the component identifies itself by game.
+    with (
+        patch.object(tracker, "display_name", "Renamed Tracker"),
+        patch.object(tracker, "game_name", "Universal Tracker"),
+        patch.object(tracker, "func", partial(module.connect_room)),
+    ):
+        assert Launcher.room_client_choices([text, game]) == [text, game, tracker]
+
+    # The same package can also register tools which should never receive a room link.
+    registry = LauncherComponents.components
+    auxiliary = LauncherComponents.Component("Auxiliary", func=module.auxiliary,
+                                              component_type=LauncherComponents.Type.CLIENT)
+    registry.insert(0, auxiliary)
+    assert Launcher.room_client_choices([text, game]) == [text, game, tracker]
     registry.remove(tracker)
     assert Launcher.room_client_choices([text, game]) == [text, game]
 
