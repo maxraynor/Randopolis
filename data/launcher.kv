@@ -407,6 +407,54 @@
             visible: app.update_state == "downloading"
             on_release: app.updates.cancel()
 
+<ImportCategory@BoxLayout>:
+    glyph: ""
+    caption: ""
+    count: 0
+    size_hint_y: None
+    height: dp(31)
+    spacing: "10dp"
+    RPGlyph:
+        text: app.icons.get(root.glyph, "")
+        font_size: "19sp"
+        color: gold if root.count else muted
+    RPText:
+        text: root.caption
+        text_size: self.size
+        color: ivory if root.count else muted
+    RPText:
+        text: str(root.count)
+        color: gold if root.count else muted
+        font_name: "LexendMedium"
+        font_size: "17sp"
+        size_hint_x: None
+        width: self.texture_size[0]
+
+<ImportSummary@BoxLayout>:
+    orientation: "vertical"
+    size_hint_y: None
+    height: self.minimum_height
+    spacing: "11dp"
+    BoxLayout:
+        id: categories
+        orientation: "vertical"
+        size_hint_y: None
+        height: self.minimum_height
+        padding: "14dp", "8dp"
+        canvas.before:
+            Color:
+                rgba: ink
+            RoundedRectangle:
+                pos: self.pos
+                size: self.size
+                radius: [dp(10)]
+    RPText:
+        id: summary
+        size_hint_y: None
+        height: self.texture_size[1]
+        text_size: self.width, None
+        color: muted
+
 <KioskDialog>:
     auto_dismiss: not self.busy
     size_hint: None, None
@@ -699,6 +747,13 @@ FloatLayout:
                                         glyph: "earth"
                                         variant: "secondary"
                                         on_release: app.open_builtin("Install APWorld")
+                                    KioskAction:
+                                        id: import_data
+                                        caption: "Importer"
+                                        glyph: "download-outline"
+                                        hint: "Importer des fichiers depuis Archipelago"
+                                        variant: "secondary"
+                                        on_release: app.show_import()
                         BoxLayout:
                             id: dashboard
                             orientation: "vertical"

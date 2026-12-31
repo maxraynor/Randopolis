@@ -226,6 +226,20 @@ def run_gui(launch_components: list["Component"] | None, args: Sequence[str]) ->
             if Window.initialized:
                 Window.close()
 
+    # Release the single-instance receiver before starting a new kiosk, but
+    # don't wait for independent clients to exit. Never replay a room URL.
+    if app.restart_requested:
+        command = [sys.executable]
+        if not getattr(sys, "frozen", False):
+            command.append(os.path.abspath(__file__))
+        try:
+            subprocess.Popen(command, cwd=os.path.dirname(command[-1]))
+        except OSError:
+            from Utils import messagebox
+
+            logging.exception("Could not restart Randopolis")
+            messagebox("Randopolis", "Les fichiers ont été copiés. Relancez Randopolis manuellement.", error=True)
+
 
 def _release_activation() -> None:
     global _activation  # noqa: PLW0603 - one activation receiver per kiosk

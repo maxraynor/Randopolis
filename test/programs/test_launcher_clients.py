@@ -351,6 +351,7 @@ def test_protocol_hands_uri_to_chooser_without_leaking_it_to_spawned_clients(mon
     launcher_path = str(Path(Launcher.__file__).resolve())
     text = Component("Text Client", func=Mock())
     ui = Mock()
+    ui.RandopolisLauncher.return_value.restart_requested = False
     activation = Mock()
     owner = activation.claim_or_forward.return_value
     process = Mock()
@@ -362,9 +363,11 @@ def test_protocol_hands_uri_to_chooser_without_leaking_it_to_spawned_clients(mon
     monkeypatch.setattr(LauncherComponents, "components", [text])
     monkeypatch.setattr(LauncherComponents, "processes", [process])
     monkeypatch.setattr(sys, "argv", [launcher_path, "--open-uri", uri])
-    with patch("multiprocessing.set_start_method"), patch("Utils.init_logging"), patch("os.chdir"):
+    with (patch("multiprocessing.set_start_method"), patch("Utils.init_logging"), patch("os.chdir"),
+          patch("subprocess.Popen") as restart):
         runpy.run_path(launcher_path, run_name="__main__")
 
+    restart.assert_not_called()
     ui.RandopolisLauncher.assert_called_once_with([text], (uri,))
     process.join.assert_called_once_with()
     assert sys.argv == [launcher_path]

@@ -246,13 +246,17 @@ class KioskDialog(ModalView):
     body = StringProperty("")
     busy = BooleanProperty(False)
 
-    def add_action(self, label: str, icon: str, callback: Callable[[], None] | None = None) -> None:
+    def add_action(self, label: str, icon: str, callback: Callable[[], None] | None = None,
+                   *, primary: bool = False) -> None:
         def choose(button):
             self.dismiss(animation=False)
             if callback:
                 callback()
 
-        self.ids.actions.add_widget(KioskAction(caption=label, glyph=icon, variant="row", on_release=choose))
+        button = KioskAction(caption=label, glyph=icon, variant="row", on_release=choose)
+        if primary:
+            button.selected = True
+        self.ids.actions.add_widget(button)
 
 
 class KioskInput(TextInput):
@@ -314,6 +318,9 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
         self._dropped_worlds: list[str] = []
         self._collect_drops = Clock.create_trigger(self._install_drops, .12)
         self._installing_worlds = False
+        self._import_busy = False
+        self._import_controller = None
+        self.restart_requested = False
         self._stopped = False
         self.updates = ReleaseController(self)
         # Room links contain join credentials. Keep them only in memory and never
@@ -342,7 +349,8 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
     def on_start(self):
         super().on_start()
         Window.bind(on_drop_file=self._drop_file, on_key_down=self._key_down,
-                    on_textinput=self._type_to_search, mouse_pos=self._mouse_move, on_cursor_leave=self._leave)
+                    on_textinput=self._type_to_search, mouse_pos=self._mouse_move, on_cursor_leave=self._leave,
+                    on_request_close=self._request_close)
         self._integrate_titlebar(self.root.ids.navigation)
         if not Window.fullscreen:
             Window.maximize()
@@ -437,7 +445,7 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
         return f"Choisissez votre client. {waiting} en attente."
 
     def _show_pending_room_link(self, dt):
-        if (self._stopped or not self.ready or self.loading_error or self._installing_worlds
+        if (self._stopped or not self.ready or self.loading_error or self._installing_worlds or self._import_busy
                 or self._dialogs or not self._room_link_queue):
             return
 
@@ -750,7 +758,7 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
         dialog.add_action("Copier le lien", "content-copy", partial(Clipboard.copy, url))
 
     def _drop_file(self, window, filename, *position):
-        if not self.ready or self._dialogs:
+        if not self.ready or self._dialogs or self._import_busy:
             return
         from worlds.LauncherComponents import identify
 
@@ -768,14 +776,14 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
             self.notify("Aucun composant ne reconnaît ce fichier.")
 
     def _install_drops(self, dt):
-        if not self._dialogs:
+        if not self._dialogs and not self._import_busy:
             paths, self._dropped_worlds = self._dropped_worlds, []
             self._install_worlds(paths)
 
     def _install_worlds(self, paths: Sequence[str]):
         from worlds.LauncherComponents import iter_install_apworlds
 
-        if not paths or self._dialogs or self._installing_worlds or self._stopped:
+        if not paths or self._dialogs or self._installing_worlds or self._import_busy or self._stopped:
             return
         dialog = self.present(KioskDialog(heading="Installation des APWorlds", busy=True,
                                           body="Vérification des fichiers…"))
@@ -854,11 +862,25 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
 
     def show_files(self):
         dialog = self.dialog("Mes fichiers")
+        dialog.add_action("Importer depuis Archipelago", "download-outline", self.show_import)
         for label, icon, key in (("Fichiers des joueurs", "account-group-outline", "players"),
                                  ("Seeds générées", "folder-zip-outline", "output"),
                                  ("Mondes personnalisés", "earth", "worlds"),
                                  ("Dossier Randopolis", "folder-outline", "base")):
             dialog.add_action(label, icon, partial(self.open_folder, key))
+
+    def show_import(self):
+        if self._import_controller is None:
+            from LauncherImportUI import ImportController
+
+            self._import_controller = ImportController(self)
+        self._import_controller.open()
+
+    def _request_close(self, *_):
+        if self._import_busy:
+            self.notify("L’import est en cours. Attendez la fin avant de fermer Randopolis.")
+            return True
+        return False
 
     def show_details(self, component):
         dialog = self.dialog(title(component), description(component))
@@ -1073,7 +1095,8 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
         self._reset_notice.cancel()
         self._rebuild_catalog.cancel()
         Window.unbind(on_drop_file=self._drop_file, on_key_down=self._key_down,
-                      on_textinput=self._type_to_search, mouse_pos=self._mouse_move, on_cursor_leave=self._leave)
+                      on_textinput=self._type_to_search, mouse_pos=self._mouse_move, on_cursor_leave=self._leave,
+                      on_request_close=self._request_close)
         if self.ready:
             try:
                 Utils.persistent_store("launcher", "favorites", list(self.favorites))

@@ -1,5 +1,7 @@
 import sys
+from pathlib import Path
 from types import ModuleType
+from unittest.mock import Mock
 
 import pytest
 
@@ -22,6 +24,7 @@ class FakeApp:
         self.events = events
         self.run_error = run_error
         self.close_during_run = close_during_run
+        self.restart_requested = False
         self.refresh_components = lambda: None
 
     def run(self):
@@ -109,3 +112,44 @@ def test_run_gui_does_not_close_an_already_closed_window(monkeypatch):
     assert events == ["app.run"]
     assert window.close_calls == 0
     assert Launcher.refresh_components is None
+
+
+@pytest.mark.parametrize("frozen", [False, True])
+def test_import_restart_releases_kiosk_and_never_replays_room_link(monkeypatch, frozen):
+    events = []
+    window = FakeWindow()
+    app = FakeApp(window, events)
+    app.bind = lambda **kwargs: None
+    app.restart_requested = True
+    install_gui_stubs(monkeypatch, app, window)
+    receiver = Mock()
+    monkeypatch.setattr(Launcher, "_activation", receiver)
+    monkeypatch.setattr(sys, "frozen", frozen, raising=False)
+
+    def spawn(command, *, cwd):
+        receiver.close.assert_called_once_with()
+        assert not window.initialized
+        assert Launcher.refresh_components is None
+        assert command == ([sys.executable] if frozen else [sys.executable, str(Path(Launcher.__file__).absolute())])
+        assert Path(cwd) == Path(command[-1]).parent
+        events.append("restart")
+
+    monkeypatch.setattr(Launcher.subprocess, "Popen", spawn)
+    Launcher.run_gui(None, ("archipelago://Alice:private@localhost:4184",))
+    assert events == ["app.run", "restart"]
+
+
+def test_failed_restart_tells_the_user_to_reopen_the_launcher(monkeypatch):
+    import Utils
+
+    window = FakeWindow()
+    app = FakeApp(window, [])
+    app.restart_requested = True
+    install_gui_stubs(monkeypatch, app, window)
+    monkeypatch.setattr(Launcher.subprocess, "Popen", Mock(side_effect=OSError("unavailable")))
+    message = Mock()
+    monkeypatch.setattr(Utils, "messagebox", message)
+    Launcher.run_gui(None, ())
+    assert not window.initialized
+    message.assert_called_once()
+    assert "manuellement" in message.call_args.args[1]
