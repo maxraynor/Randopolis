@@ -9,6 +9,7 @@ import time
 import traceback
 from pathlib import Path
 from threading import Event
+from types import ModuleType
 from unittest.mock import patch
 
 import pytest
@@ -70,6 +71,16 @@ def _exercise(tmp):
     text_client = next(c for c in LauncherComponents.components if c.display_name == "Text Client")
     apquest_client = next(c for c in LauncherComponents.components
                           if c.supports_uri and c.game_name == "APQuest")
+    # The archive-loading path is covered in test_launcher_apworlds.
+    tracker_module = ModuleType("worlds.tracker")
+
+    def launch_tracker(*args):
+        raise AssertionError("The chooser must not launch automatically")
+
+    tracker_module.launch_client = launch_tracker
+    tracker = LauncherComponents.Component("Universal Tracker", func=launch_tracker,
+                                           component_type=LauncherComponents.Type.CLIENT)
+    LauncherComponents.components.append(tracker)
     secret = "TEST-ROOM-CREDENTIAL-DO-NOT-DISPLAY"
     cold_uri = f"archipelago://localhost:38281?game=missing-cold&password={secret}"
     first_uri = f"archipelago://localhost:38281?game=APQuest&password={secret}-one"
@@ -78,7 +89,11 @@ def _exercise(tmp):
     app = RandopolisLauncher([text_client], (cold_uri,))
     app.root = app.build()
     app.root.ids.splash.start()
-    with patch.object(app, "refresh_components"), patch.object(app, "open_component") as open_component:
+    with (
+        patch.object(app, "refresh_components"),
+        patch.object(app, "open_component") as open_component,
+        patch.dict(sys.modules, {"worlds.tracker": tracker_module}),
+    ):
         # A forwarded copy received during loading must coalesce into the cold chooser.
         app.receive_room_link(cold_uri)
         app.receive_room_link(cold_uri)
@@ -97,6 +112,11 @@ def _exercise(tmp):
         Clock.tick()
         assert app._dialogs is cold_dialog
         assert all(secret not in value for value in (cold_dialog.heading, cold_dialog.body))
+        cold_captions = [button.caption for button in cold_dialog.ids.actions.children]
+        assert cold_captions.count(title(tracker)) == 1
+        assert title(text_client) in cold_captions
+        assert all(secret not in caption for caption in cold_captions)
+        open_component.assert_not_called()
         app.receive_room_link(cold_uri)
         assert list(app._room_link_queue) == [first_uri, second_uri]
 
@@ -104,6 +124,8 @@ def _exercise(tmp):
                            if button.caption == title(text_client))
         cold_choice.trigger_action(duration=0)
         open_component.assert_called_once_with(text_client, cold_uri)
+        # A registered client that is removed must disappear from the next chooser.
+        LauncherComponents.components.remove(tracker)
 
         # The queued requests remain hidden behind an in-flight APWorld install.
         release = Event()
@@ -127,6 +149,7 @@ def _exercise(tmp):
         assert "Un autre lien en attente" in room_dialog.body
         assert any(button.caption == title(text_client) for button in room_dialog.ids.actions.children)
         assert any(button.caption == title(apquest_client) for button in room_dialog.ids.actions.children)
+        assert all(button.caption != title(tracker) for button in room_dialog.ids.actions.children)
         assert all(secret not in value for value in (room_dialog.heading, room_dialog.body))
         app.receive_room_link(first_uri)
         assert list(app._room_link_queue) == [second_uri]
@@ -151,18 +174,38 @@ def _exercise(tmp):
         # A link must wait for an unrelated dialog. Resolve clients only after
         # it closes, so a newly registered APWorld can handle the request.
         original_dialog = app.dialog("Commentaire du YAML", "Texte en cours")
-        late_uri = "archipelago://Alice:None@localhost:4184?game=NewWorld"
+        late_uri = f"archipelago://Alice%20Example:{secret}@[::1]:4184?game=NewWorld&room=%2f"
         app.receive_room_link(late_uri)
         Clock.tick()
         assert app._dialogs is original_dialog and original_dialog.body == "Texte en cours"
         custom = LauncherComponents.Component("NewWorld Client", component_type=LauncherComponents.Type.CLIENT,
                                               supports_uri=True, game_name="NewWorld")
-        with patch.object(LauncherComponents, "components", [text_client, custom]):
+        with patch.object(LauncherComponents, "components", [text_client, custom, tracker]):
             original_dialog.dismiss(animation=False)
+            _wait_for(lambda: app._dialogs is not None, Clock)
+            dialog = app._dialogs
+            captions = [button.caption for button in dialog.ids.actions.children]
+            assert captions.count(title(tracker)) == 1
+            assert title(text_client) in captions and title(custom) in captions
+            assert all(secret not in value for value in (dialog.heading, dialog.body, *captions))
+            choice = next(b for b in dialog.ids.actions.children if b.caption == title(tracker))
+            choice.trigger_action(duration=0)
+            assert open_component.call_args.args == (tracker, late_uri)
+
+            # The compatible game client remains selectable as well.
+            custom_uri = "archipelago://localhost:4184?game=NewWorld&room=other"
+            app.receive_room_link(custom_uri)
             _wait_for(lambda: app._dialogs is not None, Clock)
             choice = next(b for b in app._dialogs.ids.actions.children if b.caption == title(custom))
             choice.trigger_action(duration=0)
-            assert open_component.call_args.args == (custom, late_uri)
+            assert open_component.call_args.args == (custom, custom_uri)
+
+        # The previously loaded module alone is insufficient once its component is removed.
+        app.receive_room_link("archipelago://localhost:4184?game=removed-tracker")
+        _wait_for(lambda: app._dialogs is not None, Clock)
+        assert all(button.caption != title(tracker) for button in app._dialogs.ids.actions.children)
+        choice = next(b for b in app._dialogs.ids.actions.children if b.caption == title(text_client))
+        choice.trigger_action(duration=0)
 
         # Distinct arrivals are capped, and stop discards the queued credentials.
         for index in range(_MAX_PENDING_ROOM_LINKS + 2):

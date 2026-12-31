@@ -34,7 +34,7 @@ from kivy.uix.textinput import TextInput
 from kivy.utils import get_color_from_hex
 
 import Utils
-from Launcher import create_shortcut, handle_uri, launch
+from Launcher import create_shortcut, handle_uri, launch, room_client_choices
 from LauncherCatalog import (
     LAUNCHER_TITLE,
     card_text,
@@ -406,7 +406,7 @@ class RandopolisLauncher(RandopolisWindow, ThemedApp):
             self._room_link_queue.remove(self._active_room_uri)
         dialog = self.dialog("Rejoindre une partie", self._room_link_body())
         self._room_link_dialog = dialog
-        for component in components:
+        for component in room_client_choices(components):
             dialog.add_action(title(component), "gamepad-variant-outline",
                               partial(self.open_component, component, *args))
 

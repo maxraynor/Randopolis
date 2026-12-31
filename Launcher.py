@@ -92,6 +92,28 @@ def handle_uri(path: str) -> tuple[list["Component"], "Component"]:
     return client_components, text_client_component
 
 
+def room_client_choices(components: Sequence["Component"]) -> list["Component"]:
+    """Add the active Universal Tracker to the room chooser when it is loaded."""
+    from worlds.LauncherComponents import Type, components as registered_components
+
+    choices = list(components)
+    # A registration may outlive a failed import or a module replacement.
+    tracker = sys.modules.get("worlds.tracker")
+    callback = getattr(tracker, "launch_client", None)
+    if not callable(callback):
+        return choices
+
+    def is_tracker(component: "Component") -> bool:
+        return (component.type == Type.CLIENT and component.display_name == "Universal Tracker"
+                and component.func is callback)
+
+    if not any(is_tracker(component) for component in choices):
+        tracker_component = next((component for component in registered_components if is_tracker(component)), None)
+        if tracker_component is not None:
+            choices.append(tracker_component)
+    return choices
+
+
 def launch(exe: Sequence[str], in_terminal: bool = False) -> bool:
     """Runs the given command/args in `exe` in a new process.
 

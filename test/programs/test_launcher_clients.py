@@ -1,5 +1,6 @@
 """Launcher routing must continue to work for clients registered by APWorlds."""
 
+import importlib.util
 import runpy
 import sys
 from pathlib import Path
@@ -30,6 +31,28 @@ def test_room_link_uses_live_registry_and_preserves_original_arguments():
         no_uri.func.assert_not_called()
         game.func.assert_not_called()
         other.func.assert_not_called()
+
+
+def test_unpacked_tracker_is_available_without_an_apworld_archive(tmp_path):
+    package = tmp_path / "tracker"
+    package.mkdir()
+    init = package / "__init__.py"
+    init.write_text("def launch_client(*args):\n    raise AssertionError('unexpected launch')\n", encoding="utf-8")
+    spec = importlib.util.spec_from_file_location("worlds.tracker", init)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    text = Component("Text Client", func=Mock())
+    tracker = Component("Universal Tracker", func=module.launch_client, component_type=Type.CLIENT)
+    impostor = Component("Universal Tracker", func=Mock(), component_type=Type.CLIENT)
+    with (
+        patch.dict(sys.modules, {"worlds.tracker": module}),
+        patch.object(LauncherComponents, "components", [text, impostor, tracker]),
+    ):
+        assert Launcher.room_client_choices([text]) == [text, tracker]
+        assert Launcher.room_client_choices([text, tracker]) == [text, tracker]
+        LauncherComponents.components.remove(tracker)
+        assert Launcher.room_client_choices([text]) == [text]
 
 
 def test_open_uri_argument_accepts_one_valid_link_without_normalizing_it():
